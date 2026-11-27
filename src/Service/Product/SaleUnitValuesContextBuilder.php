@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Service\Product;
 
 use BackOfficeDefaultTwigBundle\Repository\CurrencyRepository;
 use BackOfficeDefaultTwigBundle\Repository\SaleUnitRepository;
+use Thelia\Domain\Catalog\Stock\LowStockThreshold;
 use Thelia\Domain\Catalog\Stock\StockSettings;
 use Thelia\Model\SaleUnitProductPrice;
 
@@ -160,9 +161,10 @@ final readonly class SaleUnitValuesContextBuilder
      */
     private function thresholdField(?float $own, mixed $combination): array
     {
-        $inherited = null === $combination || '' === $combination
+        $combinationThreshold = LowStockThreshold::ownOf($combination);
+        $inherited = null === $combinationThreshold
             ? [self::number($this->stockSettings->lowStockThreshold()), self::HINT_SHOP_THRESHOLD]
-            : [self::number($combination), self::HINT_COMBINATION_THRESHOLD];
+            : [self::number($combinationThreshold), self::HINT_COMBINATION_THRESHOLD];
 
         return null === $own
             ? self::field('low_stock_threshold', null, $inherited[0], $inherited[1])
