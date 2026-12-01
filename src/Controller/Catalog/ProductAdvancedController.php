@@ -254,7 +254,12 @@ final class ProductAdvancedController
         $items = [];
         foreach ($products as $product) {
             $productId = (int) $product->getId();
-            $items[] = ['id' => $productId, 'title' => $titles[$productId] ?? '', 'ref' => (string) $product->getRef()];
+            $items[] = [
+                'id' => $productId,
+                'title' => $titles[$productId] ?? '',
+                'ref' => (string) $product->getRef(),
+                'visible' => (bool) $product->getVisible(),
+            ];
         }
 
         return new JsonResponse($items);
