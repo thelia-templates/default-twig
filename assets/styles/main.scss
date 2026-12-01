@@ -3441,6 +3441,13 @@ form[data-bo-unsaved-changes-dirty] .bo-combinations-savebar {
     z-index: 1000;
 }
 
+// A card clips what overflows it, and the menu is taller than the card when the
+// table below is empty or short. A card holding a picker lets it out; the menu
+// is the only thing in there that overflows.
+.card:has(.bo-relation-picker) {
+    overflow: visible;
+}
+
 // Tag badges in a list cell. Same dot as the picker, read-only and tighter: a
 // customer can carry several, and the cell must not push the row taller.
 //
