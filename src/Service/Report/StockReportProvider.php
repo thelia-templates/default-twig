@@ -197,18 +197,22 @@ final readonly class StockReportProvider
 
     /**
      * Rotation = sold / average stock, the average stock being estimated as the stock now plus
-     * half of what sold since: the screen says it is an estimate.
+     * half of what sold since: the screen says it is an estimate. A combination without sale in
+     * the period turns over zero times and is listed, unless it has no stock either.
      */
     private function rotationSql(): string
     {
-        return 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, SUM(op.quantity) AS sold,
-                SUM(op.quantity) / NULLIF(pse.quantity + SUM(op.quantity) / 2, 0) AS rotation
-            FROM order_product op '.$this->salesJoin().'
-            JOIN product_sale_elements pse ON pse.ref = op.product_sale_elements_ref
+        return 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, COALESCE(s.sold, 0) AS sold,
+                COALESCE(s.sold, 0) / NULLIF(pse.quantity + COALESCE(s.sold, 0) / 2, 0) AS rotation
+            FROM product_sale_elements pse
             JOIN product p ON p.id = pse.product_id
             LEFT JOIN product_i18n pi ON pi.id = p.id AND pi.locale = :locale
-            WHERE p.virtual = 0
-            GROUP BY pse.id, pse.ref, p.id, pi.title, pse.quantity';
+            LEFT JOIN (
+                SELECT op.product_sale_elements_ref AS ref, SUM(op.quantity) AS sold
+                FROM order_product op '.$this->salesJoin().'
+                GROUP BY op.product_sale_elements_ref
+            ) s ON s.ref = pse.ref
+            WHERE p.virtual = 0 AND (s.sold IS NOT NULL OR pse.quantity > 0)';
     }
 
     private function dormantSql(): string

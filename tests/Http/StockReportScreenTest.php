@@ -134,6 +134,25 @@ final class StockReportScreenTest extends WebIntegrationTestCase
         self::assertStringContainsString('dir=asc', (string) $this->client->getCrawler()->filter('[data-testid="sort-rotation"]')->attr('href'));
     }
 
+    public function testTheRotationListsTheReferencesWithoutSaleAtZeroAndLeavesOutThoseWithNoStockEither(): void
+    {
+        $this->product('ROT-NEVER', 10.0, 7);
+        $this->product('ROT-NEVER-EMPTY', 10.0, 0);
+        $unpaid = $this->product('ROT-UNPAID', 10.0, 5);
+        $this->order(OrderStatus::CODE_NOT_PAID, $this->pse($unpaid)->getRef(), 3, '-2 days');
+        $sold = $this->product('ROT-SOLD', 10.0, 7);
+        $this->order(OrderStatus::CODE_PAID, $this->pse($sold)->getRef(), 1, '-2 days');
+
+        $this->assertPageRenders(self::ROTATION_URL);
+
+        // No sale in the period: a rotation of zero, listed before the references that sold.
+        self::assertStringContainsString('0,00', $this->rowOf('ROT-NEVER'));
+        self::assertStringContainsString('0,00', $this->rowOf('ROT-UNPAID'));
+        self::assertLessThan(strpos($this->rowsText(), 'ROT-SOLD'), strpos($this->rowsText(), 'ROT-NEVER'));
+        // Nothing in stock and nothing sold: no stock turns over, the dormant tab is where it shows.
+        self::assertStringNotContainsString('ROT-NEVER-EMPTY', $this->rowsText());
+    }
+
     public function testTheDormantStockListsTheCombinationsWithoutSaleEvenWithAnEmptyStock(): void
     {
         $this->product('SLEEPING', 10.0, 7);
