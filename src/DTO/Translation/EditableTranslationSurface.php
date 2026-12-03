@@ -20,7 +20,8 @@ use Thelia\Core\Translation\Layer\TranslationSurface;
 /**
  * A theme whose Twig templates translate through the framework translator, as the translation
  * screen edits it: the surface the core reads, and the `translations/` directory of the nearest
- * theme of the chain when the project owns that theme (Composer did not install it).
+ * theme of the chain when the project owns that theme (Composer did not install it) and the
+ * translator reads its catalogues of the domain in YAML.
  *
  * The shop's own translations (the overlay) are edited, unless developer mode is on and the
  * project owns the nearest theme: then its versioned catalogue is.

@@ -84,13 +84,28 @@ final readonly class SymfonyTranslationSurfaceResolver
         }
 
         $nearest = $chain[0];
-        $projectOwnsNearest = !$this->installedByComposer($nearest);
+        $developerModeWritesNearest = !$this->installedByComposer($nearest)
+            && self::readsYamlCatalogues($subdirectory, $nearest.'/translations', $domain);
 
         return new EditableTranslationSurface(
             new TranslationSurface($domain, $chain, $layers, $sourceDomains),
-            $projectOwnsNearest ? $nearest.'/translations' : null,
-            $projectOwnsNearest ? self::layerName($nearest) : null,
+            $developerModeWritesNearest ? $nearest.'/translations' : null,
+            $developerModeWritesNearest ? self::layerName($nearest) : null,
         );
+    }
+
+    /**
+     * The developer mode writes `<domain>.<locale>.yaml`. The translator reads only the `.php`
+     * catalogues of the e-mail and PDF themes, and a theme that keeps the domain in `.php` files
+     * would keep their wording beside the YAML one: the shop's own translations are edited instead.
+     */
+    private static function readsYamlCatalogues(string $subdirectory, string $translationsDirectory, string $domain): bool
+    {
+        if (\in_array($subdirectory, [TemplateDefinition::EMAIL_SUBDIR, TemplateDefinition::PDF_SUBDIR], true)) {
+            return false;
+        }
+
+        return [] === (glob($translationsDirectory.'/'.$domain.'.*.php') ?: []);
     }
 
     private function installedByComposer(string $themeDirectory): bool

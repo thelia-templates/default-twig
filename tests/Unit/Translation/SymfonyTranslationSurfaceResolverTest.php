@@ -85,6 +85,33 @@ final class SymfonyTranslationSurfaceResolverTest extends TestCase
         self::assertSame(TranslationEntry::OVERLAY_LAYER, $editable->editedLayer(true));
     }
 
+    public function testTheDeveloperModeNeverWritesAnEmailOrPdfThemeTheTranslatorOnlyReadsInPhp(): void
+    {
+        (new Filesystem())->mkdir([$this->root.'/email/project/translations', $this->root.'/pdf/project/translations']);
+
+        foreach (['ma' => 'email', 'pf' => 'pdf'] as $item => $type) {
+            $editable = $this->resolver()->resolve($item, 'project');
+
+            self::assertNotNull($editable, $type);
+            self::assertNull($editable->projectThemeTranslationsDirectory, $type);
+            self::assertSame(TranslationEntry::OVERLAY_LAYER, $editable->editedLayer(true), $type.': a YAML catalogue there would never be read.');
+        }
+    }
+
+    public function testTheDeveloperModeLeavesAThemeThatKeepsTheDomainInPhpToTheShopsOwnTranslations(): void
+    {
+        (new Filesystem())->dumpFile($this->root.'/backOffice/default-twig/translations/backoffice.fr_FR.php', "<?php\n\nreturn [];\n");
+        (new Filesystem())->dumpFile($this->root.'/frontOffice/child/translations/messages.fr_FR.php', "<?php\n\nreturn [];\n");
+
+        $backOffice = $this->resolver([])->resolve('bo', 'default-twig');
+        $front = $this->resolver()->resolve('fo', 'child');
+
+        self::assertNotNull($backOffice);
+        self::assertNotNull($front);
+        self::assertNull($backOffice->projectThemeTranslationsDirectory, 'Emptying a row would only drop it from a YAML file next to the PHP catalogue.');
+        self::assertSame(TranslationEntry::OVERLAY_LAYER, $front->editedLayer(true));
+    }
+
     public function testTheBackOfficeTemplatesTranslateWithoutDomainIntoTheBackOfficeCatalogue(): void
     {
         $editable = $this->resolver()->resolve('bo', 'default-twig');
