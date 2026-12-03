@@ -198,7 +198,7 @@
             </div>
 
             {% if max_input_vars_warning %}
-                <div class="alert alert-danger">
+                <div class="alert alert-danger" data-testid="translations-max-input-vars">
                     {{ 'Cannot translate all fields. According to your PHP configuration, forms cannot contains more than %current_max_input_vars input fields, but at least %required_max_input_vars are required.'|trans({
                         '%current_max_input_vars': current_max_input_vars,
                         '%required_max_input_vars': required_max_input_vars,

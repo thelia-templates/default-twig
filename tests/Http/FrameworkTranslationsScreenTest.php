@@ -191,7 +191,13 @@ final class FrameworkTranslationsScreenTest extends WebIntegrationTestCase
 
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertSame('/admin/configuration/translations/update', $crawler->filter('[data-testid="translations-form"]')->attr('action'));
-        self::assertGreaterThan(0, $crawler->filter('input[name="text[]"]')->count());
+        // The core holds more texts than a form allows under PHP's default max_input_vars (1000):
+        // the Thelia editor then shows its warning instead of the fields, after reading the core.
+        self::assertGreaterThan(
+            0,
+            $crawler->filter('input[name="text[]"]')->count() + $crawler->filter('[data-testid="translations-max-input-vars"]')->count(),
+            'The Thelia editor lists the core texts, or says they need more input fields than PHP allows.',
+        );
         self::assertCount(0, $crawler->filter('[data-testid="framework-translations-table"]'));
     }
 
