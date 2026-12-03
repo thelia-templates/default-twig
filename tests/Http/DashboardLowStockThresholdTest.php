@@ -136,6 +136,36 @@ final class DashboardLowStockThresholdTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('5', $crawler->filter('[data-testid="dashboard-low-stock-title"]')->text(), 'A stored 0 is not replaced by the default of 5.');
     }
 
+    public function testThePanelListsAsManyRowsAsTheLimitOfTheShopAndFiveWithoutOne(): void
+    {
+        ConfigQuery::write('low_stock_threshold', '0');
+        // Far below any other stock of the shop, so they head the rows of the panel.
+        foreach ([-9000, -8900, -8800, -8700, -8600, -8500, -8400] as $index => $quantity) {
+            $this->combination('Row '.$index, $quantity);
+        }
+
+        ConfigQuery::write('dashboard_low_stock_limit', '2');
+        self::assertCount(2, $this->panelRows(), 'A limit of 2 lists two rows.');
+
+        ConfigQuery::write('dashboard_low_stock_limit', '7');
+        self::assertCount(7, $this->panelRows(), 'A limit of 7 lists seven rows.');
+
+        ConfigQuery::write('dashboard_low_stock_limit', '');
+        self::assertCount(5, $this->panelRows(), 'Without a limit the five rows of before are kept.');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function panelRows(): array
+    {
+        ConfigQuery::resetCache();
+        $crawler = $this->client->request('GET', '/admin');
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('[data-testid="dashboard-low-stock"]')->each(static fn ($row): string => $row->text());
+    }
+
     /**
      * @return list<int>
      */

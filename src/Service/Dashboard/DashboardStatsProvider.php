@@ -45,6 +45,7 @@ use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Security\SecurityContext;
 use Thelia\Domain\Catalog\Stock\StockSettings;
 use Thelia\Domain\OrderReturn\Service\ReturnEligibilityChecker;
+use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\Order;
 use Thelia\Model\OrderQuery;
@@ -75,7 +76,10 @@ final readonly class DashboardStatsProvider
     private const PUBLICATION_FOLLOWUP_HOURS = 24;
     private const RECENT_ORDERS_LIMIT = 8;
     private const TOP_PRODUCTS_LIMIT = 5;
-    private const LOW_STOCK_LIMIT = 5;
+    /** Configuration variable holding how many rows the low stock panel lists. */
+    public const LOW_STOCK_LIMIT_VARIABLE = 'dashboard_low_stock_limit';
+    public const DEFAULT_LOW_STOCK_LIMIT = 5;
+    public const MAX_LOW_STOCK_LIMIT = 100;
 
     public function __construct(
         private OrderRepository $orders,
@@ -102,6 +106,18 @@ final readonly class DashboardStatsProvider
         // Null on a core without the replenishment: the service is left out of the container then.
         private ?ReplenishmentScreen $replenishment = null,
     ) {
+    }
+
+    /**
+     * The rows of the low stock panel: the default when the shop never set one, or set
+     * something the form would refuse.
+     */
+    public static function lowStockLimit(): int
+    {
+        $stored = ConfigQuery::read(self::LOW_STOCK_LIMIT_VARIABLE);
+        $limit = is_numeric($stored) ? (int) $stored : 0;
+
+        return $limit >= 1 && $limit <= self::MAX_LOW_STOCK_LIMIT ? $limit : self::DEFAULT_LOW_STOCK_LIMIT;
     }
 
     public function compute(DateRange $range, string $locale): DashboardData
@@ -197,7 +213,7 @@ final readonly class DashboardStatsProvider
             ),
             // Top sellers expose order amounts, so they follow the orders resource.
             topProducts: $canViewOrders ? $this->products->findTopSellers($range, self::TOP_PRODUCTS_LIMIT, $locale) : [],
-            lowStockProducts: $canViewProducts ? $this->products->findLowStock($lowStockThreshold, self::LOW_STOCK_LIMIT, $locale) : [],
+            lowStockProducts: $canViewProducts ? $this->products->findLowStock($lowStockThreshold, self::lowStockLimit(), $locale) : [],
             lowStockThreshold: $lowStockThreshold,
             alerts: $this->buildAlerts($canViewOrders),
             periodOptions: $this->periodOptions->build($range, 'admin.home'),

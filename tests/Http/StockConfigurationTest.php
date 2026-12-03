@@ -109,6 +109,22 @@ final class StockConfigurationTest extends WebIntegrationTestCase
         self::assertSame('0', $crawler->filter('[data-testid="config-store-low-stock-threshold"]')->attr('value'));
     }
 
+    public function testTheLimitOfTheLowStockPanelIsSavedShownBackAndBounded(): void
+    {
+        $this->submit(['enabled' => false, 'scope' => 'checkout', 'duration' => '15', 'threshold' => '5', 'limit' => '12']);
+
+        self::assertSame('12', $this->storedValue('dashboard_low_stock_limit'));
+        $crawler = $this->client->request('GET', '/admin/configuration/store');
+        self::assertSame('12', $crawler->filter('[data-testid="config-store-dashboard-low-stock-limit"]')->attr('value'));
+
+        foreach (['0', '101', '-3'] as $refused) {
+            $this->submit(['enabled' => false, 'scope' => 'checkout', 'duration' => '15', 'threshold' => '5', 'limit' => $refused], false);
+
+            self::assertSame(400, $this->client->getResponse()->getStatusCode(), 'A limit of '.$refused.' is refused.');
+            self::assertSame('12', $this->storedValue('dashboard_low_stock_limit'));
+        }
+    }
+
     public function testADurationBelowOneMinuteIsRefusedAndNothingIsWritten(): void
     {
         $this->submit(['enabled' => true, 'scope' => 'cart', 'duration' => '30', 'threshold' => '20']);
@@ -152,7 +168,7 @@ final class StockConfigurationTest extends WebIntegrationTestCase
     }
 
     /**
-     * @param array{enabled: bool, scope: string, duration: string, threshold: string} $stock
+     * @param array{enabled: bool, scope: string, duration: string, threshold: string, limit?: string} $stock
      */
     private function submit(array $stock, bool $expectRedirect = true): void
     {
@@ -168,6 +184,7 @@ final class StockConfigurationTest extends WebIntegrationTestCase
             self::PREFIX.'[store_city]' => 'Paris',
             self::PREFIX.'[stock_reservation_duration]' => $stock['duration'],
             self::PREFIX.'[low_stock_threshold]' => $stock['threshold'],
+            self::PREFIX.'[dashboard_low_stock_limit]' => $stock['limit'] ?? '5',
         ]);
 
         // A value outside the offered choices is rejected by the browser-kit form itself.

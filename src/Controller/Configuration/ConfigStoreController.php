@@ -20,6 +20,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormErrorRenderer;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormValidator;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminLogger;
 use BackOfficeDefaultTwigBundle\Service\Configuration\VisitorCountryContext;
+use BackOfficeDefaultTwigBundle\Service\Dashboard\DashboardStatsProvider;
 use BackOfficeDefaultTwigBundle\Service\I18n\CountryStateProvider;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -218,6 +219,7 @@ final class ConfigStoreController
             StockSettings::RESERVATION_SCOPE => $stock->reservationScope()->value,
             StockSettings::RESERVATION_DURATION => $stock->reservationDurationMinutes(),
             StockSettings::LOW_STOCK_THRESHOLD => $stock->lowStockThreshold(),
+            DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE => DashboardStatsProvider::lowStockLimit(),
             'video_providers' => (string) ConfigQuery::read(VideoProviderResolver::PROVIDERS_VARIABLE, VideoProviderResolver::DEFAULT_PROVIDERS),
         ];
 

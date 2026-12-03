@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Form\Configuration;
 
 use BackOfficeDefaultTwigBundle\Service\Configuration\VisitorCountryContext;
+use BackOfficeDefaultTwigBundle\Service\Dashboard\DashboardStatsProvider;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -274,6 +275,11 @@ final class ConfigStoreType extends AbstractType
                 'html5' => true,
                 'label' => $this->translator->trans('Low stock threshold'),
                 'help' => $this->translator->trans('A product whose stock falls to this quantity or below is reported as low. A combination can set its own threshold.'),
+            ])
+            ->add(DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE, IntegerType::class, [
+                'constraints' => [new NotBlank(), new Range(min: 1, max: DashboardStatsProvider::MAX_LOW_STOCK_LIMIT)],
+                'label' => $this->translator->trans('Rows of the low stock panel'),
+                'help' => $this->translator->trans('How many products the low stock panel of the dashboard lists, from 1 to 100.'),
             ])
             ->add('video_providers', ChoiceType::class, [
                 'required' => false,
