@@ -2073,7 +2073,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Coeur de Thelia',
     'Thelia Installation' => 'Installation de Thelia',
-    'Thelia Installation Wizard' => ' Assistant d\'installation de Thelia',
     'Thelia is genuinely open source e-commerce. You run it on your own servers, and your data stays yours.' => 'Thelia, c\'est de l\'e-commerce open source pour de vrai. Vous l\'hébergez sur vos propres serveurs, et vos données restent les vôtres.',
     'Thelia log level' => 'Niveau de journalisation Thelia',
     'Thelia Mailing System' => 'Configuration des envois de mails',

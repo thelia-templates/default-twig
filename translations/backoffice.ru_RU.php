@@ -1304,7 +1304,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Thelia ядро',
     'Thelia Installation' => 'Thelia установка',
-    'Thelia Installation Wizard' => 'Thelia мастер установки',
     'Thelia Mailing System' => 'Система отправки почты',
     'Thelia Shipping configuration' => 'Кофигурация доставки',
     'Thelia Shipping zones' => 'Зоны доставки Thelia',

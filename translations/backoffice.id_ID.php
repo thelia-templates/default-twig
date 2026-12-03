@@ -1300,7 +1300,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Inti Thelia',
     'Thelia Installation' => 'Instalasi Thelia',
-    'Thelia Installation Wizard' => 'Wizard Instalasi Thelia',
     'Thelia Mailing System' => 'Sistem Surat Thelia',
     'Thelia Shipping configuration' => 'Konfigurasi pengiriman Thelia',
     'Thelia Shipping zones' => 'Zona pengiriman Thelia',

@@ -1301,7 +1301,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Thelia mag',
     'Thelia Installation' => 'Thelia telepítés',
-    'Thelia Installation Wizard' => 'Thelia telepítési varázsló',
     'Thelia Mailing System' => 'Thelia levelezési rendszer',
     'Thelia Shipping configuration' => 'Szállítási beállítások',
     'Thelia Shipping zones' => 'Szállítási zónák',

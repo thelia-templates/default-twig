@@ -1301,7 +1301,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'هسته فروشگاه',
     'Thelia Installation' => 'نصب فروشگاه',
-    'Thelia Installation Wizard' => 'جادوگر نصب Thelia',
     'Thelia Mailing System' => 'سیستم ایمیلی فروشگاه',
     'Thelia Shipping configuration' => 'پیکربندی واحد حمل و نقل فروشگاه',
     'Thelia Shipping zones' => 'مناطق حمل و نقلی فروشگاه',

@@ -225,15 +225,6 @@ final class TranslationsController
                     $this->loadTranslation($result['i18n_directory'], $result['domain']);
                 }
                 break;
-            case 'wi':
-                if (\defined('THELIA_SETUP_WIZARD_DIRECTORY')) {
-                    $result['directory'] = THELIA_SETUP_WIZARD_DIRECTORY;
-                    $result['domain'] = 'wizard';
-                    $result['i18n_directory'] = THELIA_SETUP_WIZARD_DIRECTORY.'I18n';
-                    $result['walk_mode'] = TranslationEvent::WALK_MODE_PHP;
-                    $this->loadTranslation($result['i18n_directory'], $result['domain']);
-                }
-                break;
             case 'fo':
             case 'bo':
             case 'pf':

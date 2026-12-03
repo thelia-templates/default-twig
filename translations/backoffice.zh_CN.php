@@ -1300,7 +1300,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Thelia 核心',
     'Thelia Installation' => 'Thelia 安装',
-    'Thelia Installation Wizard' => 'Thelia 安装向导',
     'Thelia Mailing System' => 'Thelia 邮件系统',
     'Thelia Shipping configuration' => 'Thelia 配送配置',
     'Thelia Shipping zones' => 'Thelia 配送区域',

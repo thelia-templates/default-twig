@@ -1303,7 +1303,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Thelia core',
     'Thelia Installation' => 'Instalace Thelia',
-    'Thelia Installation Wizard' => 'Průvodce instalací Thelia',
     'Thelia Mailing System' => 'Thelia Mailing System',
     'Thelia Shipping configuration' => 'Konfigurace dopravy Thelia',
     'Thelia Shipping zones' => 'Dopravní zóny Thelia',

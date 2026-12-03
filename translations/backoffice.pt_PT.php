@@ -1300,7 +1300,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Thelia core',
     'Thelia Installation' => 'Instalação do Thelia',
-    'Thelia Installation Wizard' => 'Assistente de Instalação do Thelia',
     'Thelia Mailing System' => 'Sistema de Correio do Thelia',
     'Thelia Shipping configuration' => 'Configuração de Envio do Thelia',
     'Thelia Shipping zones' => 'Zonas de Envio do Thelia',

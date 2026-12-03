@@ -1301,7 +1301,6 @@ return [
     'Thelia' => 'Thelia',
     'Thelia core' => 'Thelia çekirdek',
     'Thelia Installation' => 'Thelia yükleme',
-    'Thelia Installation Wizard' => 'Thelia Kurulum Sihirbazı',
     'Thelia Mailing System' => 'Thelia posta sistemi',
     'Thelia Shipping configuration' => 'Thelia sevkiyat yapılandırma',
     'Thelia Shipping zones' => 'Thelia nakliye bölgeleri',
