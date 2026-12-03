@@ -295,7 +295,7 @@ return [
     'Tick the combinations to change in the grid.' => 'Tick the combinations to change in the grid.',
     'Title or reference' => 'Title or reference',
     'Total stock over %count% combinations' => 'Total stock over %count% combinations',
-    'Translations' => 'Translation',
+    'Translations' => 'Translations',
     'Translations-customers-titles' => 'Translations of customers titles',
     'Unavailable' => 'Unavailable',
     'Unchanged' => 'Unchanged',

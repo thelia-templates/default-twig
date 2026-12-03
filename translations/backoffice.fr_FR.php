@@ -1360,7 +1360,7 @@ return [
     'ISO-3' => 'ISO-3',
     'Items' => 'Articles',
     'Items taxes' => 'Taxes des articles',
-    'Items to translate' => 'Elément à traduire',
+    'Items to translate' => 'Éléments à traduire',
     'Just now' => 'À l\'instant',
     'Keep editing' => 'Continuer',
     'Kg' => 'Kg',
