@@ -363,6 +363,22 @@ must update it:
 
 The ACL resource for the mailing system stays `admin.configuration.mailing-system`.
 
+### Translations: the `backoffice` domain
+
+The catalogues are `translations/backoffice.<locale>.php`, in the `backoffice` domain. They used to
+be `messages.<locale>.php`, the domain of the front office theme, and a key both defined took the
+back office wording on the storefront ("Checkout" read "Tunnel de commande" instead of "Tunnel
+d'achat").
+
+Templates, form labels and module hooks keep translating without a domain: on `/admin`, a
+`messages` lookup reads the `backoffice` catalogue first, then `messages`. Outside `/admin`, the
+`backoffice` catalogue is never read for `messages`.
+
+A project that overrides a back office text in its own `translations/messages.<locale>.*` must move
+the entry to `translations/backoffice.<locale>.*`: on `/admin`, the back office catalogue now wins
+over `messages`. Code that asks the framework translator for a back office text outside `/admin`
+names the domain: `$translator->trans('...', [], 'backoffice')`.
+
 ## License
 
 LGPL-3.0+, same as Thelia core.
