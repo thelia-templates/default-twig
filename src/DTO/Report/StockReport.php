@@ -39,6 +39,8 @@ final readonly class StockReport
         public array $pagination,
         public ?float $totalValue,
         public string $currencyCode,
+        public string $direction,
+        public ?string $sortUrl,
         public ?array $export,
     ) {
     }

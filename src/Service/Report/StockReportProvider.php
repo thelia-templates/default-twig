@@ -74,10 +74,13 @@ final readonly class StockReportProvider
         return self::ROUTES[$tab];
     }
 
-    public function compute(string $tab, DateRange $range, int $page, string $locale): StockReport
+    public function compute(string $tab, DateRange $range, int $page, string $locale, ?string $direction = null): StockReport
     {
         $currencyId = (int) Currency::getDefaultCurrency()->getId();
         $page = max(1, $page);
+        // The slowest references first, unless the reverse is asked for: the rotation tab is where a shop looks for what sleeps.
+        $descending = 'desc' === $direction;
+        $kept = self::TAB_ROTATION === $tab ? ['dir' => $descending ? 'desc' : 'asc'] : [];
         $offset = ($page - 1) * self::PER_PAGE;
         $total = null;
 
@@ -86,7 +89,7 @@ final readonly class StockReportProvider
             $rows = $this->valuationRows($currencyId, $locale, $offset);
         } elseif (self::TAB_ROTATION === $tab) {
             $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->rotationSql().') AS sub', $this->salesParameters($range, $locale));
-            $rows = $this->page($this->rotationSql().' ORDER BY rotation DESC, sold DESC, ref', $this->salesParameters($range, $locale), $offset);
+            $rows = $this->page($this->rotationSql().' ORDER BY rotation '.($descending ? 'DESC' : 'ASC').', sold DESC, ref', $this->salesParameters($range, $locale), $offset);
         } else {
             $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->dormantSql().') AS sub', $this->salesParameters($range, $locale));
             $rows = $this->page($this->dormantSql().' ORDER BY quantity DESC, ref', $this->salesParameters($range, $locale), $offset);
@@ -96,18 +99,20 @@ final readonly class StockReportProvider
             tab: $tab,
             range: $range,
             tabs: $this->tabs($tab, $range),
-            periodOptions: self::TAB_VALUATION === $tab ? [] : $this->periodOptions->build($range, self::ROUTES[$tab]),
+            periodOptions: self::TAB_VALUATION === $tab ? [] : $this->periodOptions->build($range, self::ROUTES[$tab], $kept),
             formUrl: $this->urls->generate(self::ROUTES[$tab]),
             rows: $rows,
             pagination: [
                 'route' => self::ROUTES[$tab],
-                'params' => ReportScreen::periodParameters($range),
+                'params' => ReportScreen::periodParameters($range) + $kept,
                 'current' => $page,
                 'last' => max(1, (int) ceil($count / self::PER_PAGE)),
                 'total' => $count,
             ],
             totalValue: $total,
             currencyCode: (string) Currency::getDefaultCurrency()->getCode(),
+            direction: $descending ? 'desc' : 'asc',
+            sortUrl: self::TAB_ROTATION === $tab ? $this->urls->generate(self::ROUTES[$tab], ReportScreen::periodParameters($range) + ['dir' => $descending ? 'asc' : 'desc']) : null,
             export: $this->screen->export(self::EXPORT_REFS[$tab], $range->from, $range->to, $locale),
         );
     }

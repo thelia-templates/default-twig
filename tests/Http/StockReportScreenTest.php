@@ -119,6 +119,21 @@ final class StockReportScreenTest extends WebIntegrationTestCase
         self::assertStringContainsString('Estimate', $this->client->getCrawler()->filter('[data-testid="report-stock-note"]')->text());
     }
 
+    public function testTheRotationOpensOnTheSlowestReferencesAndTheSortReverses(): void
+    {
+        $slow = $this->product('ROT-SLOW', 10.0, 40);
+        $fast = $this->product('ROT-FAST', 10.0, 1);
+        $this->order(OrderStatus::CODE_PAID, $this->pse($slow)->getRef(), 1, '-2 days');
+        $this->order(OrderStatus::CODE_PAID, $this->pse($fast)->getRef(), 9, '-2 days');
+
+        $this->assertPageRenders(self::ROTATION_URL);
+        self::assertLessThan(strpos($this->rowsText(), 'ROT-FAST'), strpos($this->rowsText(), 'ROT-SLOW'));
+
+        $this->assertPageRenders(self::ROTATION_URL.'?dir=desc');
+        self::assertLessThan(strpos($this->rowsText(), 'ROT-SLOW'), strpos($this->rowsText(), 'ROT-FAST'));
+        self::assertStringContainsString('dir=asc', (string) $this->client->getCrawler()->filter('[data-testid="sort-rotation"]')->attr('href'));
+    }
+
     public function testTheDormantStockListsTheCombinationsWithoutSaleEvenWithAnEmptyStock(): void
     {
         $this->product('SLEEPING', 10.0, 7);

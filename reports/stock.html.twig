@@ -107,7 +107,12 @@
                                 <th scope="col" class="text-end">{{ 'Value'|trans }}</th>
                             {% elseif current_tab == 'rotation' %}
                                 <th scope="col" class="text-end">{{ 'Sold'|trans }}</th>
-                                <th scope="col" class="text-end">{{ 'Rotation (estimate)'|trans }}</th>
+                                <th scope="col" class="text-end" aria-sort="{{ report.direction == 'asc' ? 'ascending' : 'descending' }}">
+                                    <a href="{{ report.sortUrl }}" class="text-decoration-none text-reset d-inline-flex align-items-center gap-1" data-testid="sort-rotation">
+                                        {{ 'Rotation (estimate)'|trans }}
+                                        <i class="bi {{ report.direction == 'asc' ? 'bi-sort-up' : 'bi-sort-down' }}" aria-hidden="true"></i>
+                                    </a>
+                                </th>
                             {% endif %}
                         </tr>
                     </thead>

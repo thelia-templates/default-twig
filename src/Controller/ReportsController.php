@@ -178,6 +178,7 @@ final class ReportsController
             DateRange::fromRequest($request),
             $request->query->getInt('page', 1),
             $request->getLocale(),
+            $request->query->getString('dir') ?: null,
         );
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/reports/stock.html.twig', [
