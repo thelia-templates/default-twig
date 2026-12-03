@@ -25,8 +25,8 @@
             <div class="alert alert-danger">{{ 'The directory local/I18n does not exist or is not writable. Please fix this issue before.'|trans }}</div>
         {% endif %}
 
-        <form method="POST" id="translation_form" action="{{ path('admin.configuration.translations.update') }}" data-testid="translations-form"
-              data-action="submit->bo-translations#confirmUnsaved">
+        <form method="POST" id="translation_form" action="{{ symfony ? path('admin.configuration.translations.framework.update') : path('admin.configuration.translations.update') }}" data-testid="translations-form"
+              {% if symfony %}data-controller="bo-symfony-translations" data-action="submit->bo-symfony-translations#submit"{% else %}data-action="submit->bo-translations#confirmUnsaved"{% endif %}>
             <input type="hidden" name="_token" value="{{ assignToken() }}">
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
@@ -138,6 +138,9 @@
                 {% endif %}
             </div>
 
+            {% if symfony %}
+                {{ include('@BackOfficeDefaultTwig/configuration/translations/_framework_editor.html.twig') }}
+            {% else %}
             <div class="alert alert-info">
                 <div class="row align-items-start">
                     <div class="col-md-9">
@@ -269,6 +272,7 @@
                     saveLabel: 'Save and stay',
                     testid: 'translations-edit',
                 }) }}
+            {% endif %}
             {% endif %}
         </form>
     </div>

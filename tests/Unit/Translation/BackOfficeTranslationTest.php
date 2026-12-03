@@ -43,25 +43,25 @@ final class BackOfficeTranslationTest extends TestCase
 
     /** The texts each catalogue lacks, as measured when it was last changed. */
     private const KNOWN_GAPS = [
-        'ar_SA' => 2305,
-        'cs_CZ' => 2158,
-        'de_DE' => 2145,
-        'el_GR' => 2305,
-        'es_ES' => 2087,
-        'fa_IR' => 2305,
-        'he_IL' => 2305,
-        'hu_HU' => 2305,
-        'id_ID' => 2305,
-        'it_IT' => 2087,
-        'nl_NL' => 2158,
-        'pl_PL' => 2305,
-        'pt_BR' => 2305,
-        'pt_PT' => 2305,
-        'ru_RU' => 2158,
-        'sk_SK' => 2305,
-        'tr_TR' => 2305,
-        'uk_UA' => 2305,
-        'zh_CN' => 2305,
+        'ar_SA' => 2325,
+        'cs_CZ' => 2178,
+        'de_DE' => 2165,
+        'el_GR' => 2325,
+        'es_ES' => 2107,
+        'fa_IR' => 2325,
+        'he_IL' => 2325,
+        'hu_HU' => 2325,
+        'id_ID' => 2325,
+        'it_IT' => 2107,
+        'nl_NL' => 2178,
+        'pl_PL' => 2325,
+        'pt_BR' => 2325,
+        'pt_PT' => 2325,
+        'ru_RU' => 2178,
+        'sk_SK' => 2325,
+        'tr_TR' => 2325,
+        'uk_UA' => 2325,
+        'zh_CN' => 2325,
     ];
 
     #[DataProvider('catalogues')]
@@ -258,7 +258,9 @@ final class BackOfficeTranslationTest extends TestCase
      */
     private static function files(?array $only): Finder
     {
-        $files = (new Finder())->files()->in(self::root())->exclude(['vendor', 'node_modules', 'tests', 'var', 'public', 'translations']);
+        $files = (new Finder())->files()->in(self::root())->exclude(['vendor', 'node_modules', 'tests', 'var', 'public'])
+            // The catalogues, not the templates of the translation screen (configuration/translations/).
+            ->notPath('#^translations/#');
 
         foreach ($only ?? [] as $pattern) {
             $files->path($pattern);
