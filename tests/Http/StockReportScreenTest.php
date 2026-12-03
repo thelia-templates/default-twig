@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Thelia package.
+ * http://www.thelia.net
+ *
+ * (c) OpenStudio <info@thelia.net>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace BackOfficeDefaultTwigBundle\Tests\Http;
+
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Model\Admin;
+use Thelia\Model\ConfigQuery;
+use Thelia\Model\Currency;
+use Thelia\Model\OrderStatus;
+use Thelia\Model\Product;
+use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsQuery;
+use Thelia\Test\FixtureFactory;
+use Thelia\Test\WebIntegrationTestCase;
+use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
+
+/**
+ * The "Reports > Stock" screen: what the stock is worth, how fast it sells, what does not sell.
+ */
+final class StockReportScreenTest extends WebIntegrationTestCase
+{
+    private const VALUATION_URL = '/admin/reports/stock/valuation';
+
+    private const ROTATION_URL = '/admin/reports/stock/rotation';
+
+    private const DORMANT_URL = '/admin/reports/stock/dormant';
+
+    private ?AdminSessionInjector $injector = null;
+
+    private FixtureFactory $factory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (ConfigQuery::read('active-admin-template') !== 'default-twig') {
+            self::markTestSkipped('The Twig back-office is not the active admin template of the test shop: its routes are not registered.');
+        }
+
+        $this->injector = new AdminSessionInjector();
+        $this->getService(EventDispatcherInterface::class)->addSubscriber($this->injector);
+        $this->factory = new FixtureFactory($this->getPropelConnection());
+        $admin = $this->factory->admin();
+        $admin->eraseCredentials();
+        $this->injector->setAdmin($admin);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->injector?->clear();
+
+        parent::tearDown();
+    }
+
+    public function testTheValuationUsesThePurchasePriceThenTheSellingPriceAndLeavesOutVirtualAndEmptyStock(): void
+    {
+        $before = $this->valuationTotal();
+        $costed = $this->product('COSTED', 1000.0, 4);
+        if (method_exists(ProductSaleElements::class, 'setPurchasePrice')) {
+            $this->pse($costed)->setPurchasePrice('600')->save($this->getPropelConnection());
+        }
+        $this->product('PRICED', 1000.0, 3);
+        $this->product('EMPTY', 1000.0, 0);
+        $virtual = $this->product('VIRTUAL', 1000.0, 5);
+        $virtual->setVirtual(1)->save($this->getPropelConnection());
+
+        $this->assertPageRenders(self::VALUATION_URL);
+
+        $costedUnit = method_exists(ProductSaleElements::class, 'setPurchasePrice') ? 600 : 1000;
+        self::assertEqualsWithDelta($before + 4 * $costedUnit + 3 * 1000, $this->valuationTotal(), 0.01);
+        self::assertStringContainsString('not an accounting value', $this->client->getCrawler()->filter('[data-testid="report-stock-warning"]')->text());
+        $rows = $this->rowsText();
+        self::assertStringContainsString('COSTED', $rows);
+        self::assertStringContainsString('PRICED', $rows);
+        self::assertStringNotContainsString('EMPTY', $rows);
+        self::assertStringNotContainsString('VIRTUAL', $rows);
+    }
+
+    public function testTheTotalOfTheValuationCoversEveryPageAndNotThePageShown(): void
+    {
+        $before = $this->valuationTotal();
+        for ($index = 0; $index < 27; ++$index) {
+            $this->product('BULK'.$index, 10.0, 1);
+        }
+
+        $this->assertPageRenders(self::VALUATION_URL);
+
+        self::assertCount(25, $this->client->getCrawler()->filter('[data-testid="report-stock-row"]'));
+        self::assertEqualsWithDelta($before + 270, $this->valuationTotal(), 0.01);
+    }
+
+    public function testTheRotationCountsThePaidSalesOfThePeriodOnly(): void
+    {
+        $product = $this->product('ROTATING', 50.0, 8);
+        $ref = $this->pse($product)->getRef();
+        $this->order(OrderStatus::CODE_PAID, $ref, 4, '-2 days');
+        $this->order(OrderStatus::CODE_NOT_PAID, $ref, 100, '-2 days');
+        $this->order(OrderStatus::CODE_PAID, $ref, 100, '-200 days');
+
+        $this->assertPageRenders(self::ROTATION_URL);
+
+        $row = $this->rowOf('ROTATING');
+        // 4 sold on an average stock of 8 + 4 / 2 = 10.
+        self::assertStringContainsString('0,40', $row);
+        self::assertStringContainsString('Estimate', $this->client->getCrawler()->filter('[data-testid="report-stock-note"]')->text());
+    }
+
+    public function testTheDormantStockListsTheCombinationsWithoutSaleEvenWithAnEmptyStock(): void
+    {
+        $this->product('SLEEPING', 10.0, 7);
+        $this->product('SLEEPING-EMPTY', 10.0, 0);
+        $sold = $this->product('SELLING', 10.0, 7);
+        $this->order(OrderStatus::CODE_PAID, $this->pse($sold)->getRef(), 1, '-2 days');
+
+        $this->assertPageRenders(self::DORMANT_URL);
+
+        $rows = $this->rowsText();
+        self::assertStringContainsString('SLEEPING-EMPTY', $rows);
+        self::assertStringContainsString('SLEEPING', $rows);
+        self::assertStringNotContainsString('SELLING', $rows);
+    }
+
+    public function testTheScreenFollowsTheProductPermission(): void
+    {
+        $this->injector?->setAdmin($this->restricted([AdminResources::ORDER => [AccessManager::VIEW]]));
+        foreach ([self::VALUATION_URL, self::ROTATION_URL, self::DORMANT_URL] as $url) {
+            $this->client->request('GET', $url);
+            self::assertSame(403, $this->client->getResponse()->getStatusCode(), $url);
+        }
+
+        $this->injector?->setAdmin($this->restricted([AdminResources::PRODUCT => [AccessManager::VIEW]]));
+        $this->assertPageRenders(self::VALUATION_URL);
+    }
+
+    private function restricted(array $grants): Admin
+    {
+        $admin = $this->factory->restrictedAdmin($grants);
+        $admin->eraseCredentials();
+
+        return $admin;
+    }
+
+    private function product(string $ref, float $price, int $quantity): Product
+    {
+        return $this->factory->product(
+            $this->factory->category(),
+            $this->factory->taxRule(),
+            Currency::getDefaultCurrency(),
+            ['ref' => $ref, 'title' => 'Title '.$ref, 'basePrice' => $price, 'baseQuantity' => $quantity],
+        );
+    }
+
+    private function pse(Product $product): ProductSaleElements
+    {
+        return ProductSaleElementsQuery::create()->filterByProductId($product->getId())->findOne($this->getPropelConnection());
+    }
+
+    private function order(string $statusCode, string $pseRef, int $quantity, string $when): void
+    {
+        $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => $statusCode]);
+        $order->setCreatedAt(new \DateTimeImmutable($when))->save($this->getPropelConnection());
+        $this->factory->orderProduct($order, ['quantity' => $quantity, 'productSaleElementsRef' => $pseRef]);
+    }
+
+    private function valuationTotal(): float
+    {
+        $this->client->request('GET', self::VALUATION_URL);
+        $text = $this->client->getCrawler()->filter('[data-testid="report-stock-total"]')->text();
+
+        // Whatever the separators of the locale, the amount has two decimals.
+        return (float) preg_replace('/\D/', '', $text) / 100;
+    }
+
+    private function rowsText(): string
+    {
+        return implode(' | ', $this->client->getCrawler()->filter('[data-testid="report-stock-row"]')->each(static fn ($row): string => $row->text('', true)));
+    }
+
+    private function rowOf(string $ref): string
+    {
+        foreach ($this->client->getCrawler()->filter('[data-testid="report-stock-row"]') as $row) {
+            if (str_contains($row->textContent, $ref)) {
+                return preg_replace('/\s+/u', ' ', $row->textContent) ?? '';
+            }
+        }
+
+        self::fail($ref.' is not listed.');
+    }
+}

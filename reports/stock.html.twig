@@ -1,0 +1,155 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{#
+    Reports > Stock.
+
+    Expects `report`, a BackOfficeDefaultTwigBundle\DTO\Report\StockReport, and `current_tab`
+    ('valuation', 'rotation' or 'dormant').
+#}
+
+{% block title %}{{ 'Stock report'|trans }}{% endblock %}
+{% block body_testid %}reports-stock{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Reports'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Stock report'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% set currency = report.currencyCode %}
+    <div class="container-fluid" data-testid="report-stock">
+        <h1 class="h3 mb-3">{{ 'Stock report'|trans }}</h1>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            {% if report.periodOptions is not empty %}
+                <div class="d-flex flex-wrap gap-1" data-testid="report-period-options">
+                    {% for option in report.periodOptions %}
+                        <a href="{{ option.url }}" class="btn btn-sm {{ option.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                           data-testid="report-period-{{ option.value }}"{% if option.active %} aria-current="true"{% endif %}>{{ option.label }}</a>
+                    {% endfor %}
+                </div>
+
+                <form method="get" action="{{ report.formUrl }}" class="d-flex flex-wrap align-items-center gap-2" data-testid="report-custom-period">
+                    <input type="hidden" name="period" value="custom">
+                    <label for="report-from" class="form-label small mb-0">{{ 'From'|trans }}</label>
+                    <input type="date" id="report-from" name="from" class="form-control form-control-sm w-auto" required
+                           max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.from|date('Y-m-d') }}" data-testid="report-from">
+                    <label for="report-to" class="form-label small mb-0">{{ 'to'|trans }}</label>
+                    <input type="date" id="report-to" name="to" class="form-control form-control-sm w-auto" required
+                           max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.to|date('Y-m-d') }}" data-testid="report-to">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="report-apply">{{ 'Apply'|trans }}</button>
+                </form>
+            {% endif %}
+
+            {% if report.export is not null %}
+                <form method="post" action="{{ report.export.url }}" class="ms-auto" data-testid="report-export-form">
+                    <input type="hidden" name="_token" value="{{ assignToken() }}">
+                    <input type="hidden" name="serializer" value="thelia.csv">
+                    <input type="hidden" name="language" value="{{ report.export.languageId }}">
+                    <input type="hidden" name="range_start" value="{{ report.export.from }}">
+                    <input type="hidden" name="range_end" value="{{ report.export.to }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="report-export-button">
+                        <i class="bi bi-cloud-download" aria-hidden="true"></i>
+                        {{ 'Export'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="bo-tab-bar" data-controller="bo-tab-overflow" data-bo-tab-overflow-more-label-value="{{ 'More'|trans }}">
+            <ul class="nav nav-tabs" data-testid="report-stock-tabs">
+                {% for tab in report.tabs %}
+                    <li class="nav-item">
+                        <a class="nav-link {{ tab.active ? 'active' : '' }}" href="{{ tab.url }}" data-testid="report-tab-{{ tab.key }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        {% if current_tab == 'valuation' %}
+            <div class="alert alert-info d-flex align-items-start gap-2 mt-3" data-testid="report-stock-warning">
+                <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                <span>{{ 'A combination is valued at its purchase price when it is entered, else at its selling price excl. tax. This is not an accounting value.'|trans }}</span>
+            </div>
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-body">
+                    <div class="text-muted small">{{ 'Total stock value'|trans }}</div>
+                    <div class="display-6 fw-semibold" data-testid="report-stock-total">{{ report.totalValue|format_currency(currency) }}</div>
+                </div>
+            </div>
+        {% elseif current_tab == 'rotation' %}
+            <p class="text-muted small mt-3 mb-2" data-testid="report-stock-note">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                {{ 'Estimate: the average stock is the stock now plus half of what sold in the period. Only the orders paid, in processing or sent are counted.'|trans }}
+            </p>
+        {% else %}
+            <p class="text-muted small mt-3 mb-2" data-testid="report-stock-note">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                {{ 'Combinations with no sale in the period, an empty stock included. Only the orders paid, in processing or sent are counted.'|trans }}
+            </p>
+        {% endif %}
+
+        <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 bo-table-wrap" data-testid="report-stock-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="d-none d-md-table-cell">{{ 'Reference'|trans }}</th>
+                            <th scope="col">{{ 'Product'|trans }}</th>
+                            <th scope="col" class="text-end">{{ 'Stock'|trans }}</th>
+                            {% if current_tab == 'valuation' %}
+                                <th scope="col" class="text-end d-none d-md-table-cell">{{ 'Unit value'|trans }}</th>
+                                <th scope="col" class="text-end">{{ 'Value'|trans }}</th>
+                            {% elseif current_tab == 'rotation' %}
+                                <th scope="col" class="text-end">{{ 'Sold'|trans }}</th>
+                                <th scope="col" class="text-end">{{ 'Rotation (estimate)'|trans }}</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.rows %}
+                            <tr data-testid="report-stock-row">
+                                <td class="d-none d-md-table-cell"><code>{{ row.ref }}</code></td>
+                                <td>
+                                    {% if is_granted('VIEW', 'admin.product') %}
+                                        <a href="{{ path('admin.products.update', { product_id: row.product_id }) }}" class="text-decoration-none">{{ row.title ?: row.ref }}</a>
+                                    {% else %}
+                                        {{ row.title ?: row.ref }}
+                                    {% endif %}
+                                    <div class="d-md-none"><code class="small">{{ row.ref }}</code></div>
+                                </td>
+                                <td class="text-end">{{ row.quantity|format_number({max_fraction_digit: 3}) }}</td>
+                                {% if current_tab == 'valuation' %}
+                                    <td class="text-end d-none d-md-table-cell">
+                                        {{ row.unit_value is null ? '-' : row.unit_value|format_currency(currency) }}
+                                        <div class="text-muted small">{{ (row.from_cost ? 'Purchase price' : 'Selling price excl. tax')|trans }}</div>
+                                    </td>
+                                    <td class="text-end" data-testid="report-stock-value">{{ row.value|format_currency(currency) }}</td>
+                                {% elseif current_tab == 'rotation' %}
+                                    <td class="text-end">{{ row.sold|format_number({max_fraction_digit: 3}) }}</td>
+                                    <td class="text-end">{{ row.rotation is null ? '-' : row.rotation|number_format(2, ',', ' ') }}</td>
+                                {% endif %}
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5" class="text-muted" data-testid="report-empty">{{ 'No combination to list.'|trans }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{ component('BoPagination', {
+            route: report.pagination.route,
+            currentPage: report.pagination.current,
+            lastPage: report.pagination.last,
+            routeParams: report.pagination.params,
+            ariaLabel: 'Stock report pagination',
+            testid: 'report-pagination',
+        }) }}
+    </div>
+{% endblock %}
