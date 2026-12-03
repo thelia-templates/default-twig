@@ -18,7 +18,7 @@ use Thelia\Core\Event\ProductSaleElement\ProductSaleElementUpdateEvent;
 use Thelia\Domain\Catalog\Stock\OutOfStockPolicy;
 
 /**
- * The stock settings of one combination, as a form posted them.
+ * The stock settings and the purchase price of one combination, as a form posted them.
  *
  * A field the form did not send (null) is left alone. A field sent empty clears
  * the setting. A value that is not valid makes the whole submission invalid, and
@@ -36,7 +36,7 @@ final readonly class StockSettingsSubmission
     ) {
     }
 
-    public static function fromInput(mixed $outOfStockPolicy, mixed $preorderLimit, mixed $restockDate, mixed $lowStockThreshold): self
+    public static function fromInput(mixed $outOfStockPolicy, mixed $preorderLimit, mixed $restockDate, mixed $lowStockThreshold, mixed $purchasePrice = null): self
     {
         $writes = [];
         $invalid = [];
@@ -81,6 +81,18 @@ final readonly class StockSettingsSubmission
             } else {
                 $writes[] = static function (ProductSaleElementUpdateEvent $event) use ($threshold): void {
                     $event->setLowStockThreshold($threshold);
+                };
+            }
+        }
+
+        // A core that does not know the purchase price ignores a field posted for it.
+        if (null !== $purchasePrice && PurchasePriceContext::coreHasPurchasePrice()) {
+            $cost = self::quantity($purchasePrice);
+            if (false === $cost) {
+                $invalid[] = 'purchase_price';
+            } else {
+                $writes[] = static function (ProductSaleElementUpdateEvent $event) use ($cost): void {
+                    $event->setPurchasePrice($cost);
                 };
             }
         }

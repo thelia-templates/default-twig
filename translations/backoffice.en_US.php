@@ -1325,6 +1325,8 @@ return [
     'What happens when the stock is at zero' => 'What happens when the stock is at zero',
     'Restock date' => 'Restock date',
     'Low stock threshold' => 'Low stock threshold',
+    'Purchase price' => 'Purchase price',
+    'Unit cost, never shown on the shop. Empty: not entered' => 'Unit cost, never shown on the shop. Empty: not entered',
     'Rows of the low stock panel' => 'Rows of the low stock panel',
     'How many products the low stock panel of the dashboard lists, from 1 to 100.' => 'How many products the low stock panel of the dashboard lists, from 1 to 100.',
     'Empty: the threshold of the shop applies' => 'Empty: the threshold of the shop applies',

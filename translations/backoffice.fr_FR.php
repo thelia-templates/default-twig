@@ -3779,6 +3779,8 @@ return [
     'What happens when the stock is at zero' => 'Ce qui se passe quand le stock est à zéro',
     'Restock date' => 'Date de réassort',
     'Low stock threshold' => 'Seuil de stock bas',
+    'Purchase price' => 'Prix d\'achat',
+    'Unit cost, never shown on the shop. Empty: not entered' => 'Coût unitaire, jamais affiché sur la boutique. Vide : non renseigné',
     'Rows of the low stock panel' => 'Lignes du bloc de stock bas',
     'How many products the low stock panel of the dashboard lists, from 1 to 100.' => 'Nombre de produits que le bloc de stock bas du tableau de bord liste, de 1 à 100.',
     'Empty: the threshold of the shop applies' => 'Vide : le seuil de la boutique s\'applique',

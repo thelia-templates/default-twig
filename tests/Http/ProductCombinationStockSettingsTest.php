@@ -56,6 +56,10 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
             );
         }
 
+        if (!method_exists(ProductSaleElements::class, 'getPurchasePrice')) {
+            self::markTestSkipped('The core of this checkout predates the purchase price of a combination.');
+        }
+
         if (!enum_exists(OutOfStockPolicy::class)) {
             self::markTestSkipped('The core of this checkout predates the stock settings.');
         }
@@ -167,6 +171,74 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
         self::assertSame('2031-03-15', $freshSecond->getRestockDate('Y-m-d'));
         self::assertSame(3.5, $freshSecond->getLowStockThreshold());
         self::assertNull($this->freshSaleElement($foreign)->getRestockDate(), 'The line of another product is not written.');
+    }
+
+    public function testThePurchasePriceIsSavedClearedAndKeptAsZero(): void
+    {
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+
+        $this->postGrid($product, [$pse], ['purchase_price' => ['12.5']]);
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        self::assertSame(12.5, (float) $this->freshSaleElement($pse)->getPurchasePrice());
+
+        $this->postGrid($product, [$pse], ['purchase_price' => ['0']]);
+        self::assertNotNull($this->freshSaleElement($pse)->getPurchasePrice(), 'A purchase price of 0 is a cost of zero, not an absence.');
+        self::assertSame(0.0, (float) $this->freshSaleElement($pse)->getPurchasePrice());
+
+        $this->postGrid($product, [$pse], ['purchase_price' => ['']]);
+        self::assertNull($this->freshSaleElement($pse)->getPurchasePrice(), 'An empty field goes back to "not entered".');
+    }
+
+    public function testAFormThatSendsNoPurchasePriceLeavesItAlone(): void
+    {
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+        $pse->setPurchasePrice('7.25')->save($this->getPropelConnection());
+
+        $this->postGrid($product, [$pse], []);
+
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        self::assertSame(7.25, (float) $this->freshSaleElement($pse)->getPurchasePrice());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidPurchasePrices(): iterable
+    {
+        yield 'negative' => ['-1'];
+        yield 'text' => ['cheap'];
+    }
+
+    #[DataProvider('invalidPurchasePrices')]
+    public function testAnInvalidPurchasePriceIsNotSavedAndNamedWhileTheOtherRowIsSaved(string $invalid): void
+    {
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+        $pse->setPurchasePrice('7.25')->save($this->getPropelConnection());
+        $other = $this->unpricedCombinationOf($product);
+
+        $this->postGrid($product, [$pse, $other], ['purchase_price' => [$invalid, '3']], ['25', '12.5']);
+
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        self::assertSame(7.25, (float) $this->freshSaleElement($pse)->getPurchasePrice(), 'The invalid row keeps its price.');
+        self::assertSame(3.0, (float) $this->freshSaleElement($other)->getPurchasePrice());
+        $this->client->followRedirect();
+        self::assertStringContainsString($pse->getRef(), $this->client->getCrawler()->filter('[data-testid="bo-flash-danger"]')->text(''));
+    }
+
+    public function testTheGridShowsThePurchasePriceWithoutTrailingZerosAndEmptyWhenNotEntered(): void
+    {
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+        $other = $this->unpricedCombinationOf($product);
+        $pse->setPurchasePrice('12.500000')->save($this->getPropelConnection());
+
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId());
+
+        self::assertSame('12.5', $crawler->filter('input[name="purchase_price['.$pse->getId().']"]')->attr('value'));
+        self::assertSame('', $crawler->filter('input[name="purchase_price['.$other->getId().']"]')->attr('value'), 'Not entered is not a cost of 0.');
     }
 
     public function testAnEmptyFieldClearsTheSetting(): void

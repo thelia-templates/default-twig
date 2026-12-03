@@ -66,6 +66,7 @@ final readonly class CombinationsTabContextBuilder
      *     unlimited_policy: int,
      *     without_limit_policies: list<int>,
      *     default_low_stock_threshold: float,
+     *     purchase_price_supported: bool,
      *     unit_choices: list<array{code: string, label: string, symbol: string}>,
      *     decimals_choices: list<int>
      * }
@@ -111,6 +112,7 @@ final readonly class CombinationsTabContextBuilder
                 'preorder_limit' => $pse->getPreorderLimit(),
                 'restock_date' => $pse->getRestockDate('Y-m-d'),
                 'low_stock_threshold' => $pse->getLowStockThreshold(),
+                'purchase_price' => PurchasePriceContext::shown($pse),
                 'weight' => (float) $pse->getWeight(),
                 'ean_code' => (string) $pse->getEanCode(),
                 'mpn' => (string) $pse->getMpn(),
@@ -165,6 +167,7 @@ final readonly class CombinationsTabContextBuilder
             'unlimited_policy' => OutOfStockPolicy::Unlimited->value,
             'without_limit_policies' => self::withoutLimitPolicies(),
             'default_low_stock_threshold' => $this->stockSettings->lowStockThreshold(),
+            'purchase_price_supported' => PurchasePriceContext::coreHasPurchasePrice(),
             'brand_options' => $this->catalog->brands($locale),
             'product_brand_title' => $this->productBrandTitle($product, $locale),
             'unit_choices' => $this->unitChoices($uiLocale),
