@@ -301,7 +301,7 @@ final class SettlementBackOfficeTest extends WebIntegrationTestCase
         $accountUrl = '/admin/customer/'.$customer->getId().'/account';
         $crawler = $this->client->request('GET', $accountUrl);
         self::assertCount(1, $crawler->filter('[data-testid="account-settle-'.$order->getId().'-form"]'), 'The account offers the entry on each order.');
-        self::assertSame('800', $crawler->filter('[data-testid="account-settle-'.$order->getId().'-amount"]')->attr('value'), 'The whole balance is proposed.');
+        self::assertSame('800.00', $crawler->filter('[data-testid="account-settle-'.$order->getId().'-amount"]')->attr('value'), 'The whole balance is proposed.');
         $token = $this->sessionToken($order);
 
         $this->client->request('POST', $this->recordUrl($order), ['_token' => $token, 'return' => 'account', 'amount' => '300', 'paid_at' => $this->today(), 'method' => 'Cheque']);
