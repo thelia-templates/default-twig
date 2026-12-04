@@ -91,8 +91,8 @@ final readonly class StockReportProvider
             $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->rotationSql().') AS sub', $this->salesParameters($range, $locale));
             $rows = $this->page($this->rotationSql().' ORDER BY rotation '.($descending ? 'DESC' : 'ASC').', sold DESC, ref', $this->salesParameters($range, $locale), $offset);
         } else {
-            $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->dormantSql().') AS sub', $this->salesParameters($range, $locale));
-            $rows = $this->page($this->dormantSql().' ORDER BY quantity DESC, ref', $this->salesParameters($range, $locale), $offset);
+            $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->dormantSql($currencyId).') AS sub', $this->salesParameters($range, $locale));
+            $rows = $this->page($this->dormantSql($currencyId).' ORDER BY quantity DESC, ref', $this->salesParameters($range, $locale), $offset);
         }
 
         return new StockReport(
@@ -215,12 +215,16 @@ final readonly class StockReportProvider
             WHERE p.virtual = 0 AND (s.sold IS NOT NULL OR pse.quantity > 0)';
     }
 
-    private function dormantSql(): string
+    private function dormantSql(int $currencyId): string
     {
-        return 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity
+        $purchase = self::hasPurchasePrice() ? 'pse.purchase_price IS NOT NULL' : '0';
+
+        return 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, '.self::unitValueSql().' AS unit_value,
+                '.$purchase.' AS from_cost, pse.quantity * COALESCE('.self::unitValueSql().', 0) AS value
             FROM product_sale_elements pse
             JOIN product p ON p.id = pse.product_id
             LEFT JOIN product_i18n pi ON pi.id = p.id AND pi.locale = :locale
+            LEFT JOIN product_price pp ON pp.product_sale_elements_id = pse.id AND pp.currency_id = '.$currencyId.'
             WHERE p.virtual = 0 AND NOT EXISTS (
                 SELECT 1 FROM order_product op '.$this->salesJoin().'
                 WHERE op.product_sale_elements_ref = pse.ref

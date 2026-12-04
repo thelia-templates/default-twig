@@ -166,6 +166,9 @@ final class StockReportScreenTest extends WebIntegrationTestCase
         self::assertStringContainsString('SLEEPING-EMPTY', $rows);
         self::assertStringContainsString('SLEEPING', $rows);
         self::assertStringNotContainsString('SELLING', $rows);
+        // Each one carries its value, at the selling price here: 7 units at 10, then nothing in stock.
+        self::assertStringContainsString('€70.00', $this->rowOf('SLEEPING'));
+        self::assertStringContainsString('€0.00', $this->rowOf('SLEEPING-EMPTY'));
     }
 
     public function testTheScreenFollowsTheProductPermission(): void

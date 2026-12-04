@@ -102,10 +102,10 @@
                             <th scope="col" class="d-none d-md-table-cell">{{ 'Reference'|trans }}</th>
                             <th scope="col">{{ 'Product'|trans }}</th>
                             <th scope="col" class="text-end">{{ 'Stock'|trans }}</th>
-                            {% if current_tab == 'valuation' %}
+                            {% if current_tab != 'rotation' %}
                                 <th scope="col" class="text-end d-none d-md-table-cell">{{ 'Unit value'|trans }}</th>
                                 <th scope="col" class="text-end">{{ 'Value'|trans }}</th>
-                            {% elseif current_tab == 'rotation' %}
+                            {% else %}
                                 <th scope="col" class="text-end">{{ 'Sold'|trans }}</th>
                                 <th scope="col" class="text-end" aria-sort="{{ report.direction == 'asc' ? 'ascending' : 'descending' }}">
                                     <a href="{{ report.sortUrl }}" class="text-decoration-none text-reset d-inline-flex align-items-center gap-1" data-testid="sort-rotation">
@@ -129,13 +129,13 @@
                                     <div class="d-md-none"><code class="small">{{ row.ref }}</code></div>
                                 </td>
                                 <td class="text-end">{{ row.quantity|format_number({max_fraction_digit: 3}) }}</td>
-                                {% if current_tab == 'valuation' %}
+                                {% if current_tab != 'rotation' %}
                                     <td class="text-end d-none d-md-table-cell">
                                         {{ row.unit_value is null ? '-' : row.unit_value|format_currency(currency) }}
                                         <div class="text-muted small">{{ (row.from_cost ? 'Purchase price' : 'Selling price excl. tax')|trans }}</div>
                                     </td>
                                     <td class="text-end" data-testid="report-stock-value">{{ row.value|format_currency(currency) }}</td>
-                                {% elseif current_tab == 'rotation' %}
+                                {% else %}
                                     <td class="text-end">{{ row.sold|format_number({max_fraction_digit: 3}) }}</td>
                                     <td class="text-end">{{ row.rotation is null ? '-' : row.rotation|number_format(2, ',', ' ') }}</td>
                                 {% endif %}
