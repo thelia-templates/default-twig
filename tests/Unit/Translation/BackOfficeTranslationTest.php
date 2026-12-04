@@ -48,25 +48,25 @@ final class BackOfficeTranslationTest extends TestCase
 
     /** The texts each catalogue lacks, as measured when it was last changed. */
     private const KNOWN_GAPS = [
-        'ar_SA' => 2473,
-        'cs_CZ' => 2325,
+        'ar_SA' => 2474,
+        'cs_CZ' => 2326,
         'de_DE' => 2312,
-        'el_GR' => 2473,
+        'el_GR' => 2474,
         'es_ES' => 2254,
-        'fa_IR' => 2473,
-        'he_IL' => 2473,
-        'hu_HU' => 2473,
-        'id_ID' => 2473,
+        'fa_IR' => 2474,
+        'he_IL' => 2474,
+        'hu_HU' => 2474,
+        'id_ID' => 2474,
         'it_IT' => 2254,
         'nl_NL' => 2325,
-        'pl_PL' => 2473,
+        'pl_PL' => 2474,
         'pt_BR' => 2473,
         'pt_PT' => 2473,
-        'ru_RU' => 2325,
-        'sk_SK' => 2473,
-        'tr_TR' => 2473,
-        'uk_UA' => 2473,
-        'zh_CN' => 2473,
+        'ru_RU' => 2326,
+        'sk_SK' => 2474,
+        'tr_TR' => 2474,
+        'uk_UA' => 2474,
+        'zh_CN' => 2474,
     ];
 
     #[DataProvider('catalogues')]
