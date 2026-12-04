@@ -1839,7 +1839,6 @@ return [
     'Unit value' => 'Unit value',
     'Sold' => 'Sold',
     'Rotation (estimate)' => 'Rotation (estimate)',
-    'Purchase price' => 'Purchase price',
     'Selling price excl. tax' => 'Selling price excl. tax',
     'No combination to list.' => 'No combination to list.',
     'Stock report pagination' => 'Stock report pagination',

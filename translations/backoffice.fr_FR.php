@@ -5125,7 +5125,6 @@ return [
     'Unit value' => 'Valeur unitaire',
     'Sold' => 'Vendu',
     'Rotation (estimate)' => 'Rotation (estimation)',
-    'Purchase price' => 'Prix d\'achat',
     'Selling price excl. tax' => 'Prix de vente HT',
     'No combination to list.' => 'Aucune déclinaison à lister.',
     'Stock report pagination' => 'Pagination du rapport de stock',
