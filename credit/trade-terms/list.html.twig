@@ -43,7 +43,7 @@
                     <input type="search" name="q" id="trade-terms-filter-q" class="form-control" value="{{ filters.q }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label" for="trade-terms-filter-active">{{ 'State'|trans }}</label>
+                    <label class="form-label" for="trade-terms-filter-active">{{ 'Status'|trans }}</label>
                     <select name="active" id="trade-terms-filter-active" class="form-select">
                         <option value="">{{ 'All'|trans }}</option>
                         <option value="1"{% if filters.active is same as(true) %} selected{% endif %}>{{ 'Active'|trans }}</option>
@@ -67,7 +67,7 @@
                     column('limit', 'Credit limit'|trans, 'end', 'credit_limit', leftToRight: true),
                     column('priority', 'Priority'|trans, 'end', 'priority', hideBelow: 'md'),
                     column('assignments', 'Assignments'|trans, 'end', hideBelow: 'lg'),
-                    column_badge('active', 'State'|trans, { active: 'success', inactive: 'secondary' }, 'center', 'active_label'),
+                    column_badge('active', 'Status'|trans, { active: 'success', inactive: 'secondary' }, 'center', 'active_label'),
                     column_actions('_actions', 'Actions'|trans),
                 ],
                 rows: rows,
