@@ -17,6 +17,8 @@ import { Controller } from '@hotwired/stimulus';
  *   - `userModeButton` / `developerModeButton` the toggle buttons.
  *   - `developerOnly` blocks shown only in developer mode (typically the
  *     Crowdin recommendation).
+ *   - `developerModeField` the hidden field that tells the server which mode
+ *     the form was saved in (`1` for developer mode).
  *
  * Actions:
  *   - `selectUserMode` / `selectDeveloperMode` on the mode buttons.
@@ -36,11 +38,12 @@ export default class extends Controller {
         developerAllowed: { type: Boolean, default: true },
     };
 
-    static targets = ['customRow', 'globalRow', 'defaultInput', 'userModeButton', 'developerModeButton', 'developerOnly'];
+    static targets = ['customRow', 'globalRow', 'defaultInput', 'userModeButton', 'developerModeButton', 'developerOnly', 'developerModeField'];
 
     connect() {
         this.dirty = false;
-        this.#applyMode(this.developerAllowedValue ? this.#readMode() : true);
+        // Where developer mode is unavailable, the mode a developer picked elsewhere is kept.
+        this.#applyMode(this.developerAllowedValue ? this.#readMode() : true, this.developerAllowedValue);
     }
 
     changeItem() {
@@ -150,7 +153,7 @@ export default class extends Controller {
         return cookie === null ? true : cookie === '1';
     }
 
-    #applyMode(userMode) {
+    #applyMode(userMode, remember = true) {
         const showCustomGlobal = userMode;
         this.customRowTargets.forEach((row) => { row.hidden = !showCustomGlobal; });
         this.globalRowTargets.forEach((row) => { row.hidden = !showCustomGlobal; });
@@ -164,7 +167,13 @@ export default class extends Controller {
             this.developerModeButtonTarget.classList.toggle('active', !userMode);
             this.developerModeButtonTarget.setAttribute('aria-pressed', userMode ? 'false' : 'true');
         }
-        this.#setCookie(this.userModeCookieValue, userMode ? '1' : '0');
+        // The server writes the versioned files only when the form says developer mode.
+        if (this.hasDeveloperModeFieldTarget) {
+            this.developerModeFieldTarget.value = userMode ? '0' : '1';
+        }
+        if (remember) {
+            this.#setCookie(this.userModeCookieValue, userMode ? '1' : '0');
+        }
     }
 
     #getCookie(name) {

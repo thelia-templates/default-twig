@@ -206,6 +206,7 @@ return [
     'Combination %ref%' => 'Combinaison %ref%',
     'Company identifiers' => 'Identifiants d\'entreprise',
     'Company registration number' => 'Numéro d\'immatriculation de l\'entreprise',
+    'Composer installed this resource and its next update would overwrite its translation files: your edits are saved to the local override layer only.' => 'Composer a installé cette ressource et sa prochaine mise à jour écraserait ses fichiers de traduction : vos modifications sont enregistrées dans la couche de surcharge locale uniquement.',
     'Compared with the carts with at least one line.' => 'Rapporté aux paniers avec au moins une ligne.',
     'Condition' => 'État',
     'Conditions can be added once the promotion is saved. Without a single one, it applies to every cart.' => 'Les conditions s\'ajoutent une fois la promotion enregistrée. Sans aucune condition, elle s\'applique à tous les paniers.',

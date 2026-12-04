@@ -385,7 +385,9 @@ For a front office, back office, e-mail or PDF theme that ships a `translations/
 `/admin/configuration/translations` edits the theme's framework catalogues: each message with the
 wording of every theme of the chain and the shop's own translation, saved to
 `local/I18n/symfony/` (or, in debug, to the project's own theme). The core, the modules and the
-Smarty themes keep the Thelia editor. How it works, its limits and its tests:
+Smarty themes keep the Thelia editor, which saves to `local/I18n/`. In debug, its developer mode,
+when picked on the screen, also writes the `I18n/` catalogue of the module or of the core, unless
+Composer installed it: the next update of the package would overwrite it. How it works, its limits and its tests:
 [`docs/shop-translations.md`](https://github.com/thelia/thelia/blob/main/docs/shop-translations.md)
 in the core.
 

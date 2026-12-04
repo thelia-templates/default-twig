@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Controller\Configuration;
 
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
+use BackOfficeDefaultTwigBundle\Service\Translation\ComposerPackageDirectories;
 use BackOfficeDefaultTwigBundle\Service\Translation\SymfonyTranslationPresenter;
 use BackOfficeDefaultTwigBundle\Service\Translation\SymfonyTranslationSaver;
 use BackOfficeDefaultTwigBundle\Service\Translation\SymfonyTranslationSurfaceResolver;
@@ -57,6 +58,7 @@ final class TranslationsController
         private readonly SymfonyTranslationSurfaceResolver $symfonySurfaces,
         private readonly SymfonyTranslationPresenter $symfonyPresenter,
         private readonly SymfonyTranslationSaver $symfonySaver,
+        private readonly ComposerPackageDirectories $composerPackages,
         private readonly TranslatorInterface $translator,
         #[Autowire(param: 'kernel.debug')]
         private readonly bool $developerModeEnabled = false,
@@ -161,6 +163,7 @@ final class TranslationsController
             'available_languages' => $this->languageOptions(),
             'is_writable' => $this->isWritableI18nDirectory(THELIA_LOCAL_DIR.'I18n'),
             'developer_mode_enabled' => $this->developerModeEnabled,
+            'translations_in_composer_package' => false,
             'all_strings' => [],
             'max_input_vars_warning' => false,
             'required_max_input_vars' => 0,
@@ -198,6 +201,13 @@ final class TranslationsController
         $resolved = $this->resolveTarget($itemToTranslate, $itemName, $modulePart, $locale);
         $context = array_merge($context, $resolved['context']);
 
+        if ($resolved['i18n_directory'] !== null) {
+            // The next update of a package Composer installed would overwrite its catalogues.
+            $inComposerPackage = $this->composerPackages->contains($resolved['i18n_directory']);
+            $context['developer_mode_enabled'] = $this->developerModeEnabled && !$inComposerPackage;
+            $context['translations_in_composer_package'] = $this->developerModeEnabled && $inComposerPackage;
+        }
+
         if ($resolved['directory'] !== null && $resolved['domain'] !== '') {
             $i18nDirectory = $resolved['i18n_directory'];
             $domain = $resolved['domain'];
@@ -220,10 +230,10 @@ final class TranslationsController
                             ->setLocale($locale)
                             ->setCustomFallbackStrings((array) $request->request->all('translation_custom'))
                             ->setGlobalFallbackStrings((array) $request->request->all('translation_global'))
-                            // Developer mode writes the versioned I18n files. Reserve it to dev
-                            // instances so a merchant edit never conflicts with a git push; a
-                            // merchant only ever writes the local (non-versioned) override layer.
-                            ->setDeveloperMode($this->developerModeEnabled);
+                            // Developer mode writes the versioned I18n files: only when it was picked, on
+                            // a development instance, out of a Composer package. Otherwise the edit goes
+                            // to the local (non-versioned) override layer only.
+                            ->setDeveloperMode($context['developer_mode_enabled'] && '1' === $request->request->get('developer_mode'));
 
                         $this->events->dispatch($event, TheliaEvents::TRANSLATION_WRITE_FILE);
 
