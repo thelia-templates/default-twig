@@ -20,6 +20,7 @@ use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Model\Admin;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
+use Thelia\Model\ExportQuery;
 use Thelia\Model\OrderStatus;
 use Thelia\Model\Product;
 use Thelia\Model\ProductSaleElements;
@@ -88,6 +89,59 @@ final class StockReportScreenTest extends WebIntegrationTestCase
         self::assertStringContainsString('PRICED', $rows);
         self::assertStringNotContainsString('EMPTY', $rows);
         self::assertStringNotContainsString('VIRTUAL', $rows);
+    }
+
+    public function testTheSellingPriceMethodValuesEveryCombinationAtItsSellingPriceWhateverItsPurchasePrice(): void
+    {
+        if (!method_exists(ProductSaleElements::class, 'setPurchasePrice')) {
+            self::markTestSkipped('The core has no purchase price: both methods give the same figure.');
+        }
+
+        $this->pse($this->product('METHODCOSTED', 1000.0, 4))->setPurchasePrice('600')->save($this->getPropelConnection());
+        $this->pse($this->product('METHODB', 10.0, 1))->setPurchasePrice('3')->save($this->getPropelConnection());
+
+        $cost = $this->valuationTotal();
+        $selling = $this->valuationTotal(self::VALUATION_URL.'?method=selling');
+
+        // 4 * (1000 - 600) and 1 * (10 - 3) are what the cost method takes off the selling price.
+        self::assertEqualsWithDelta(4 * 400 + 7, $selling - $cost, 0.01);
+        self::assertStringContainsString('whatever its purchase price', $this->client->getCrawler()->filter('[data-testid="report-stock-warning"]')->text());
+        self::assertSame('selling', $this->methodOfTheActiveOption());
+        self::assertStringNotContainsString('Purchase price', $this->client->getCrawler()->filter('[data-testid="report-stock-table"]')->text());
+    }
+
+    public function testTheMethodSurvivesThePaginationTheTabsAndTheCustomPeriod(): void
+    {
+        $this->assertPageRenders(self::VALUATION_URL.'?method=selling');
+        self::assertStringContainsString('method=selling', (string) $this->client->getCrawler()->filter('[data-testid="report-tab-dormant"]')->attr('href'));
+
+        $this->assertPageRenders(self::DORMANT_URL.'?method=selling');
+        self::assertSame('selling', $this->methodOfTheActiveOption());
+        self::assertStringContainsString('method=selling', (string) $this->client->getCrawler()->filter('[data-testid="report-tab-valuation"]')->attr('href'));
+        self::assertSame('selling', $this->client->getCrawler()->filter('[data-testid="report-custom-period"] input[name="method"]')->attr('value'));
+
+        $this->assertPageRenders(self::ROTATION_URL.'?method=selling');
+        self::assertCount(0, $this->client->getCrawler()->filter('[data-testid="report-method-options"]'), 'The rotation values nothing: no method to choose.');
+    }
+
+    public function testEachTabOffersTheExportOfItsReport(): void
+    {
+        if (null === ExportQuery::create()->findOneByRef('thelia.export.stock_valuation')) {
+            self::markTestSkipped('The core has no stock export.');
+        }
+
+        foreach ([self::VALUATION_URL, self::ROTATION_URL, self::DORMANT_URL] as $url) {
+            $this->assertPageRenders($url);
+
+            self::assertCount(1, $this->client->getCrawler()->filter('[data-testid="report-export-button"]'), $url);
+        }
+    }
+
+    public function testAnUnknownMethodFallsBackToTheDefaultOne(): void
+    {
+        $this->assertPageRenders(self::VALUATION_URL.'?method=whatever');
+
+        self::assertSame('cost', $this->methodOfTheActiveOption());
     }
 
     public function testTheTotalOfTheValuationCoversEveryPageAndNotThePageShown(): void
@@ -213,9 +267,14 @@ final class StockReportScreenTest extends WebIntegrationTestCase
         $this->factory->orderProduct($order, ['quantity' => $quantity, 'productSaleElementsRef' => $pseRef]);
     }
 
-    private function valuationTotal(): float
+    private function methodOfTheActiveOption(): string
     {
-        $this->client->request('GET', self::VALUATION_URL);
+        return str_replace('report-method-', '', (string) $this->client->getCrawler()->filter('[data-testid="report-method-options"] a[aria-current="true"]')->attr('data-testid'));
+    }
+
+    private function valuationTotal(string $url = self::VALUATION_URL): float
+    {
+        $this->client->request('GET', $url);
         $text = $this->client->getCrawler()->filter('[data-testid="report-stock-total"]')->text();
 
         // Whatever the separators of the locale, the amount has two decimals.

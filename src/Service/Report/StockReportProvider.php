@@ -45,6 +45,12 @@ final readonly class StockReportProvider
 
     public const TAB_DORMANT = 'dormant';
 
+    /** Purchase price when it is entered, else selling price excl. tax. */
+    public const METHOD_COST = 'cost';
+
+    /** Selling price excl. tax, whatever the purchase price. */
+    public const METHOD_SELLING = 'selling';
+
     public const PER_PAGE = 25;
 
     private const ROUTES = [
@@ -74,31 +80,36 @@ final readonly class StockReportProvider
         return self::ROUTES[$tab];
     }
 
-    public function compute(string $tab, DateRange $range, int $page, string $locale, ?string $direction = null): StockReport
+    public function compute(string $tab, DateRange $range, int $page, string $locale, ?string $direction = null, ?string $method = null): StockReport
     {
         $currencyId = (int) Currency::getDefaultCurrency()->getId();
         $page = max(1, $page);
         // The slowest references first, unless the reverse is asked for: the rotation tab is where a shop looks for what sleeps.
         $descending = 'desc' === $direction;
-        $kept = self::TAB_ROTATION === $tab ? ['dir' => $descending ? 'desc' : 'asc'] : [];
+        $method = self::METHOD_SELLING === $method ? self::METHOD_SELLING : self::METHOD_COST;
+        // The method is a parameter of the URL only when it is not the default; the rotation has no value to price.
+        $methodParameters = self::METHOD_SELLING === $method && self::TAB_ROTATION !== $tab ? ['method' => $method] : [];
+        $kept = (self::TAB_ROTATION === $tab ? ['dir' => $descending ? 'desc' : 'asc'] : []) + $methodParameters;
         $offset = ($page - 1) * self::PER_PAGE;
         $total = null;
 
         if (self::TAB_VALUATION === $tab) {
-            ['count' => $count, 'value' => $total] = $this->valuationTotals($currencyId, $locale);
-            $rows = $this->valuationRows($currencyId, $locale, $offset);
+            ['count' => $count, 'value' => $total] = $this->valuationTotals($currencyId, $locale, $method);
+            $rows = $this->valuationRows($currencyId, $locale, $offset, $method);
         } elseif (self::TAB_ROTATION === $tab) {
             $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->rotationSql().') AS sub', $this->salesParameters($range, $locale));
             $rows = $this->page($this->rotationSql().' ORDER BY rotation '.($descending ? 'DESC' : 'ASC').', sold DESC, ref', $this->salesParameters($range, $locale), $offset);
         } else {
-            $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->dormantSql($currencyId).') AS sub', $this->salesParameters($range, $locale));
-            $rows = $this->page($this->dormantSql($currencyId).' ORDER BY quantity DESC, ref', $this->salesParameters($range, $locale), $offset);
+            $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->dormantSql($currencyId, $method).') AS sub', $this->salesParameters($range, $locale));
+            $rows = $this->page($this->dormantSql($currencyId, $method).' ORDER BY quantity DESC, ref', $this->salesParameters($range, $locale), $offset);
         }
 
         return new StockReport(
             tab: $tab,
             range: $range,
-            tabs: $this->tabs($tab, $range),
+            tabs: $this->tabs($tab, $range, $methodParameters),
+            method: $method,
+            methodOptions: self::TAB_ROTATION === $tab ? [] : $this->methodOptions($tab, $range, $method),
             periodOptions: self::TAB_VALUATION === $tab ? [] : $this->periodOptions->build($range, self::ROUTES[$tab], $kept),
             formUrl: $this->urls->generate(self::ROUTES[$tab]),
             rows: $rows,
@@ -121,11 +132,16 @@ final readonly class StockReportProvider
      * The cost of a unit when it is entered, else its selling price excl. tax (the promotion when
      * it is on): the account of a shop is not made from selling prices, the screen says so.
      */
-    private static function unitValueSql(): string
+    private static function unitValueSql(string $method): string
     {
         $price = 'IF(pse.promo = 1 AND pp.promo_price IS NOT NULL, pp.promo_price, pp.price)';
 
-        return self::hasPurchasePrice() ? 'COALESCE(pse.purchase_price, '.$price.')' : $price;
+        return self::usesPurchasePrice($method) ? 'COALESCE(pse.purchase_price, '.$price.')' : $price;
+    }
+
+    private static function usesPurchasePrice(string $method): bool
+    {
+        return self::METHOD_COST === $method && self::hasPurchasePrice();
     }
 
     /** Always true on a core from 3.5.0: the theme still runs on one without the column. */
@@ -146,9 +162,9 @@ final readonly class StockReportProvider
     /**
      * @return array{count: int, value: float}
      */
-    private function valuationTotals(int $currencyId, string $locale): array
+    private function valuationTotals(int $currencyId, string $locale, string $method): array
     {
-        $statement = Propel::getConnection()->prepare('SELECT COUNT(*) AS count, COALESCE(SUM(pse.quantity * COALESCE('.self::unitValueSql().', 0)), 0) AS value'.$this->valuationFrom());
+        $statement = Propel::getConnection()->prepare('SELECT COUNT(*) AS count, COALESCE(SUM(pse.quantity * COALESCE('.self::unitValueSql($method).', 0)), 0) AS value'.$this->valuationFrom());
         $statement->execute([':currency' => $currencyId, ':locale' => $locale]);
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
 
@@ -158,11 +174,11 @@ final readonly class StockReportProvider
     /**
      * @return list<array<string, mixed>>
      */
-    private function valuationRows(int $currencyId, string $locale, int $offset): array
+    private function valuationRows(int $currencyId, string $locale, int $offset, string $method): array
     {
-        $purchase = self::hasPurchasePrice() ? 'pse.purchase_price IS NOT NULL' : '0';
-        $sql = 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, '.self::unitValueSql().' AS unit_value,
-                '.$purchase.' AS from_cost, pse.quantity * COALESCE('.self::unitValueSql().', 0) AS value'
+        $purchase = self::usesPurchasePrice($method) ? 'pse.purchase_price IS NOT NULL' : '0';
+        $sql = 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, '.self::unitValueSql($method).' AS unit_value,
+                '.$purchase.' AS from_cost, pse.quantity * COALESCE('.self::unitValueSql($method).', 0) AS value'
             .$this->valuationFrom().' ORDER BY value DESC, pse.ref';
 
         return $this->page($sql, [':currency' => $currencyId, ':locale' => $locale], $offset);
@@ -215,12 +231,12 @@ final readonly class StockReportProvider
             WHERE p.virtual = 0 AND (s.sold IS NOT NULL OR pse.quantity > 0)';
     }
 
-    private function dormantSql(int $currencyId): string
+    private function dormantSql(int $currencyId, string $method): string
     {
-        $purchase = self::hasPurchasePrice() ? 'pse.purchase_price IS NOT NULL' : '0';
+        $purchase = self::usesPurchasePrice($method) ? 'pse.purchase_price IS NOT NULL' : '0';
 
-        return 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, '.self::unitValueSql().' AS unit_value,
-                '.$purchase.' AS from_cost, pse.quantity * COALESCE('.self::unitValueSql().', 0) AS value
+        return 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, '.self::unitValueSql($method).' AS unit_value,
+                '.$purchase.' AS from_cost, pse.quantity * COALESCE('.self::unitValueSql($method).', 0) AS value
             FROM product_sale_elements pse
             JOIN product p ON p.id = pse.product_id
             LEFT JOIN product_i18n pi ON pi.id = p.id AND pi.locale = :locale
@@ -261,9 +277,37 @@ final readonly class StockReportProvider
     }
 
     /**
+     * The two ways to value the stock, on the valuation and the dormant stock tabs.
+     *
+     * @return list<array{value: string, label: string, active: bool, url: string}>
+     */
+    private function methodOptions(string $tab, DateRange $range, string $method): array
+    {
+        $labels = [
+            self::METHOD_COST => $this->translator->trans('Purchase price, else selling price'),
+            self::METHOD_SELLING => $this->translator->trans('Selling price excl. tax'),
+        ];
+        $parameters = self::TAB_VALUATION === $tab ? [] : ReportScreen::periodParameters($range);
+
+        $options = [];
+        foreach ($labels as $value => $label) {
+            $options[] = [
+                'value' => $value,
+                'label' => $label,
+                'active' => $value === $method,
+                'url' => $this->urls->generate(self::ROUTES[$tab], self::METHOD_SELLING === $value ? $parameters + ['method' => $value] : $parameters),
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @param array<string, string> $methodParameters
+     *
      * @return list<array{key: string, label: string, url: string, active: bool}>
      */
-    private function tabs(string $current, DateRange $range): array
+    private function tabs(string $current, DateRange $range, array $methodParameters): array
     {
         $labels = [
             self::TAB_VALUATION => $this->translator->trans('Stock value'),
@@ -276,7 +320,7 @@ final readonly class StockReportProvider
             $tabs[] = [
                 'key' => $key,
                 'label' => $label,
-                'url' => $this->urls->generate(self::ROUTES[$key], self::TAB_VALUATION === $key ? [] : ReportScreen::periodParameters($range)),
+                'url' => $this->urls->generate(self::ROUTES[$key], self::TAB_VALUATION === $key ? $methodParameters : (self::TAB_DORMANT === $key ? $methodParameters : []) + ReportScreen::periodParameters($range)),
                 'active' => $key === $current,
             ];
         }

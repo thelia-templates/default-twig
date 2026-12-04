@@ -36,6 +36,7 @@
 
                 <form method="get" action="{{ report.formUrl }}" class="d-flex flex-wrap align-items-center gap-2" data-testid="report-custom-period">
                     <input type="hidden" name="period" value="custom">
+                    {% if report.method == 'selling' and current_tab != 'rotation' %}<input type="hidden" name="method" value="selling">{% endif %}
                     <label for="report-from" class="form-label small mb-0">{{ 'From'|trans }}</label>
                     <input type="date" id="report-from" name="from" class="form-control form-control-sm w-auto" required
                            max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.from|date('Y-m-d') }}" data-testid="report-from">
@@ -44,6 +45,15 @@
                            max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.to|date('Y-m-d') }}" data-testid="report-to">
                     <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="report-apply">{{ 'Apply'|trans }}</button>
                 </form>
+            {% endif %}
+
+            {% if report.methodOptions is not empty %}
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'Valuation method'|trans }}" data-testid="report-method-options">
+                    {% for option in report.methodOptions %}
+                        <a href="{{ option.url }}" class="btn {{ option.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                           data-testid="report-method-{{ option.value }}"{% if option.active %} aria-current="true"{% endif %}>{{ option.label }}</a>
+                    {% endfor %}
+                </div>
             {% endif %}
 
             {% if report.export is not null %}
@@ -74,7 +84,9 @@
         {% if current_tab == 'valuation' %}
             <div class="alert alert-info d-flex align-items-start gap-2 mt-3" data-testid="report-stock-warning">
                 <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
-                <span>{{ 'A combination is valued at its purchase price when it is entered, else at its selling price excl. tax. This is not an accounting value.'|trans }}</span>
+                <span>{{ (report.method == 'selling'
+                    ? 'A combination is valued at its selling price excl. tax, whatever its purchase price. This is not an accounting value.'
+                    : 'A combination is valued at its purchase price when it is entered, else at its selling price excl. tax. This is not an accounting value.')|trans }}</span>
             </div>
             <div class="card shadow-sm border-0 mb-3">
                 <div class="card-body">

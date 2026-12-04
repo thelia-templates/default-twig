@@ -179,6 +179,7 @@ final class ReportsController
             $request->query->getInt('page', 1),
             $request->getLocale(),
             $request->query->getString('dir') ?: null,
+            $request->query->getString('method') ?: null,
         );
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/reports/stock.html.twig', [
