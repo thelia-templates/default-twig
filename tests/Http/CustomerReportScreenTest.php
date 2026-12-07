@@ -86,7 +86,7 @@ final class CustomerReportScreenTest extends WebIntegrationTestCase
 
         $current = $crawler->filter('[data-testid="report-cohort-row"]')->last();
         self::assertSame((new \DateTimeImmutable())->format('Y-m'), $current->filter('th')->text());
-        self::assertStringContainsString('100,0 %', $current->filter('[data-testid="report-cohort-cell"]')->first()->text());
+        self::assertStringContainsString('100.0%', $current->filter('[data-testid="report-cohort-cell"]')->first()->text(), 'The share follows the English typography of the back office.');
         self::assertStringContainsString('not margin', $crawler->filter('[data-testid="report-scope-label"]')->text());
         self::assertStringContainsString('except the cancelled and refunded ones', $crawler->filter('[data-testid="report-scope-label"]')->text());
         self::assertStringEndsWith(self::COHORTS_URL, (string) $crawler->filter('[data-testid="bo-nav-customer-report"]')->attr('href'));
@@ -115,6 +115,37 @@ final class CustomerReportScreenTest extends WebIntegrationTestCase
             self::assertCount(1, $crawler->filter('[data-testid="'.$testid.'"]'), $testid);
         }
         self::assertSame('thelia.export.customer_lifetime_value', $this->exportRef());
+    }
+
+    public function testTheSharesAndCountsFollowTheEnglishTypographyOfTheBackOffice(): void
+    {
+        $customer = $this->customer();
+        $this->paidOrder($customer, '-3 days');
+        $this->loginAs($this->factory->admin());
+
+        $this->assertPageRenders(self::LIFETIME_URL.'?lang=en');
+        self::assertMatchesRegularExpression('/^\d+\.\d%$/', trim($this->client->getCrawler()->filter('[data-testid="report-repeat-rate"]')->text()), 'The repeat rate reads 12.5%.');
+
+        $this->assertPageRenders(self::SEGMENTS_URL.'?lang=en&period=7days');
+        $table = $this->client->getCrawler()->filter('[data-testid="report-segment-new"]')->text();
+        self::assertMatchesRegularExpression('/\d+\.\d%/', $table, 'A share reads 79.9%.');
+        self::assertDoesNotMatchRegularExpression('/\d,\d\s%/u', $table);
+
+        $this->assertPageRenders(self::COHORTS_URL.'?lang=en');
+        self::assertStringNotContainsString(' %', $this->client->getCrawler()->filter('[data-testid="report-cohort-table"]')->text());
+    }
+
+    public function testTheSharesKeepTheFrenchTypographyInFrench(): void
+    {
+        $customer = $this->customer();
+        $this->paidOrder($customer, '-3 days');
+        $this->loginAs($this->factory->admin());
+
+        $this->assertPageRenders(self::LIFETIME_URL.'?lang=fr');
+        self::assertMatchesRegularExpression('/^\d+,\d[\x{202F}\x{00A0} ]%$/u', trim($this->client->getCrawler()->filter('[data-testid="report-repeat-rate"]')->text()), 'The repeat rate reads 12,5 %.');
+
+        $this->assertPageRenders(self::COHORTS_URL.'?lang=fr');
+        self::assertMatchesRegularExpression('/100,0[\x{202F}\x{00A0} ]%/u', $this->client->getCrawler()->filter('[data-testid="report-cohort-row"]')->last()->filter('[data-testid="report-cohort-cell"]')->first()->text());
     }
 
     public function testTheSegmentTabFollowsThePeriodAndTellsTheDormancyThreshold(): void
