@@ -41,7 +41,7 @@
                                 {% set dir = kpi.variationDirection() %}
                                 <span class="bo-kpi__delta bo-kpi__delta--{{ dir }}">
                                     {% if dir == 'up' %}<i class="bi bi-arrow-up-short"></i>{% elseif dir == 'down' %}<i class="bi bi-arrow-down-short"></i>{% else %}<i class="bi bi-dash"></i>{% endif %}
-                                    {{ kpi.variationPercent|abs|number_format(1, ',', ' ') }} %
+                                    {{ (kpi.variationPercent|abs / 100)|format_number({fraction_digit: 1}, 'percent') }}
                                 </span>
                             {% endif %}
                         </div>

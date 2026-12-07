@@ -552,7 +552,7 @@
                         </li>
                         <li class="list-group-item d-flex justify-content-between text-muted">
                             <span>{{ 'Total weight'|trans }}</span>
-                            <span data-testid="order-totals-weight">{{ weight|number_format(2, '.', ' ') }} {{ 'kg'|trans }}</span>
+                            <span data-testid="order-totals-weight">{{ weight|format_number({fraction_digit: 2}) }} {{ 'kg'|trans }}</span>
                         </li>
                     </ul>
                 </div>
@@ -678,7 +678,7 @@
                                                     <span class="badge text-bg-secondary">{{ 'Primary'|trans }}</span>
                                                 {% endif %}
                                             </td>
-                                            <td class="text-end" dir="ltr">{{ part.amount|number_format(2, '.', ' ') }} {{ currency.symbol }}</td>
+                                            <td class="text-end" dir="ltr">{{ part.amount|format_currency(currency.code) }}</td>
                                             <td>{{ part_states[part.state]|default(part.state) }}</td>
                                         </tr>
                                     {% endfor %}
