@@ -47,7 +47,7 @@ final readonly class SubscriptionLabels
             'payment_failed' => $this->translator->trans('Payment failed'),
             'suspended' => $this->translator->trans('Suspended'),
             'paused' => $this->translator->trans('Paused'),
-            'cancelled' => $this->translator->trans('Cancelled'),
+            'cancelled' => $this->translator->trans('Subscription status cancelled'),
             'ended' => $this->translator->trans('Ended'),
             default => $status,
         };

@@ -2660,6 +2660,7 @@ return [
     'Draft' => 'Brouillon',
     'Shipped' => 'Expédiée',
     'Cancelled' => 'Annulée',
+    'Subscription status cancelled' => 'Annulé',
     'View delivery slip as PDF' => 'Voir le bon de livraison en PDF',
     'Download delivery slip as PDF' => 'Télécharger le bon de livraison en PDF',
     'Ship' => 'Expédier',

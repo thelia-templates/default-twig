@@ -491,6 +491,7 @@ return [
     'Draft' => 'Draft',
     'Shipped' => 'Shipped',
     'Cancelled' => 'Cancelled',
+    'Subscription status cancelled' => 'Cancelled',
     'View delivery slip as PDF' => 'View delivery slip as PDF',
     'Download delivery slip as PDF' => 'Download delivery slip as PDF',
     'Ship' => 'Ship',

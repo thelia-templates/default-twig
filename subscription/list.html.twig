@@ -121,7 +121,7 @@
                     column_text('plan', 'Period'|trans, visibleFrom: 'xxl'),
                     column_text('amount', 'Installment'|trans, 'end', leftToRight: true, visibleFrom: 'sm'),
                     column_badge('status_code', 'Status'|trans, {}, 'start', 'status', 'status_color'),
-                    column_text('next_billing', 'Next billing'|trans, 'start', 'next_billing_at', visibleFrom: 'lg'),
+                    column_text('next_billing', 'Next billing'|trans, 'start', 'next_billing_at', visibleFrom: 'lg', wrapHead: true),
                     column_actions('_actions', 'Actions'|trans),
                 ],
                 rows: rows,
