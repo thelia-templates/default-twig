@@ -191,7 +191,7 @@
                         </div>
                         <div>
                             <div class="text-muted small">{{ 'Average lifespan'|trans }}</div>
-                            <div class="display-6 fw-semibold" data-testid="report-lifespan">{{ '%days% days'|trans({ '%days%': summary.averageLifespanDays|format_number }) }}</div>
+                            <div class="display-6 fw-semibold" data-testid="report-lifespan">{{ '%days% days'|trans({ '%days%': summary.averageLifespanDays|format_number({fraction_digit: 0}) }) }}</div>
                         </div>
                         <div>
                             <div class="text-muted small">{{ 'Repeat rate'|trans }}</div>
