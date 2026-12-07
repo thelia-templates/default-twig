@@ -218,17 +218,21 @@ final readonly class StockReportProvider
      */
     private function rotationSql(): string
     {
-        return 'SELECT pse.ref, p.id AS product_id, pi.title, pse.quantity, COALESCE(s.sold, 0) AS sold,
-                COALESCE(s.sold, 0) / NULLIF(pse.quantity + COALESCE(s.sold, 0) / 2, 0) AS rotation
-            FROM product_sale_elements pse
-            JOIN product p ON p.id = pse.product_id
-            LEFT JOIN product_i18n pi ON pi.id = p.id AND pi.locale = :locale
-            LEFT JOIN (
-                SELECT op.product_sale_elements_ref AS ref, SUM(op.quantity) AS sold
-                FROM order_product op '.$this->salesJoin().'
-                GROUP BY op.product_sale_elements_ref
-            ) s ON s.ref = pse.ref
-            WHERE p.virtual = 0 AND (s.sold IS NOT NULL OR pse.quantity > 0)';
+        // The sales are read per combination, by the index of the order line reference: a join to
+        // a grouped subquery has no key and took 108 s over 100,000 combinations and as many lines.
+        return 'SELECT t.ref, t.product_id, pi.title, t.quantity, COALESCE(t.sold, 0) AS sold,
+                COALESCE(t.sold, 0) / NULLIF(t.quantity + COALESCE(t.sold, 0) / 2, 0) AS rotation
+            FROM (
+                SELECT pse.ref, pse.product_id, pse.quantity, (
+                    SELECT SUM(op.quantity) FROM order_product op '.$this->salesJoin().'
+                    WHERE op.product_sale_elements_ref = pse.ref
+                ) AS sold
+                FROM product_sale_elements pse
+                JOIN product p ON p.id = pse.product_id
+                WHERE p.virtual = 0
+            ) t
+            LEFT JOIN product_i18n pi ON pi.id = t.product_id AND pi.locale = :locale
+            WHERE t.sold IS NOT NULL OR t.quantity > 0';
     }
 
     private function dormantSql(int $currencyId, string $method): string
