@@ -162,14 +162,14 @@
                                 {% for row in report.table.rows ?? [] %}
                                     <tr data-testid="report-cohort-row">
                                         <th scope="row" class="fw-semibold">{{ row.label }}</th>
-                                        <td class="text-end">{{ row.size|number_format(0, ',', ' ') }}</td>
+                                        <td class="text-end">{{ row.size|format_number }}</td>
                                         {% for cell in row.cells %}
                                             {% if cell is null %}
                                                 <td></td>
                                             {% else %}
                                                 <td class="text-end {{ customers.cohort_shade(cell.share) }}" data-testid="report-cohort-cell">
-                                                    <div>{{ (cell.share * 100)|number_format(1, ',', ' ') }} %</div>
-                                                    <div class="small text-muted">{{ cell.activeCustomers|number_format(0, ',', ' ') }}</div>
+                                                    <div>{{ cell.share|format_number({fraction_digit: 1}, 'percent') }}</div>
+                                                    <div class="small text-muted">{{ cell.activeCustomers|format_number }}</div>
                                                 </td>
                                             {% endif %}
                                         {% endfor %}
@@ -191,15 +191,15 @@
                         </div>
                         <div>
                             <div class="text-muted small">{{ 'Average lifespan'|trans }}</div>
-                            <div class="display-6 fw-semibold" data-testid="report-lifespan">{{ '%days% days'|trans({ '%days%': summary.averageLifespanDays|number_format(0, ',', ' ') }) }}</div>
+                            <div class="display-6 fw-semibold" data-testid="report-lifespan">{{ '%days% days'|trans({ '%days%': summary.averageLifespanDays|format_number }) }}</div>
                         </div>
                         <div>
                             <div class="text-muted small">{{ 'Repeat rate'|trans }}</div>
-                            <div class="display-6 fw-semibold" data-testid="report-repeat-rate">{{ (summary.repeatRate * 100)|number_format(1, ',', ' ') }} %</div>
+                            <div class="display-6 fw-semibold" data-testid="report-repeat-rate">{{ summary.repeatRate|format_number({fraction_digit: 1}, 'percent') }}</div>
                         </div>
                         <div>
                             <div class="text-muted small">{{ 'Customers'|trans }}</div>
-                            <div class="display-6 fw-semibold" data-testid="report-lifetime-customers">{{ summary.customerCount|number_format(0, ',', ' ') }}</div>
+                            <div class="display-6 fw-semibold" data-testid="report-lifetime-customers">{{ summary.customerCount|format_number }}</div>
                         </div>
                     </div>
                 </div>
@@ -226,7 +226,7 @@
                                 {% for row in report.table.rows ?? [] %}
                                     <tr data-testid="report-lifetime-row">
                                         <th scope="row" class="fw-semibold">{{ row.label }}</th>
-                                        <td class="text-end">{{ row.size|number_format(0, ',', ' ') }}</td>
+                                        <td class="text-end">{{ row.size|format_number }}</td>
                                         <td class="text-end fw-semibold">{{ row.lifetimeValue|format_currency(currency) }}</td>
                                         {% for cell in row.cells %}
                                             <td class="text-end">{{ cell is null ? '' : cell.cumulativeValuePerCustomer|format_currency(currency) }}</td>
@@ -266,11 +266,11 @@
                                         <th scope="row" class="fw-semibold">
                                             {% if row.segment.value == 'new' %}{{ 'New customers'|trans }}{% elseif row.segment.value == 'returning' %}{{ 'Returning customers'|trans }}{% elseif row.segment.value == 'lapsing' %}{{ 'Lapsing customers'|trans }}{% else %}{{ 'Dormant customers'|trans }}{% endif %}
                                         </th>
-                                        <td class="text-end" data-testid="report-segment-customers">{{ row.customerCount|number_format(0, ',', ' ') }}</td>
+                                        <td class="text-end" data-testid="report-segment-customers">{{ row.customerCount|format_number }}</td>
                                         <td class="text-end">{{ row.periodRevenue|format_currency(currency) }}</td>
-                                        <td class="text-end">{{ (row.periodShare * 100)|number_format(1, ',', ' ') }} %</td>
+                                        <td class="text-end">{{ row.periodShare|format_number({fraction_digit: 1}, 'percent') }}</td>
                                         <td class="text-end d-none d-md-table-cell">{{ row.lifetimeRevenue|format_currency(currency) }}</td>
-                                        <td class="text-end d-none d-md-table-cell">{{ (row.lifetimeShare * 100)|number_format(1, ',', ' ') }} %</td>
+                                        <td class="text-end d-none d-md-table-cell">{{ row.lifetimeShare|format_number({fraction_digit: 1}, 'percent') }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
