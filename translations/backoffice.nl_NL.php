@@ -979,6 +979,7 @@ return [
     'Order total with taxes' => 'Ordertotaal inclusief btw',
     'Ordered products' => 'Bestelde producten',
     'Orders' => 'Bestellingen',
+    'Orders:' => 'Bestellingen:',
     'Orders for this customer' => 'Bestellingen van deze klant',
     'Orders management' => 'Bestellingenbeheer',
     'Original product not found.' => 'Origineel product niet gevonden.',

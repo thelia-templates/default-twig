@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'Suma zamówienia z podatkami',
     'Ordered products' => 'Zamówione produkty',
     'Orders' => 'Zamówienia',
+    'Orders:' => 'Zamówienia:',
     'Orders for this customer' => 'Zamówienia tego klienta',
     'Orders management' => 'Zarządzanie zamówieniami',
     'Original product not found.' => 'Nie znaleziono oryginalnego produktu.',

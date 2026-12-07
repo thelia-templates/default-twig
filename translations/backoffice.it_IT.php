@@ -1026,6 +1026,7 @@ return [
     'Order total with taxes' => 'Totale ordine con tasse',
     'Ordered products' => 'Prodotti ordinati',
     'Orders' => 'Ordini',
+    'Orders:' => 'Ordini:',
     'Orders for this customer' => 'Ordini per questo cliente',
     'Orders management' => 'Gestione ordini',
     'Original product not found.' => 'Prodotto originale non trovato.',

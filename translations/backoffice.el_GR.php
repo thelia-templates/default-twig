@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'Σύνολο παραγγελίας με φόρους',
     'Ordered products' => 'Παραγγελθέντα προϊόντα',
     'Orders' => 'Παραγγελίες',
+    'Orders:' => 'Παραγγελίες:',
     'Orders for this customer' => 'Παραγγελίες για αυτόν τον πελάτη',
     'Orders management' => 'Διαχείριση παραγγελιών',
     'Original product not found.' => 'Το αρχικό προϊόν δεν βρέθηκε.',

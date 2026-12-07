@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'إجمالي الطلب شاملاً الضرائب',
     'Ordered products' => 'المنتجات المطلوبة',
     'Orders' => 'الطلبات',
+    'Orders:' => 'الطلبات:',
     'Orders for this customer' => 'طلبات هذا العميل',
     'Orders management' => 'إدارة الطلبات',
     'Original product not found.' => 'المنتج الأصلي غير موجود.',

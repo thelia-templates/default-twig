@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => '含税订单总额',
     'Ordered products' => '已订购商品',
     'Orders' => '订单',
+    'Orders:' => '订单：',
     'Orders for this customer' => '该客户的订单',
     'Orders management' => '订单管理',
     'Original product not found.' => '未找到原始商品。',

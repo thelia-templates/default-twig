@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'Total pesanan dengan pajak',
     'Ordered products' => 'Produk yang dipesan',
     'Orders' => 'Pesanan',
+    'Orders:' => 'Pesanan:',
     'Orders for this customer' => 'Pesanan untuk pelanggan ini',
     'Orders management' => 'Manajemen pesanan',
     'Original product not found.' => 'Produk asli tidak ditemukan.',

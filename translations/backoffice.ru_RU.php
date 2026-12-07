@@ -978,6 +978,7 @@ return [
     'Order total with taxes' => 'Сумма заказа с налогами',
     'Ordered products' => 'Заказанные товары',
     'Orders' => 'Заказы',
+    'Orders:' => 'Заказы:',
     'Orders for this customer' => 'Заказы этого клиента',
     'Orders management' => 'Управление заказами',
     'Original product not found.' => 'Исходный товар не найден.',

@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'Vergiler dahil sipariş toplamı',
     'Ordered products' => 'Sipariş edilen ürünler',
     'Orders' => 'siparişler',
+    'Orders:' => 'siparişler:',
     'Orders for this customer' => 'Bu müşterinin siparişleri',
     'Orders management' => 'Siparişler yönetimi',
     'Original product not found.' => 'Orijinal ürün bulunamadı.',

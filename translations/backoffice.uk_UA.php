@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'Загальна сума замовлення з податками',
     'Ordered products' => 'Замовлені товари',
     'Orders' => 'Замовлення',
+    'Orders:' => 'Замовлення:',
     'Orders for this customer' => 'Замовлення цього клієнта',
     'Orders management' => 'Управління замовленнями',
     'Original product not found.' => 'Оригінальний товар не знайдено.',

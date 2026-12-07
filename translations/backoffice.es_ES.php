@@ -1026,6 +1026,7 @@ return [
     'Order total with taxes' => 'Total del pedido con impuestos',
     'Ordered products' => 'Productos pedidos',
     'Orders' => 'Pedidos',
+    'Orders:' => 'Pedidos:',
     'Orders for this customer' => 'Pedidos de este cliente',
     'Orders management' => 'Gestión de pedidos',
     'Original product not found.' => 'Producto original no encontrado.',

@@ -978,6 +978,7 @@ return [
     'Order total with taxes' => 'Celková cena objednávky s daněmi',
     'Ordered products' => 'Objednané produkty',
     'Orders' => 'Objednávky',
+    'Orders:' => 'Objednávky:',
     'Orders for this customer' => 'Objednávky tohoto zákazníka',
     'Orders management' => 'Správa objednávek',
     'Original product not found.' => 'Původní produkt nebyl nalezen.',

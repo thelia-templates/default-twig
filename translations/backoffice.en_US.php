@@ -1478,4 +1478,6 @@ return [
     '« %field% » must be greater than zero.' => '« %field% » must be greater than zero.',
     '« %field% » cannot carry more decimals than « %decimals_field% » allows (%decimals%).' => '« %field% » cannot carry more decimals than « %decimals_field% » allows (%decimals%).',
     'Show every field' => 'Show every field',
+    'Orders:' => 'Orders:',
+    'Previous period:' => 'Previous period:',
 ];

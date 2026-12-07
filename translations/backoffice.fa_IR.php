@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'مجموع سفارش با مالیات',
     'Ordered products' => 'محصولات سفارش داده شده',
     'Orders' => 'سفارش',
+    'Orders:' => 'سفارش:',
     'Orders for this customer' => 'سفارش‌های این مشتری',
     'Orders management' => 'مدیریت سفارش‌ها',
     'Original product not found.' => 'محصول اصلی یافت نشد.',

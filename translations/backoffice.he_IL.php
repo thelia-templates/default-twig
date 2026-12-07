@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'סך הזמנה כולל מסים',
     'Ordered products' => 'מוצרים שהוזמנו',
     'Orders' => 'הזמנות',
+    'Orders:' => 'הזמנות:',
     'Orders for this customer' => 'הזמנות עבור לקוח זה',
     'Orders management' => 'ניהול הזמנות',
     'Original product not found.' => 'המוצר המקורי לא נמצא.',

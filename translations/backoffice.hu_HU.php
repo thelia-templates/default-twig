@@ -977,6 +977,7 @@ return [
     'Order total with taxes' => 'Megrendelés összege adókkal',
     'Ordered products' => 'Megrendelt termékek',
     'Orders' => 'Megrendelések',
+    'Orders:' => 'Megrendelések:',
     'Orders for this customer' => 'Ügyfél megrendelései',
     'Orders management' => 'Megrendelések kezelése',
     'Original product not found.' => 'Az eredeti termék nem található.',
