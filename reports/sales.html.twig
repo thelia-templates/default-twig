@@ -112,14 +112,14 @@
                     </div>
                     <div>
                         <div class="text-muted small">{{ 'Orders'|trans }}</div>
-                        <div class="display-6 fw-semibold" data-testid="report-sales-orders">{{ report.orderCount|number_format(0, ',', ' ') }}</div>
+                        <div class="display-6 fw-semibold" data-testid="report-sales-orders">{{ report.orderCount|format_number }}</div>
                         <div class="small" data-testid="report-sales-orders-variation">
                             {{ sales.variation(report.orderVariation) }}
-                            <span class="text-muted">{{ 'vs %count%'|trans({ '%count%': report.previousOrderCount|number_format(0, ',', ' ') }) }}</span>
+                            <span class="text-muted">{{ 'vs %count%'|trans({ '%count%': report.previousOrderCount|format_number }) }}</span>
                         </div>
                     </div>
                     <div class="text-muted small" data-testid="report-sales-previous">
-                        {{ 'Previous period'|trans }} :
+                        {{ 'Previous period:'|trans }}
                         {{ report.previousFrom|format_date('medium') }} - {{ report.previousTo|format_date('medium') }}
                     </div>
                 </div>
@@ -225,7 +225,7 @@
                                         <td class="text-end">{{ row.revenue|format_currency(currency) }}</td>
                                         <td class="text-end text-muted d-none d-md-table-cell">{{ row.previousRevenue|format_currency(currency) }}</td>
                                         <td class="text-end">{{ sales.variation(item.variation) }}</td>
-                                        <td class="text-end d-none d-md-table-cell">{{ (row.share * 100)|number_format(1, ',', ' ') }} %</td>
+                                        <td class="text-end d-none d-md-table-cell">{{ row.share|format_number({fraction_digit: 1}, 'percent') }}</td>
                                     </tr>
                                 {% else %}
                                     <tr><td colspan="7" class="text-muted" data-testid="report-empty">{{ 'No sale in this period.'|trans }}</td></tr>
@@ -260,9 +260,9 @@
                                             <a href="{{ path('admin.customer.update.view', { customer_id: row.customerId }) }}" class="text-decoration-none" data-testid="report-customer-link">{{ row.firstname }} {{ row.lastname }}</a>
                                             <span class="text-muted small">({{ row.ref }})</span>
                                             <div class="text-muted small text-break" data-testid="report-customer-email">{{ row.email }}</div>
-                                            <div class="text-muted small d-md-none">{{ 'Orders'|trans }} : {{ row.orderCount|number_format(0, ',', ' ') }}</div>
+                                            <div class="text-muted small d-md-none">{{ 'Orders:'|trans }} {{ row.orderCount|format_number }}</div>
                                         </td>
-                                        <td class="text-end d-none d-md-table-cell">{{ row.orderCount|number_format(0, ',', ' ') }}</td>
+                                        <td class="text-end d-none d-md-table-cell">{{ row.orderCount|format_number }}</td>
                                         <td class="text-end" data-testid="report-customer-total">{{ row.total|format_currency(currency) }}</td>
                                         <td class="text-end d-none d-md-table-cell">{{ row.averageBasket|format_currency(currency) }}</td>
                                         <td class="text-end d-none d-md-table-cell">{{ row.lastOrderAt|format_date('medium') }}</td>

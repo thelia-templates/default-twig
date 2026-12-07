@@ -3,6 +3,6 @@
     {%- if value is null -%}
         <span class="text-muted">-</span>
     {%- else -%}
-        <span class="{{ value > 0 ? 'text-success' : (value < 0 ? 'text-danger' : 'text-muted') }}">{{ value > 0 ? '+' : '' }}{{ value|number_format(1, ',', ' ') }} %</span>
+        <span class="{{ value > 0 ? 'text-success' : (value < 0 ? 'text-danger' : 'text-muted') }}">{{ value > 0 ? '+' : '' }}{{ (value / 100)|format_number({fraction_digit: 1}, 'percent') }}</span>
     {%- endif -%}
 {% endmacro %}

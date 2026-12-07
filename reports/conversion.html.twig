@@ -88,7 +88,7 @@
                             <div class="text-muted small">{{ 'Conversion rate'|trans }}</div>
                             <div class="display-6 fw-semibold" data-testid="report-conversion-rate">
                                 {% if report.conversionRatePercent is not null %}
-                                    {{ report.conversionRatePercent|number_format(1, ',', ' ') }} %
+                                    {{ (report.conversionRatePercent / 100)|format_number({fraction_digit: 1}, 'percent') }}
                                 {% else %}
                                     —
                                 {% endif %}
@@ -127,9 +127,9 @@
                                             <span class="bo-funnel__hint" data-testid="report-step-hint">{{ step.hint }}</span>
                                         {% endif %}
                                     </th>
-                                    <td class="bo-funnel__num text-end fw-semibold">{{ step.count|number_format(0, ',', ' ') }}</td>
+                                    <td class="bo-funnel__num text-end fw-semibold">{{ step.count|format_number }}</td>
                                     <td class="bo-funnel__num text-end">
-                                        {{ step.percentToPrevious is not null ? step.percentToPrevious|number_format(1, ',', ' ') ~ ' %' : '—' }}
+                                        {{ step.percentToPrevious is not null ? (step.percentToPrevious / 100)|format_number({fraction_digit: 1}, 'percent') : '—' }}
                                     </td>
                                     <td class="bo-funnel__share">
                                         {#- The created carts are not read against the base: no bar, like the "—" beside them. -#}
@@ -140,7 +140,7 @@
                                                 <div class="progress" role="progressbar" aria-label="{{ step.label }}" aria-valuenow="{{ step.barWidth }}" aria-valuemin="0" aria-valuemax="100">
                                                     <div class="progress-bar" style="width: {{ step.barWidth }}%"></div>
                                                 </div>
-                                                <span class="bo-funnel__share-value">{{ step.percentToBase|number_format(1, ',', ' ') }} %</span>
+                                                <span class="bo-funnel__share-value">{{ (step.percentToBase / 100)|format_number({fraction_digit: 1}, 'percent') }}</span>
                                             </div>
                                         {% endif %}
                                     </td>

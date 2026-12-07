@@ -156,6 +156,8 @@ return [
     'Orders counted' => 'Commandes comptées',
     'Paid orders' => 'Commandes encaissées',
     'Previous period' => 'Période précédente',
+    'Previous period:' => 'Période précédente :',
+    'Orders:' => 'Commandes :',
     'Revenue incl. tax' => 'Chiffre d\'affaires TTC',
     'Sales report' => 'Ventes',
     'Sales report pagination' => 'Pagination du rapport des ventes',
