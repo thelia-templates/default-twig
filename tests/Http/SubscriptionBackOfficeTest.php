@@ -97,6 +97,37 @@ final class SubscriptionBackOfficeTest extends WebIntegrationTestCase
         self::assertSame($before['payment_failed'] + 1, $after['payment_failed']);
     }
 
+    public function testTheListReadsACancelledSubscriptionInTheMasculineInFrench(): void
+    {
+        $this->asSuperAdministrator();
+        [$product, $plan] = $this->aProductWithAPlan();
+        $customer = $this->aCustomer('Gina', 'Cancelled');
+        $cancelled = $this->aSubscriptionRow($customer, $product, $plan, ['Status' => 'cancelled']);
+
+        $crawler = $this->client->request('GET', '/admin/subscriptions?lang=fr&q='.$cancelled->getRef());
+        self::assertResponseIsSuccessful();
+
+        $status = trim($crawler->filter('[data-testid="datatable-subscriptions-cell-status_code"]')->first()->text());
+        self::assertSame('Annulé', $status, 'The status agrees with Actif, Suspendu and Terminé.');
+
+        $crawler = $this->client->request('GET', '/admin/subscriptions?lang=en&q='.$cancelled->getRef());
+        self::assertSame('Cancelled', trim($crawler->filter('[data-testid="datatable-subscriptions-cell-status_code"]')->first()->text()));
+    }
+
+    public function testTheNextBillingHeaderBreaksOverSeveralLinesInsteadOfBeingCut(): void
+    {
+        $this->asSuperAdministrator();
+
+        $crawler = $this->client->request('GET', '/admin/subscriptions?lang=fr');
+        self::assertResponseIsSuccessful();
+
+        $header = $crawler->filter('[data-testid="datatable-subscriptions-table"] thead th')->reduce(
+            static fn (Crawler $th): bool => str_contains($th->text(), 'Prochaine échéance'),
+        );
+        self::assertCount(1, $header, 'The column reads in full.');
+        self::assertStringContainsString('bo-datatable__wrap-head', (string) $header->attr('class'), 'The header breaks instead of being cut at 1440 px.');
+    }
+
     public function testTheListFiltersOnStatusCustomerPlanAndNextBillingDate(): void
     {
         $this->asSuperAdministrator();
