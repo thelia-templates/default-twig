@@ -54,8 +54,13 @@ final class TheliaTranslationsEditorTest extends WebIntegrationTestCase
         return parent::createClient(['debug' => true] + $options, $server);
     }
 
+    /** @var array{error: callable|null, exception: callable|null} the handlers PHPUnit saw before the kernel booted */
+    private array $handlersBefore;
+
     protected function setUp(): void
     {
+        $this->handlersBefore = ['error' => $this->currentErrorHandler(), 'exception' => $this->currentExceptionHandler()];
+
         parent::setUp();
 
         if (ConfigQuery::read('active-admin-template') !== 'default-twig') {
@@ -98,9 +103,29 @@ final class TheliaTranslationsEditorTest extends WebIntegrationTestCase
 
         parent::tearDown();
 
-        // The debug kernel installs the error and exception handlers of the framework.
-        restore_exception_handler();
+        // The debug kernel installs the handlers of the framework once per boot, and a cold cache boots it again mid-test.
+        while ($this->currentExceptionHandler() !== $this->handlersBefore['exception']) {
+            restore_exception_handler();
+        }
+        while ($this->currentErrorHandler() !== $this->handlersBefore['error']) {
+            restore_error_handler();
+        }
+    }
+
+    private function currentErrorHandler(): ?callable
+    {
+        $handler = set_error_handler(static fn (): bool => false);
         restore_error_handler();
+
+        return $handler;
+    }
+
+    private function currentExceptionHandler(): ?callable
+    {
+        $handler = set_exception_handler(static fn (): null => null);
+        restore_exception_handler();
+
+        return $handler;
     }
 
     public function testDeveloperModeLeavesTheCataloguesOfAModuleComposerInstalledAlone(): void
