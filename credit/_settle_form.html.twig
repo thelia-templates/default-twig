@@ -15,7 +15,7 @@
         <input type="hidden" name="return" value="{{ return_to }}">
         <div class="mb-2">
             <label class="form-label small mb-1" for="{{ testid }}-amount">{{ 'Amount'|trans }}</label>
-            <input type="text" inputmode="decimal" id="{{ testid }}-amount" name="amount" class="form-control form-control-sm" value="{{ balance }}" required dir="ltr" data-testid="{{ testid }}-amount">
+            <input type="text" inputmode="decimal" id="{{ testid }}-amount" name="amount" class="form-control form-control-sm" value="{{ balance|number_format(2, '.', '') }}" required dir="ltr" data-testid="{{ testid }}-amount">
         </div>
         <div class="mb-2">
             <label class="form-label small mb-1" for="{{ testid }}-paid-at">{{ 'Paid on'|trans }}</label>

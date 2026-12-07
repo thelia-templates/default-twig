@@ -200,6 +200,7 @@ return [
     'Be careful, we do not advise to use this interface. It\'s safer to put your smtp informations in your environement variables.' => 'Let op, wij raden het gebruik van deze interface af. Het is veiliger om uw SMTP-gegevens in uw omgevingsvariabelen te plaatsen.',
     'Billing country is :' => 'Factuurland is:',
     'Block' => 'Blok',
+    'Block account' => 'Blokkeren',
     'Brand' => 'Merk',
     'Brand / Supplier' => 'Merk / Leverancier',
     'Brand logo candidates' => 'Mogelijke merklogo\'s',
