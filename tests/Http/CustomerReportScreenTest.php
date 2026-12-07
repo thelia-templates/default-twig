@@ -135,6 +135,18 @@ final class CustomerReportScreenTest extends WebIntegrationTestCase
         self::assertStringNotContainsString(' %', $this->client->getCrawler()->filter('[data-testid="report-cohort-table"]')->text());
     }
 
+    public function testTheAverageLifespanReadsInWholeDays(): void
+    {
+        // A day and a half between the two orders: the average is not a whole number of days.
+        $customer = $this->customer();
+        $this->paidOrder($customer, '-3 days');
+        $this->paidOrder($customer, '-36 hours');
+        $this->loginAs($this->factory->admin());
+
+        $this->assertPageRenders(self::LIFETIME_URL.'?lang=en');
+        self::assertMatchesRegularExpression('/^\d{1,3}(,\d{3})* days$/', trim($this->client->getCrawler()->filter('[data-testid="report-lifespan"]')->text()));
+    }
+
     public function testTheSharesKeepTheFrenchTypographyInFrench(): void
     {
         $customer = $this->customer();
