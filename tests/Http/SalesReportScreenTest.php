@@ -120,6 +120,51 @@ final class SalesReportScreenTest extends WebIntegrationTestCase
         self::assertStringContainsString('btn-primary', (string) $this->client->getCrawler()->filter('[data-testid="report-period-30days"]')->attr('class'));
     }
 
+    public function testTheFiguresFollowTheEnglishTypographyOfTheBackOffice(): void
+    {
+        $customer = $this->customer('Gamma');
+        $this->paidOrder($customer, '200.000000', 1, '0');
+        $this->paidOrderAgo($customer, '10.000000', 45);
+        $this->loginAs($this->factory->admin());
+
+        $this->assertPageRenders(self::CATEGORY_URL.'?lang=en');
+        $crawler = $this->client->getCrawler();
+
+        $variation = trim($crawler->filter('[data-testid="report-sales-revenue-variation"] span')->first()->text());
+        self::assertMatchesRegularExpression('/^\+\d{1,3}(,\d{3})*\.\d%$/', $variation, 'The change reads +1,900.0%, not +1 900,0 %.');
+        self::assertMatchesRegularExpression('/\d+\.\d%/', $crawler->filter('[data-testid="report-category-tree"]')->text(), 'A share reads 79.9%.');
+        self::assertDoesNotMatchRegularExpression('/\d,\d\s%/u', $crawler->filter('[data-testid="report-category-tree"]')->text());
+
+        $previous = (string) preg_replace('/\s+/u', ' ', trim($crawler->filter('[data-testid="report-sales-previous"]')->text()));
+        self::assertStringStartsWith('Previous period:', $previous, 'No space before the colon in English.');
+
+        $this->assertPageRenders(self::CUSTOMER_URL.'?lang=en');
+        $row = (string) preg_replace('/\s+/u', ' ', $this->client->getCrawler()->filter('[data-testid="report-customer-row"]')->first()->text());
+        self::assertStringContainsString('Orders: ', $row);
+        self::assertStringNotContainsString('Orders :', $row);
+    }
+
+    public function testTheFiguresKeepTheFrenchTypographyInFrench(): void
+    {
+        $customer = $this->customer('Delta');
+        $this->paidOrder($customer, '200.000000', 1, '0');
+        $this->paidOrderAgo($customer, '10.000000', 45);
+        $this->loginAs($this->factory->admin());
+
+        $this->assertPageRenders(self::CATEGORY_URL.'?lang=fr');
+        $crawler = $this->client->getCrawler();
+
+        $variation = trim($crawler->filter('[data-testid="report-sales-revenue-variation"] span')->first()->text());
+        self::assertMatchesRegularExpression('/^\+\d{1,3}([\x{202F}\x{00A0} ]\d{3})*,\d[\x{202F}\x{00A0} ]%$/u', $variation, 'The change reads +1 900,0 %.');
+
+        $previous = (string) preg_replace('/\s+/u', ' ', trim($crawler->filter('[data-testid="report-sales-previous"]')->text()));
+        self::assertStringStartsWith('Période précédente :', $previous);
+
+        $this->assertPageRenders(self::CUSTOMER_URL.'?lang=fr');
+        $row = (string) preg_replace('/\s+/u', ' ', $this->client->getCrawler()->filter('[data-testid="report-customer-row"]')->first()->text());
+        self::assertStringContainsString('Commandes : ', $row);
+    }
+
     public function testTheScopeSwitchKeepsThePaidOrdersAndSaysSo(): void
     {
         $customer = $this->customer('Beta');
@@ -292,6 +337,13 @@ final class SalesReportScreenTest extends WebIntegrationTestCase
         }
 
         $this->factory->orderProduct($order, ['price' => $price, 'quantity' => $quantity]);
+    }
+
+    private function paidOrderAgo(Customer $customer, string $price, int $days): void
+    {
+        $order = $this->factory->order($customer, ['statusCode' => OrderStatus::CODE_PAID]);
+        $order->setCreatedAt(new \DateTime('-'.$days.' days'))->save($this->getPropelConnection());
+        $this->factory->orderProduct($order, ['price' => $price, 'quantity' => 1]);
     }
 
     private function adminOf(SaleUnit $saleUnit): Admin
