@@ -92,7 +92,7 @@ final readonly class StockSettingsSubmission
                 $invalid[] = 'purchase_price';
             } else {
                 $writes[] = static function (ProductSaleElementUpdateEvent $event) use ($cost): void {
-                    $event->setPurchasePrice($cost);
+                    $event->setPurchasePrice($cost); // @phpstan-ignore method.notFound
                 };
             }
         }

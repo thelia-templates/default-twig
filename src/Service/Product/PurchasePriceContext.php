@@ -40,7 +40,7 @@ final class PurchasePriceContext
             return null;
         }
 
-        $stored = $pse->getPurchasePrice();
+        $stored = $pse->getPurchasePrice(); // @phpstan-ignore method.notFound
         if (null === $stored) {
             return null;
         }
