@@ -200,6 +200,7 @@ return [
     'Be careful, we do not advise to use this interface. It\'s safer to put your smtp informations in your environement variables.' => 'Atenção, não recomendamos o uso desta interface. É mais seguro configurar as informações de SMTP nas variáveis de ambiente.',
     'Billing country is :' => 'País de faturamento:',
     'Block' => 'Bloco',
+    'Block account' => 'Bloquear',
     'Brand' => 'Marca',
     'Brand / Supplier' => 'Marca / Fornecedor',
     'Brand logo candidates' => 'Candidatos a logotipo da marca',

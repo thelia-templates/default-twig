@@ -140,6 +140,7 @@
             {% if symfony %}
                 {{ include('@BackOfficeDefaultTwig/configuration/translations/_framework_editor.html.twig') }}
             {% else %}
+            <input type="hidden" name="developer_mode" value="0" data-bo-translations-target="developerModeField">
             <div class="alert alert-info">
                 <div class="row align-items-start">
                     <div class="col-md-9">
@@ -158,7 +159,12 @@
                                 <strong>{{ 'Developer mode'|trans }}</strong>: {{ 'edits the resource translations directly (Thelia core, modules, templates).'|trans }}
                             {% endif %}
                         </p>
-                        {% if not developer_mode_enabled %}
+                        {% if translations_in_composer_package %}
+                            <p class="mb-0 small text-muted" data-testid="translations-composer-package">
+                                <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+                                {{ 'Composer installed this resource and its next update would overwrite its translation files: your edits are saved to the local override layer only.'|trans }}
+                            </p>
+                        {% elseif not developer_mode_enabled %}
                             <p class="mb-0 small text-muted" data-testid="translations-user-mode-only">
                                 <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
                                 {{ 'Your edits are saved to the local override layer and never overwrite the translations shipped with the code. Developer mode, which edits those versioned files, is available on development instances only.'|trans }}

@@ -30,9 +30,12 @@ use BackOfficeDefaultTwigBundle\Service\Listing\FolderListQuery;
 use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use BackOfficeDefaultTwigBundle\Service\Publication\ContentPublicationSupport;
 use BackOfficeDefaultTwigBundle\Service\Publication\PublicationStateFilter;
+use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogContext;
+use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogScreens;
 use BackOfficeDefaultTwigBundle\Service\Subscription\SubscriptionSupport;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
@@ -91,6 +94,8 @@ final readonly class DashboardStatsProvider
         private StockSettings $stockSettings,
         private SubscriptionSupport $subscriptionSupport,
         private SubscriptionRepository $subscriptions,
+        private SearchLogScreens $searchLogScreens,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -173,6 +178,7 @@ final readonly class DashboardStatsProvider
         }
 
         $recentOrders = $canViewOrders ? $this->loadRecentOrders() : [];
+        $searchSummary = $this->searchSummary();
         $lowStockThreshold = $this->stockSettings->lowStockThreshold();
 
         return new DashboardData(
@@ -200,7 +206,33 @@ final readonly class DashboardStatsProvider
             unsellableBundles: $canViewProducts ? $this->unsellableBundles->count() : 0,
             // The list of the bundles, online: the ones that cannot be ordered are among them.
             unsellableBundlesUrl: $this->urls->generate('admin.products.default', ['bundle' => ProductFilters::TRISTATE_WITH, 'visible' => ProductFilters::TRISTATE_WITH]),
+            showSearches: null !== $searchSummary,
+            topSearchedTerms: $searchSummary['terms'] ?? [],
+            searchesWithoutResults: $searchSummary['searchesWithoutResults'] ?? 0,
+            searchLogOff: $searchSummary['collectionOff'] ?? false,
         );
+    }
+
+    /**
+     * The search card of the last seven days, whatever the period of the dashboard: null without
+     * the permission, on a core without the search log, or when the log cannot be read (a base
+     * not yet updated), so that the home page never fails for it.
+     *
+     * @return array{terms: list<array{term: string, language: string, searches: int}>, searchesWithoutResults: int, collectionOff: bool}|null
+     */
+    private function searchSummary(): ?array
+    {
+        if (!SearchLogContext::coreHasSearchLog() || !$this->canView(SearchLogContext::RESOURCE)) {
+            return null;
+        }
+
+        try {
+            return $this->searchLogScreens->dashboardSummary();
+        } catch (\Throwable $exception) {
+            $this->logger->error('The search card of the dashboard could not be computed: {exception}.', ['exception' => $exception::class]);
+
+            return null;
+        }
     }
 
     private function canView(string $resource): bool
