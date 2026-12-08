@@ -249,6 +249,22 @@ final class GroupPricesBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('16', $crawler->filter('[data-testid="group-prices-promo_price-'.$pse->getId().'-'.$group->getId().'"]')->attr('placeholder'));
     }
 
+    public function testTheDiscountBadgeOfAGroupFollowsTheEnglishTypography(): void
+    {
+        $discounted = $this->factory->customerGroup(discount: 10.0);
+        [$product] = $this->productWithACombination();
+
+        self::assertSame('−10%', $this->discountBadge($product, $discounted, 'en'));
+    }
+
+    public function testTheDiscountBadgeOfAGroupFollowsTheFrenchTypographyInFrench(): void
+    {
+        $discounted = $this->factory->customerGroup(discount: 10.0);
+        [$product] = $this->productWithACombination();
+
+        self::assertMatchesRegularExpression('/^−10[\x{202F}\x{00A0}]%$/u', $this->discountBadge($product, $discounted, 'fr'));
+    }
+
     public function testAnEmptyFieldShowsWhatTheGroupPaysFromTheCatalog(): void
     {
         $discounted = $this->factory->customerGroup(discount: 10.0);
@@ -307,6 +323,14 @@ final class GroupPricesBackOfficeTest extends WebIntegrationTestCase
 
         self::assertSame($few, $this->priceReads($product), 'The group prices are read in one statement, whatever the number of cells.');
         self::assertSame(1, $this->priceReads($product));
+    }
+
+    private function discountBadge(Product $product, CustomerGroup $group, string $lang): string
+    {
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId().'&lang='.$lang);
+        self::assertResponseIsSuccessful();
+
+        return trim($crawler->filter('[data-testid="group-prices-discount-'.$group->getId().'"]')->text(), " \n\r\t");
     }
 
     private function priceReads(Product $product): int
