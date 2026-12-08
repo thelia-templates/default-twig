@@ -852,7 +852,7 @@ final class QuoteBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(['disabled', 'alongside', 'only'], $crawler->filter('[data-testid="config-store-quote-mode"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
         self::assertSame('30', $crawler->filter('[data-testid="config-store-quote-validity-days"]')->attr('value'));
 
-        $this->submitStore($crawler, 'only', '45');
+        $this->submitQuotes($crawler, 'only', '45');
         self::assertSame(302, $this->client->getResponse()->getStatusCode(), 'A 200 or a 400 means the form was rejected.');
         ConfigQuery::resetCache();
         self::assertSame('only', ConfigQuery::read('quote_mode'));
@@ -863,6 +863,58 @@ final class QuoteBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('45', $crawler->filter('[data-testid="config-store-quote-validity-days"]')->attr('value'), 'What was saved is what the screen reads back.');
     }
 
+    public function testTheQuotesAreEnabledWhileTheAddressOfTheShopIsStillEmpty(): void
+    {
+        foreach (['store_address1', 'store_zipcode', 'store_city'] as $key) {
+            ConfigQuery::write($key, '', false);
+        }
+        ConfigQuery::write('quote_mode', 'disabled', false);
+        ConfigQuery::write('quote_validity_days', '30', false);
+        ConfigQuery::resetCache();
+
+        $crawler = $this->client->request('GET', '/admin/configuration/store');
+        $this->submitQuotes($crawler, 'alongside', '45');
+        self::assertSame(302, $this->client->getResponse()->getStatusCode(), 'The quote settings do not wait for the address.');
+
+        $crawler = $this->client->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-testid="bo-flash-success"]'), 'The administrator is told it was saved.');
+
+        ConfigQuery::resetCache();
+        self::assertSame('alongside', ConfigQuery::read('quote_mode'));
+        self::assertSame('45', ConfigQuery::read('quote_validity_days'));
+        foreach (['store_address1', 'store_zipcode', 'store_city'] as $key) {
+            self::assertSame('', ConfigQuery::read($key), $key.' is left as it was.');
+        }
+    }
+
+    public function testTheStoreFormStillRefusesAnIncompleteAddress(): void
+    {
+        ConfigQuery::write('store_name', 'Kept Store', false);
+        ConfigQuery::resetCache();
+        $crawler = $this->client->request('GET', '/admin/configuration/store');
+
+        $this->submitStore($crawler, 'disabled', '30', address: ['', '', '']);
+        self::assertSame(400, $this->client->getResponse()->getStatusCode());
+
+        ConfigQuery::resetCache();
+        self::assertSame('Kept Store', ConfigQuery::read('store_name'), 'A refused form writes nothing.');
+    }
+
+    public function testAStoreFormPostThatStillCarriesTheQuoteFieldsIsAcceptedAndLeavesTheQuoteSettingsAlone(): void
+    {
+        ConfigQuery::write('quote_mode', 'alongside', false);
+        ConfigQuery::write('quote_validity_days', '30', false);
+        ConfigQuery::resetCache();
+        $crawler = $this->client->request('GET', '/admin/configuration/store');
+
+        $this->submitStore($crawler, 'only', '45');
+        self::assertSame(302, $this->client->getResponse()->getStatusCode(), 'The extra fields do not make the store form fail.');
+
+        ConfigQuery::resetCache();
+        self::assertSame('alongside', ConfigQuery::read('quote_mode'));
+        self::assertSame('30', ConfigQuery::read('quote_validity_days'));
+    }
+
     public function testAModeThatIsNotOneAndAValidityOfZeroDaysAreRefusedAndNothingIsWritten(): void
     {
         ConfigQuery::write('quote_mode', 'alongside', false);
@@ -870,15 +922,37 @@ final class QuoteBackOfficeTest extends WebIntegrationTestCase
         ConfigQuery::resetCache();
         $crawler = $this->client->request('GET', '/admin/configuration/store');
 
-        $this->submitStore($crawler, 'everything', '30', false);
-        self::assertSame(400, $this->client->getResponse()->getStatusCode());
+        $this->submitQuotes($crawler, 'everything', '30');
+        $crawler = $this->client->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-testid="bo-flash-danger"]'));
 
-        $this->submitStore($crawler, 'only', '0', false);
-        self::assertSame(400, $this->client->getResponse()->getStatusCode());
+        $this->submitQuotes($crawler, 'only', '0');
+        $crawler = $this->client->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-testid="bo-flash-danger"]'));
 
         ConfigQuery::resetCache();
         self::assertSame('alongside', ConfigQuery::read('quote_mode'));
         self::assertSame('30', ConfigQuery::read('quote_validity_days'));
+    }
+
+    public function testTheQuoteSettingsAreNotWrittenWithoutTheTokenOrTheRightToUpdateTheStore(): void
+    {
+        ConfigQuery::write('quote_mode', 'disabled', false);
+        ConfigQuery::resetCache();
+        $crawler = $this->client->request('GET', '/admin/configuration/store');
+        $form = $crawler->filter('[data-testid="config-store-quotes-save"]')->form();
+        $values = $form->getPhpValues();
+        $values['thelia_configuration_quote_settings']['quote_mode'] = 'only';
+
+        $withoutToken = $values;
+        unset($withoutToken['thelia_configuration_quote_settings']['_token']);
+        $this->client->request('POST', $form->getUri(), $withoutToken);
+
+        $this->injector->setAdmin($this->restricted([AdminResources::STORE => [AccessManager::VIEW]]));
+        $this->client->request('POST', $form->getUri(), $values);
+
+        ConfigQuery::resetCache();
+        self::assertSame('disabled', ConfigQuery::read('quote_mode'));
     }
 
     // ------------------------------------------------------------------
@@ -901,19 +975,34 @@ final class QuoteBackOfficeTest extends WebIntegrationTestCase
         yield ['POST', $base.'/duplicate', ['_token' => $token]];
     }
 
-    private function submitStore(Crawler $crawler, string $mode, string $days, bool $followUp = true): void
+    /**
+     * @param array{string, string, string} $address street, zip code and city
+     */
+    private function submitStore(Crawler $crawler, string $mode, string $days, array $address = ['1 Main Street', '75001', 'Paris']): void
     {
         $form = $crawler->filter('[data-testid="config-store-save-stay"]')->form([
             'thelia_configuration_store[store_name]' => 'Test Store',
             'thelia_configuration_store[store_email]' => 'store@test.com',
             'thelia_configuration_store[store_notification_emails]' => 'store@test.com',
-            'thelia_configuration_store[store_address1]' => '1 Main Street',
-            'thelia_configuration_store[store_zipcode]' => '75001',
-            'thelia_configuration_store[store_city]' => 'Paris',
+            'thelia_configuration_store[store_address1]' => $address[0],
+            'thelia_configuration_store[store_zipcode]' => $address[1],
+            'thelia_configuration_store[store_city]' => $address[2],
         ]);
         $values = $form->getPhpValues();
+        // What a page loaded before the quote settings left this form still posts.
         $values['thelia_configuration_store']['quote_mode'] = $mode;
         $values['thelia_configuration_store']['quote_validity_days'] = $days;
+
+        $this->client->request('POST', $form->getUri(), $values);
+    }
+
+    private function submitQuotes(Crawler $crawler, string $mode, string $days): void
+    {
+        // Posted as raw values: the crawler form would refuse a mode the select does not offer.
+        $form = $crawler->filter('[data-testid="config-store-quotes-save"]')->form();
+        $values = $form->getPhpValues();
+        $values['thelia_configuration_quote_settings']['quote_mode'] = $mode;
+        $values['thelia_configuration_quote_settings']['quote_validity_days'] = $days;
 
         $this->client->request('POST', $form->getUri(), $values);
     }

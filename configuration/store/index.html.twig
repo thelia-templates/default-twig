@@ -20,6 +20,7 @@
         <h1 class="h3 mb-4">{{ 'Store configuration'|trans }}</h1>
 
         {% form_theme form with bo_form_themes only %}
+        {% form_theme quote_form with bo_form_themes only %}
         {{ form_start(form, {
             action: path('admin.configuration.store.save'),
             method: 'post',
@@ -151,14 +152,6 @@
                         </div>
                     </div>
 
-                    <div class="card mb-4" data-testid="config-store-quotes">
-                        <div class="card-header">{{ 'Quotes'|trans }}</div>
-                        <div class="card-body">
-                            {{ form_row(form.quote_mode, { attr: { 'data-testid': 'config-store-quote-mode' } }) }}
-                            {{ form_row(form.quote_validity_days, { attr: { 'data-testid': 'config-store-quote-validity-days', 'min': 1 } }) }}
-                        </div>
-                    </div>
-
                     <div class="card mb-4" data-testid="config-store-stock">
                         <div class="card-header">{{ 'Stock'|trans }}</div>
                         <div class="card-body">
@@ -223,6 +216,28 @@
                 testid: 'config-store',
             }) }}
         {{ form_end(form) }}
+
+        {# The quote settings are saved on their own: they never wait for the address above to be complete. #}
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                {{ form_start(quote_form, {
+                    action: path('admin.configuration.store.quotes.save'),
+                    method: 'post',
+                    attr: { 'data-testid': 'config-store-quotes-form' },
+                }) }}
+                    <div class="card mb-4" data-testid="config-store-quotes">
+                        <div class="card-header">{{ 'Quotes'|trans }}</div>
+                        <div class="card-body">
+                            {{ form_row(quote_form.quote_mode, { attr: { 'data-testid': 'config-store-quote-mode' } }) }}
+                            {{ form_row(quote_form.quote_validity_days, { attr: { 'data-testid': 'config-store-quote-validity-days', 'min': 1 } }) }}
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary" data-testid="config-store-quotes-save">{{ 'Save'|trans }}</button>
+                            </div>
+                        </div>
+                    </div>
+                {{ form_end(quote_form) }}
+            </div>
+        </div>
     </div>
 
     {{ safe_hook('configuration.store.bottom') }}

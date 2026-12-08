@@ -41,7 +41,6 @@ use Thelia\Domain\Checkout\Enum\GuestCheckoutMode;
 use Thelia\Domain\Localization\VisitorCountry\VisitorCountrySettings;
 use Thelia\Domain\Media\Video\VideoProviderResolver;
 use Thelia\Domain\Pricing\PriceVisibility\PriceDisplayMode;
-use Thelia\Domain\Quote\Enum\QuoteMode;
 use Thelia\Domain\Taxation\Enum\VatExemptionMode;
 use Thelia\Model\ConfigQuery;
 use Twig\Environment;
@@ -92,6 +91,7 @@ final class ConfigStoreController
 
         return new Response($this->twig->render(self::VIEW_TEMPLATE, [
             'form' => $form->createView(),
+            'quote_form' => $this->createQuoteForm()->createView(),
             'media_urls' => $this->storeMediaUrls(),
         ] + $this->visitorCountryViewVariables()));
     }
@@ -102,6 +102,8 @@ final class ConfigStoreController
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
             return $denied;
         }
+
+        $this->ignoreQuoteFields($request);
 
         $form = $this->createForm($request->getLocale());
 
@@ -126,10 +128,35 @@ final class ConfigStoreController
             );
 
             return new Response(
-                $this->twig->render(self::VIEW_TEMPLATE, ['form' => $form->createView()] + $this->visitorCountryViewVariables()),
+                $this->twig->render(self::VIEW_TEMPLATE, [
+                    'form' => $form->createView(),
+                    'quote_form' => $this->createQuoteForm()->createView(),
+                ] + $this->visitorCountryViewVariables()),
                 Response::HTTP_BAD_REQUEST,
             );
         }
+    }
+
+    /**
+     * The quote settings have their own form and action (ConfigQuoteSettingsController). A post of
+     * the store form that still carries their fields, from a page loaded before the update or a
+     * script, is accepted and the fields are ignored: they are neither validated nor written here.
+     */
+    private function ignoreQuoteFields(Request $request): void
+    {
+        $submitted = $request->request->all();
+
+        if (!isset($submitted[self::FORM_NAME]) || !\is_array($submitted[self::FORM_NAME])) {
+            return;
+        }
+
+        unset($submitted[self::FORM_NAME]['quote_mode'], $submitted[self::FORM_NAME]['quote_validity_days']);
+        $request->request->replace($submitted);
+    }
+
+    private function createQuoteForm(): FormInterface
+    {
+        return ConfigQuoteSettingsController::createForm($this->formFactory);
     }
 
     private function createForm(string $locale): FormInterface
@@ -183,8 +210,6 @@ final class ConfigStoreController
             'store_city' => ConfigQuery::read('store_city'),
             'store_country' => ConfigQuery::read('store_country'),
             'guest_checkout_mode' => ConfigQuery::read('guest_checkout_mode', GuestCheckoutMode::Disabled->value),
-            'quote_mode' => QuoteMode::fromConfig((string) ConfigQuery::read('quote_mode', QuoteMode::Disabled->value))->value,
-            'quote_validity_days' => self::quoteValidityDays(),
             'admin_two_factor_required' => (string) ConfigQuery::read('admin_two_factor_required', '0'),
             'price_display_mode' => PriceDisplayMode::fromShopConfiguration()->value,
             'shared_cache_mode' => SharedCacheMode::fromShopConfiguration()->value,
@@ -206,13 +231,6 @@ final class ConfigStoreController
         }
 
         return $data;
-    }
-
-    private static function quoteValidityDays(): int
-    {
-        $days = (int) ConfigQuery::read('quote_validity_days', '30');
-
-        return $days > 0 ? $days : 30;
     }
 
     /**
