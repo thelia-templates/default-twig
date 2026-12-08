@@ -37,7 +37,7 @@
                     <input type="search" name="q" id="quote-filter-q" class="form-control" value="{{ filters.search }}">
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label" for="quote-filter-state">{{ 'State'|trans }}</label>
+                    <label class="form-label" for="quote-filter-state">{{ 'Quote status'|trans }}</label>
                     <select name="state" id="quote-filter-state" class="form-select">
                         <option value="">{{ 'All'|trans }}</option>
                         {% for option in state_options %}
@@ -88,7 +88,7 @@
                     column_html('ref_html', 'Reference'|trans, 'start', 'ref'),
                     column_html('customer_html', 'Customer'|trans, 'start'),
                     column_html('company_html', 'Company'|trans, 'start', visibleFrom: 'xl'),
-                    column_badge('state', 'State'|trans, { draft: 'secondary', requested: 'info', quoted: 'primary', countered: 'warning', accepted: 'success', rejected: 'danger', expired: 'dark', ordered: 'success' }, 'center', 'state_label', sortKey: 'state'),
+                    column_badge('state', 'Quote status'|trans, { draft: 'secondary', requested: 'info', quoted: 'primary', countered: 'warning', accepted: 'success', rejected: 'danger', expired: 'dark', ordered: 'success' }, 'center', 'state_label', sortKey: 'state'),
                     column_html('total_html', 'Total with taxes'|trans, 'end', 'total'),
                     column_html('valid_until_html', 'Valid until'|trans, 'start', 'valid_until', visibleFrom: 'lg'),
                     column_html('created_html', 'Created on'|trans, 'start', 'created_at', visibleFrom: 'lg'),

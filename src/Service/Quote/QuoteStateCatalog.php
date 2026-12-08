@@ -35,7 +35,7 @@ final readonly class QuoteStateCatalog
             QuoteState::Quoted => $this->translator->trans('Quoted'),
             QuoteState::Countered => $this->translator->trans('Counter-proposal'),
             QuoteState::Accepted => $this->translator->trans('Accepted'),
-            QuoteState::Rejected => $this->translator->trans('Rejected'),
+            QuoteState::Rejected => $this->translator->trans('Quote rejected'),
             QuoteState::Expired => $this->translator->trans('Expired'),
             QuoteState::Ordered => $this->translator->trans('Ordered'),
         };

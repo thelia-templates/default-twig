@@ -4534,6 +4534,8 @@ return [
     'Quoted' => 'Envoyé',
     'Counter-proposal' => 'Contre-proposition',
     'Ordered' => 'Commandé',
+    'Quote status' => 'Statut',
+    'Quote rejected' => 'Refusé',
     'Quote creation' => 'Création de devis',
     'Quote extension' => 'Prolongation de devis',
     'Quote reminder' => 'Relance de devis',

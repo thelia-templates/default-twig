@@ -1729,6 +1729,8 @@ return [
     'Quoted' => 'Gesendet',
     'Counter-proposal' => 'Gegenvorschlag',
     'Ordered' => 'Bestellt',
+    'Quote status' => 'Status',
+    'Quote rejected' => 'Abgelehnt',
     'Quote creation' => 'Angebotserstellung',
     'Quote extension' => 'Angebotsverlängerung',
     'Quote reminder' => 'Angebotserinnerung',

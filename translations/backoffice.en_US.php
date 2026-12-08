@@ -1480,4 +1480,6 @@ return [
     'Show every field' => 'Show every field',
     'Orders:' => 'Orders:',
     'Previous period:' => 'Previous period:',
+    'Quote status' => 'Status',
+    'Quote rejected' => 'Rejected',
 ];
