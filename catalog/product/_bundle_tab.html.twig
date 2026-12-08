@@ -41,7 +41,7 @@
                 {% if summary.has_discount %}
                     <dt class="col-sm-4">{{ 'Discount applied'|trans }}</dt>
                     <dd class="col-sm-8" data-testid="product-bundle-discount">
-                        {% if summary.discount_percent is not null %}{{ summary.discount_percent }} %{% else %}{{ summary.discount_amount }}{% endif %}
+                        {% if summary.discount_percent is not null %}{{ (summary.discount_percent / 100)|format_number({max_fraction_digit: 2}, 'percent') }}{% else %}{{ summary.discount_amount }}{% endif %}
                     </dd>
                 {% endif %}
                 <dt class="col-sm-4">{{ 'Availability'|trans }}</dt>
