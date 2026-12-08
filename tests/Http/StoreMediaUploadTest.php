@@ -134,6 +134,19 @@ final class StoreMediaUploadTest extends WebIntegrationTestCase
         self::assertSame($ico, file_get_contents($this->storedPath('favicon_file')));
     }
 
+    /**
+     * The storefront publishes the favicon as a static file of the web space, which no header of the back office
+     * can turn into an inert image when it is opened on its own: an SVG favicon stays refused until it is served
+     * under a sandboxing policy there too.
+     */
+    public function testAnSvgFaviconIsRefused(): void
+    {
+        $this->saveStoreMedia(['favicon_file' => $this->file('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>')]);
+
+        self::assertNotSame(302, $this->client->getResponse()->getStatusCode());
+        self::assertSame('', ConfigQuery::read('favicon_file'));
+    }
+
     public function testALogoOfAnotherImageTypeIsRefused(): void
     {
         $bmp = sys_get_temp_dir().\DIRECTORY_SEPARATOR.uniqid('thelia_test_store_').'.bmp';
