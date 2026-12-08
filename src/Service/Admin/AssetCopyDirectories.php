@@ -58,8 +58,6 @@ final readonly class AssetCopyDirectories
      */
     private function backOfficeTemplates(): array
     {
-        $names = array_map('basename', glob($this->projectDir.\DIRECTORY_SEPARATOR.'templates'.\DIRECTORY_SEPARATOR.TemplateDefinition::BACK_OFFICE_SUBDIR.\DIRECTORY_SEPARATOR.'*', \GLOB_ONLYDIR) ?: []);
-
-        return array_values($names);
+        return array_map('basename', glob($this->projectDir.\DIRECTORY_SEPARATOR.'templates'.\DIRECTORY_SEPARATOR.TemplateDefinition::BACK_OFFICE_SUBDIR.\DIRECTORY_SEPARATOR.'*', \GLOB_ONLYDIR) ?: []);
     }
 }
