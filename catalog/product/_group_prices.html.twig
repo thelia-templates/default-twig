@@ -30,7 +30,7 @@
                                         {% if group.discount > 0 %}
                                             <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle bo-group-prices__discount"
                                                   data-bs-toggle="tooltip" title="{{ 'Discount of the group on the catalog price'|trans }}"
-                                                  data-testid="group-prices-discount-{{ group.id }}">−{{ group.discount|format_number }} %</span>
+                                                  data-testid="group-prices-discount-{{ group.id }}">−{{ (group.discount / 100)|format_number({max_fraction_digit: 2}, 'percent') }}</span>
                                         {% endif %}
                                     </div>
                                 </th>
