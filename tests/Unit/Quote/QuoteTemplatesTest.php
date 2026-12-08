@@ -56,4 +56,26 @@ final class QuoteTemplatesTest extends TestCase
 
         self::assertSame([], $hardCoded);
     }
+
+    /**
+     * The cells of a table never wrap here, so the six columns of the negotiation table add up
+     * to more than the page at 1440 px and the delete button of the last one is out of sight.
+     * The headings and the product cell wrap; the figures stay on one line.
+     */
+    public function testTheHeadingsAndTheProductCellOfTheNegotiationTableCanWrap(): void
+    {
+        $template = (string) file_get_contents(\dirname(__DIR__, 3).'/quote/_negotiation.html.twig');
+
+        preg_match_all('#<th scope="col"( class="([^"]*)")?>(?!<span)#', $template, $headings);
+        self::assertCount(6, $headings[0], 'The six headings of the table are read.');
+        foreach ($headings[2] as $classes) {
+            self::assertContains('text-wrap', explode(' ', $classes), 'A heading of the table cannot wrap.');
+        }
+
+        preg_match_all('#<tr data-testid="quote-(?:line-\{\{ line\.id \}\}|added-line)"[^>]*>\s*<td( class="[^"]*")?>#', $template, $cells);
+        self::assertCount(2, $cells[0], 'The product cell of a line, and of a line added on the screen.');
+        foreach ($cells[1] as $class) {
+            self::assertStringContainsString('text-wrap', $class, 'The product cell cannot wrap.');
+        }
+    }
 }

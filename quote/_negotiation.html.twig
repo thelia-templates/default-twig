@@ -31,13 +31,13 @@
                         <caption class="visually-hidden">{{ 'Lines of the revision'|trans }}</caption>
                         <thead>
                             <tr>
-                                <th scope="col">{{ 'Product'|trans }}</th>
-                                <th scope="col" class="text-end">{{ 'Catalogue price'|trans }}</th>
-                                <th scope="col" class="text-end">{{ 'Proposed price without taxes'|trans }}</th>
-                                <th scope="col" class="text-end">{{ 'Proposed quantity'|trans }}</th>
+                                <th scope="col" class="text-wrap">{{ 'Product'|trans }}</th>
+                                <th scope="col" class="text-end text-wrap">{{ 'Catalogue price'|trans }}</th>
+                                <th scope="col" class="text-end text-wrap">{{ 'Proposed price without taxes'|trans }}</th>
+                                <th scope="col" class="text-end text-wrap">{{ 'Proposed quantity'|trans }}</th>
                                 {% if n.has_counter_offer %}
-                                    <th scope="col" class="text-end">{{ 'Price asked by the buyer'|trans }}</th>
-                                    <th scope="col" class="text-end">{{ 'Quantity asked by the buyer'|trans }}</th>
+                                    <th scope="col" class="text-end text-wrap">{{ 'Price asked by the buyer'|trans }}</th>
+                                    <th scope="col" class="text-end text-wrap">{{ 'Quantity asked by the buyer'|trans }}</th>
                                 {% endif %}
                                 <th scope="col"><span class="visually-hidden">{{ 'Actions'|trans }}</span></th>
                             </tr>
@@ -46,7 +46,7 @@
                             {% for line in n.lines %}
                                 {% set index = loop.index0 %}
                                 <tr data-testid="quote-line-{{ line.id }}"{{ line.unavailable ? ' data-unavailable' : '' }}>
-                                    <td>
+                                    <td class="text-wrap">
                                         {% if not line.unavailable %}
                                             <input type="hidden" name="lines[{{ index }}][item]" value="{{ line.id }}">
                                             <input type="hidden" name="lines[{{ index }}][pse]" value="{{ line.sale_element_id }}">
@@ -177,7 +177,7 @@
 
     <template data-bo-quote-negotiation-target="lineTemplate">
         <tr data-testid="quote-added-line">
-            <td>
+            <td class="text-wrap">
                 <input type="hidden" data-field="item">
                 <input type="hidden" data-field="pse">
                 <div class="fw-semibold" data-slot="title"></div>
