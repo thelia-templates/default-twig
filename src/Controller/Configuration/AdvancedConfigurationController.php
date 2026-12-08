@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Controller\Configuration;
 
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFailureMessage;
+use BackOfficeDefaultTwigBundle\Service\Admin\AssetCopyDirectories;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +30,6 @@ use Thelia\Core\Event\Cache\CacheEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
-use Thelia\Core\Template\TemplateDefinition;
 use Thelia\Model\ConfigQuery;
 use Thelia\Tools\TokenProvider;
 use Twig\Environment;
@@ -42,12 +42,6 @@ final class AdvancedConfigurationController
     private const LEGACY_RESOURCE = 'admin.cache';
     private const RESOURCES = [self::RESOURCE, self::LEGACY_RESOURCE];
     private const REDIRECT_ROUTE = 'admin.configuration.advanced';
-    private const ASSET_COPY_DIRECTORIES = [
-        TemplateDefinition::FRONT_OFFICE_SUBDIR,
-        TemplateDefinition::BACK_OFFICE_SUBDIR,
-        TemplateDefinition::PDF_SUBDIR,
-        TemplateDefinition::EMAIL_SUBDIR,
-    ];
 
     public function __construct(
         private readonly AdminAccessChecker $access,
@@ -56,6 +50,7 @@ final class AdvancedConfigurationController
         private readonly TokenProvider $tokens,
         private readonly UrlGeneratorInterface $urls,
         private readonly TranslatorInterface $translator,
+        private readonly AssetCopyDirectories $assetCopies,
         #[Autowire('%kernel.cache_dir%')]
         private readonly string $cacheDir,
         #[Autowire('%kernel.project_dir%')]
@@ -87,10 +82,7 @@ final class AdvancedConfigurationController
         // debug mode nothing serves the sources, so emptying it leaves both sites without styles.
         return $this->dispatchCacheClear(
             $request,
-            array_map(
-                fn (string $type): string => $this->webDir().'assets'.\DIRECTORY_SEPARATOR.$type,
-                self::ASSET_COPY_DIRECTORIES,
-            ),
+            $this->assetCopies->in($this->webDir().'assets'),
             'Web assets cache cleared.',
         );
     }

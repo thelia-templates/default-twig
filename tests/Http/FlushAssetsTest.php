@@ -31,6 +31,8 @@ final class FlushAssetsTest extends WebIntegrationTestCase
 {
     private const COPY = 'backOffice/default-twig/ZzFlushTestModule/style.css';
     private const COMPILED = 'zz-flush-test-compiled-1a2b3c.css';
+    // Under backOffice/, next to the directory of the template: what the compiled namespace is on a filesystem that ignores the case.
+    private const COMPILED_IN_BACK_OFFICE = 'backOffice/zz-flush-test-compiled/styles/app-1a2b3c.css';
 
     private AdminSessionInjector $injector;
 
@@ -61,7 +63,7 @@ final class FlushAssetsTest extends WebIntegrationTestCase
 
         if (isset($this->assetsDir)) {
             $fs = new Filesystem();
-            $fs->remove([$this->assetsDir.self::COPY, $this->assetsDir.'backOffice/default-twig/ZzFlushTestModule', $this->assetsDir.self::COMPILED]);
+            $fs->remove([$this->assetsDir.self::COPY, $this->assetsDir.'backOffice/default-twig/ZzFlushTestModule', $this->assetsDir.self::COMPILED, $this->assetsDir.'backOffice/zz-flush-test-compiled']);
         }
 
         parent::tearDown();
@@ -72,6 +74,7 @@ final class FlushAssetsTest extends WebIntegrationTestCase
         $fs = new Filesystem();
         $fs->dumpFile($this->assetsDir.self::COPY, 'a{}');
         $fs->dumpFile($this->assetsDir.self::COMPILED, 'a{}');
+        $fs->dumpFile($this->assetsDir.self::COMPILED_IN_BACK_OFFICE, 'a{}');
 
         $crawler = $this->client->request('GET', '/admin/configuration/advanced');
         $token = (string) $crawler->filter('meta[name="bo-token"]')->attr('content');
@@ -80,6 +83,7 @@ final class FlushAssetsTest extends WebIntegrationTestCase
         self::assertResponseRedirects();
         self::assertFileDoesNotExist($this->assetsDir.self::COPY, 'The copy of a module asset is gone: it is made again on display.');
         self::assertFileExists($this->assetsDir.self::COMPILED, 'The compiled assets stay: nothing rebuilds them on a production shop.');
+        self::assertFileExists($this->assetsDir.self::COMPILED_IN_BACK_OFFICE, 'Nor are the compiled assets of the back office removed when they share assets/backOffice with the copies, as on a filesystem that ignores the case.');
     }
 
     public function testTheCardNoLongerTalksAboutWebpack(): void
