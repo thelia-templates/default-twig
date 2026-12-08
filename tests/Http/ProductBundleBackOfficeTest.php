@@ -105,10 +105,24 @@ final class ProductBundleBackOfficeTest extends WebIntegrationTestCase
         // The plan's figures: 500 + 2 x 30 + 2 x 20 = 600, less 10 %, 540; stock 7, 5 and 10 allow 2.
         self::assertStringContainsString('600.00', $crawler->filter('[data-testid="product-bundle-full-price"] del')->text());
         self::assertStringContainsString('540.00', $crawler->filter('[data-testid="product-bundle-price"]')->text());
-        self::assertStringContainsString('10 %', $crawler->filter('[data-testid="product-bundle-discount"]')->text());
+        self::assertStringContainsString('10%', $crawler->filter('[data-testid="product-bundle-discount"]')->text());
         self::assertSame('2', trim(explode(' ', trim($crawler->filter('[data-testid="product-bundle-availability"]')->text()))[0]));
         self::assertCount(1, $crawler->filter('[data-testid="product-bundle-state-sellable"]'));
         self::assertCount(0, $crawler->filter('[data-testid="product-bundle-deleted"]'));
+    }
+
+    public function testThePercentageDiscountFollowsTheEnglishTypography(): void
+    {
+        $example = $this->exampleBundleWithTheLockInTheDefaultComposition();
+
+        self::assertSame('10%', $this->bundleDiscount($example['bundle'], 'en'));
+    }
+
+    public function testThePercentageDiscountFollowsTheFrenchTypographyInFrench(): void
+    {
+        $example = $this->exampleBundleWithTheLockInTheDefaultComposition();
+
+        self::assertMatchesRegularExpression('/^10[\x{202F}\x{00A0}]%$/u', $this->bundleDiscount($example['bundle'], 'fr'));
     }
 
     public function testTheCombinationsTabWarnsThatTheStockOfABundleIsIgnored(): void
@@ -467,6 +481,14 @@ final class ProductBundleBackOfficeTest extends WebIntegrationTestCase
         $this->composition->updateItem((int) $example['lock']->getId(), (int) $example['lock']->getProductSaleElementsId(), '2', '2', '3', false);
 
         return $example;
+    }
+
+    private function bundleDiscount(Product $bundle, string $lang): string
+    {
+        $crawler = $this->client->request('GET', '/admin/products/update?product_id='.$bundle->getId().'&current_tab=bundle&lang='.$lang);
+        self::assertResponseIsSuccessful();
+
+        return trim($crawler->filter('[data-testid="product-bundle-discount"]')->text(), " \n\r\t");
     }
 
     private function simpleProduct(): Product
