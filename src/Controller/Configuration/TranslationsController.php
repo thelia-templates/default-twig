@@ -78,7 +78,7 @@ final class TranslationsController
     #[Route('/admin/configuration/translations/update', name: 'admin.configuration.translations.update', methods: ['POST'])]
     public function updateAction(Request $request): Response
     {
-        if ($denied = $this->access->check(AdminResources::LANGUAGE, [], AccessManager::UPDATE)) {
+        if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
             return $denied;
         }
 
