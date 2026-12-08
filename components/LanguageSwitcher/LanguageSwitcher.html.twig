@@ -13,7 +13,9 @@
 #}
 {% set languages = bo_languages() %}
 {% if languages|length > 1 %}
-    {% set current = languages|filter(lang => lang.id == currentLanguageId)|first|default(languages|first) %}
+    {# `?:` and not `default`: `default` tests a Lang for emptiness by casting it to a string, and
+       Lang::__toString() exports every relation the instance pool holds (its orders and their lines). #}
+    {% set current = (languages|filter(lang => lang.id == currentLanguageId)|first) ?: languages|first %}
     <div class="dropdown" data-testid="bo-language-switcher">
         <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle d-inline-flex align-items-center"
                 data-bs-toggle="dropdown" aria-expanded="false"
