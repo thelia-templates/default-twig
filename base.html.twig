@@ -20,6 +20,15 @@
 
             <title>{% block title %}{{ 'Back-office'|trans }}{% endblock %} - Thelia</title>
 
+            {# The favicon saved under Configuration › Store. Without one, nothing is linked
+               and the browser keeps asking for the shop's /favicon.ico. #}
+            {% block favicon %}
+                {% set store_icon = store_favicon() %}
+                {% if store_icon %}
+                    <link rel="icon" type="{{ store_icon.type }}" href="{{ store_icon.url }}">
+                {% endif %}
+            {% endblock %}
+
             {% block stylesheets %}
                 <link rel="stylesheet" href="{{ asset('backoffice/styles/main.scss') }}">
             {% endblock %}

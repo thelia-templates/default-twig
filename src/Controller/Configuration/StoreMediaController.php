@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Controller\Configuration;
 
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
+use BackOfficeDefaultTwigBundle\Service\Configuration\StoreFavicon;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +30,8 @@ use Thelia\Model\ConfigQuery;
  * Serves the store media (logo, banner, favicon) uploaded through the
  * `/admin/configuration/store` form. The files live under
  * `local/media/images/store/` which is not publicly exposed, so we proxy
- * them behind an admin route guarded by the STORE access voter.
+ * them behind an admin route guarded by the STORE access voter; the favicon
+ * alone is also served without a session, for the head of the login page.
  */
 #[Route('/admin/store-media', name: 'admin.store-media.')]
 final class StoreMediaController
@@ -43,8 +45,10 @@ final class StoreMediaController
     /** Raster types shown in the page; anything else stored under a store media name is downloaded. */
     private const INLINE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/x-icon', 'image/vnd.microsoft.icon'];
 
-    public function __construct(private readonly AdminAccessChecker $access)
-    {
+    public function __construct(
+        private readonly AdminAccessChecker $access,
+        private readonly StoreFavicon $storeFavicon,
+    ) {
     }
 
     #[Route('/{field}', name: 'show', methods: ['GET'], requirements: ['field' => 'logo|banner|favicon'])]
@@ -69,6 +73,28 @@ final class StoreMediaController
             throw new NotFoundHttpException(\sprintf('Stored %s file is missing on disk.', $field));
         }
 
+        return $this->serve($absolutePath);
+    }
+
+    /**
+     * The favicon saved under Configuration › Store, linked from the head of every back-office page. The login page
+     * links it too, so it is served without a session: the storefront publishes the same file to every visitor.
+     */
+    #[Route('/icon', name: 'icon', methods: ['GET'])]
+    public function icon(Request $request): Response
+    {
+        $request->attributes->set('_previous_url', 'dont-save');
+
+        $absolutePath = $this->storeFavicon->path();
+        if ($absolutePath === null) {
+            throw new NotFoundHttpException('No favicon configured.');
+        }
+
+        return $this->serve($absolutePath);
+    }
+
+    private function serve(string $absolutePath): BinaryFileResponse
+    {
         $response = new BinaryFileResponse($absolutePath);
         // Behind an admin route: no shared cache may keep a copy.
         $response->setPrivate();
