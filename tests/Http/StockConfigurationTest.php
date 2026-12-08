@@ -117,12 +117,24 @@ final class StockConfigurationTest extends WebIntegrationTestCase
         $crawler = $this->client->request('GET', '/admin/configuration/store');
         self::assertSame('12', $crawler->filter('[data-testid="config-store-dashboard-low-stock-limit"]')->attr('value'));
 
-        foreach (['0', '101', '-3'] as $refused) {
+        foreach (['101', '-3'] as $refused) {
             $this->submit(['enabled' => false, 'scope' => 'checkout', 'duration' => '15', 'threshold' => '5', 'limit' => $refused], false);
 
             self::assertSame(400, $this->client->getResponse()->getStatusCode(), 'A limit of '.$refused.' is refused.');
             self::assertSame('12', $this->storedValue('dashboard_low_stock_limit'));
         }
+    }
+
+    public function testTheLimitOfTheLowStockPanelAcceptsZeroAndRefusesAboveOneHundred(): void
+    {
+        $this->submit(['enabled' => false, 'scope' => 'checkout', 'duration' => '15', 'threshold' => '5', 'limit' => '0']);
+
+        self::assertSame('0', $this->storedValue('dashboard_low_stock_limit'), 'Zero hides the panel: it is a value, not the default of 5.');
+
+        $this->submit(['enabled' => false, 'scope' => 'checkout', 'duration' => '15', 'threshold' => '5', 'limit' => '101'], false);
+
+        self::assertSame(400, $this->client->getResponse()->getStatusCode());
+        self::assertSame('0', $this->storedValue('dashboard_low_stock_limit'));
     }
 
     public function testADurationBelowOneMinuteIsRefusedAndNothingIsWritten(): void

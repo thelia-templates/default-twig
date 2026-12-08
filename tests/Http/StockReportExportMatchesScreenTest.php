@@ -18,6 +18,7 @@ use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\Service\Report\StockReportProvider;
 use Thelia\Core\Serializer\SerializerManager;
 use Thelia\Domain\DataTransfer\ExportHandler;
+use Thelia\Domain\DataTransfer\Export\Type\DormantStockExport;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\Export;
@@ -59,9 +60,13 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         $this->product('EMPTY', 12.0, 0);
         $this->product('SOLD', 20.0, 8);
         $this->product('SOLDOUT', 20.0, 0);
+        $this->product('FRESH', 20.0, 0);
+        $this->product('SIXTYDAYS', 20.0, 5);
         $this->sell(self::PREFIX.'SOLD', 3, '2001-02-10 10:00:00');
         $this->sell(self::PREFIX.'SOLDOUT', 2, '2001-02-11 10:00:00');
         $this->sell(self::PREFIX.'COSTED', 1, '2001-07-10 10:00:00');
+        $this->sell(self::PREFIX.'FRESH', 1, (new \DateTimeImmutable('-5 days'))->format('Y-m-d H:i:s'));
+        $this->sell(self::PREFIX.'SIXTYDAYS', 1, (new \DateTimeImmutable('-60 days'))->format('Y-m-d H:i:s'));
     }
 
     protected function tearDown(): void
@@ -81,7 +86,7 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         $costScreen = $this->screen(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_COST);
         $sellingScreen = $this->screen(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_SELLING);
 
-        self::assertCount(4, $this->mine($file), 'The empty stock is not valued.');
+        self::assertCount(5, $this->mine($file), 'The empty stock is not valued.');
         foreach ($this->mine($file) as $ref => $row) {
             self::assertEqualsWithDelta((float) $costScreen[$ref]['value'], (float) $row[5], 0.01, $ref.' at the purchase price else the selling price');
             self::assertEqualsWithDelta((float) $sellingScreen[$ref]['value'], (float) $row[6], 0.01, $ref.' at the selling price');
@@ -93,12 +98,15 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
 
     public function testTheDormantFileGivesTheFiguresOfTheScreen(): void
     {
-        $file = $this->csv('DormantStockExport', $this->range());
-        $screen = $this->screen(StockReportProvider::TAB_DORMANT, StockReportProvider::METHOD_COST);
-        $sellingScreen = $this->screen(StockReportProvider::TAB_DORMANT, StockReportProvider::METHOD_SELLING);
+        // Dormant is "no sale for N days": N replaces the period on both sides.
+        $file = $this->csv('DormantStockExport', null, [DormantStockExport::FILTER_DAYS => 30]);
+        $screen = $this->screen(StockReportProvider::TAB_DORMANT, StockReportProvider::METHOD_COST, 30);
+        $sellingScreen = $this->screen(StockReportProvider::TAB_DORMANT, StockReportProvider::METHOD_SELLING, 30);
 
         self::assertArrayHasKey(self::PREFIX.'DORMANT', $this->mine($file));
-        self::assertArrayNotHasKey(self::PREFIX.'SOLD', $this->mine($file));
+        self::assertArrayNotHasKey(self::PREFIX.'FRESH', $this->mine($file));
+        self::assertArrayHasKey(self::PREFIX.'SIXTYDAYS', $this->mine($file), 'Sold 60 days ago: dormant at 30 days, not at the default 180.');
+        self::assertArrayHasKey(self::PREFIX.'SIXTYDAYS', $this->mine($screen));
         self::assertSame(array_keys($this->mine($file)), array_keys($this->mine($screen)), 'Same combinations on both sides.');
         foreach ($this->mine($file) as $ref => $row) {
             self::assertEqualsWithDelta((float) $screen[$ref]['value'], (float) $row[5], 0.01, $ref.' at the purchase price else the selling price');
@@ -130,13 +138,13 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
      *
      * @return array<string, array<string, mixed>>
      */
-    private function screen(string $tab, ?string $method): array
+    private function screen(string $tab, ?string $method, int $dormantDays = StockReportProvider::DORMANT_DAYS_DEFAULT): array
     {
         $provider = static::getContainer()->get(StockReportProvider::class);
         $rows = [];
         $page = 1;
         do {
-            $report = $provider->compute($tab, $this->range(), $page, 'en_US', null, $method);
+            $report = $provider->compute($tab, $this->range(), $page, 'en_US', null, $method, $dormantDays);
             foreach ($report->rows as $row) {
                 $rows[(string) $row['ref']] = $row;
             }
@@ -158,7 +166,7 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
     /**
      * @return array<string, list<string>> the rows of the CSV file by combination reference
      */
-    private function csv(string $class, ?DateRange $range): array
+    private function csv(string $class, ?DateRange $range, ?array $filters = null): array
     {
         $export = (new Export())->setRef('stock-cross-test')->setHandleClass('Thelia\\Domain\\DataTransfer\\Export\\Type\\'.$class);
         $event = $this->getService(ExportHandler::class)->export(
@@ -169,6 +177,9 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
             false,
             false,
             $range ? ['start' => \DateTime::createFromImmutable($range->from), 'end' => \DateTime::createFromImmutable($range->to)] : null,
+            null,
+            null,
+            $filters,
         );
         $this->files[] = $event->getFilePath();
 

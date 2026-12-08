@@ -173,6 +173,9 @@ final class ReportsController
             return $denied;
         }
 
+        $days = filter_var($request->query->getString('days'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => StockReportProvider::DORMANT_DAYS_MAX]]);
+        $days = false === $days ? StockReportProvider::DORMANT_DAYS_DEFAULT : $days;
+
         $report = $this->stockReports->compute(
             $tab,
             DateRange::fromRequest($request),
@@ -180,11 +183,13 @@ final class ReportsController
             $request->getLocale(),
             $request->query->getString('dir') ?: null,
             $request->query->getString('method') ?: null,
+            $days,
         );
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/reports/stock.html.twig', [
             'report' => $report,
             'current_tab' => $tab,
+            'days' => $days,
         ]));
     }
 }

@@ -15,12 +15,15 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Repository\ProductRepository;
+use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Domain\Catalog\Bundle\BundleCompositionService;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\ProductSaleElements;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
+use Thelia\Tests\Integration\Domain\Catalog\Bundle\BuildsBundles;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
 /**
@@ -29,6 +32,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class DashboardLowStockThresholdTest extends WebIntegrationTestCase
 {
+    use BuildsBundles;
+
     private AdminSessionInjector $injector;
 
     private FixtureFactory $factory;
@@ -152,6 +157,52 @@ final class DashboardLowStockThresholdTest extends WebIntegrationTestCase
 
         ConfigQuery::write('dashboard_low_stock_limit', '');
         self::assertCount(5, $this->panelRows(), 'Without a limit the five rows of before are kept.');
+    }
+
+    public function testALimitOfZeroHidesTheRowsAndAnOutOfRangeOrMissingLimitFallsBackToFive(): void
+    {
+        ConfigQuery::write('low_stock_threshold', '0');
+        // Far below any other stock of the shop, so they head the rows of the panel.
+        for ($index = 0; $index < 13; ++$index) {
+            $this->combination('Row '.$index, -9000 + $index * 10);
+        }
+
+        ConfigQuery::write('dashboard_low_stock_limit', '0');
+        self::assertCount(0, $this->panelRows(), 'A limit of 0 lists no row.');
+        self::assertStringNotContainsString('All products in stock', $this->client->getResponse()->getContent(), 'Products are under the threshold: the panel must not claim they are all in stock.');
+
+        ConfigQuery::write('dashboard_low_stock_limit', '12');
+        self::assertCount(12, $this->panelRows(), 'A limit of 12 lists twelve rows.');
+
+        foreach (['101', '-1', '-0.5', '5.7'] as $outOfRange) {
+            ConfigQuery::write('dashboard_low_stock_limit', $outOfRange);
+            self::assertCount(5, $this->panelRows(), sprintf('A limit of %s is refused: the five rows of before are kept.', $outOfRange));
+        }
+
+        ConfigQuery::create()->filterByName('dashboard_low_stock_limit')->delete($this->getPropelConnection());
+        self::assertCount(5, $this->panelRows(), 'Without a stored limit the five rows of before are kept.');
+    }
+
+    public function testALimitOfZeroKeepsThePanelForAnUnsellableBundleWithoutAnyProductRow(): void
+    {
+        if (!BundleCore::present()) {
+            self::markTestSkipped('The core does not carry the product bundles.');
+        }
+
+        ConfigQuery::write('low_stock_threshold', '0');
+        ConfigQuery::write('dashboard_low_stock_limit', '0');
+        $this->combination('Sold out', -9000);
+        $bundle = $this->bundleProduct($this->factory, $this->getService(BundleCompositionService::class));
+        $this->getService(BundleCompositionService::class)->addItem((int) $bundle->getId(), (int) $this->component($this->factory, '10', 0)->getDefaultSaleElements()->getId());
+
+        ConfigQuery::resetCache();
+        $crawler = $this->client->request('GET', '/admin');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="dashboard-low-stock-title"]'), 'An unsellable bundle keeps the panel visible.');
+        self::assertCount(1, $crawler->filter('[data-testid="dashboard-unsellable-bundles"]'), 'The unsellable bundles line is shown.');
+        self::assertCount(0, $crawler->filter('[data-testid="dashboard-low-stock"]'), 'A limit of 0 lists no product row.');
+        self::assertStringNotContainsString('All products in stock', $this->client->getResponse()->getContent());
     }
 
     /**

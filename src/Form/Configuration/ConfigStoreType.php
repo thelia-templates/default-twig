@@ -277,9 +277,9 @@ final class ConfigStoreType extends AbstractType
                 'help' => $this->translator->trans('A product whose stock falls to this quantity or below is reported as low. A combination can set its own threshold.'),
             ])
             ->add(DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE, IntegerType::class, [
-                'constraints' => [new NotBlank(), new Range(min: 1, max: DashboardStatsProvider::MAX_LOW_STOCK_LIMIT)],
+                'constraints' => [new NotBlank(), new Range(min: 0, max: DashboardStatsProvider::MAX_LOW_STOCK_LIMIT)],
                 'label' => $this->translator->trans('Rows of the low stock panel'),
-                'help' => $this->translator->trans('How many products the low stock panel of the dashboard lists, from 1 to 100.'),
+                'help' => $this->translator->trans('How many products the low stock panel of the dashboard lists, from 0 to 100.'),
             ])
             ->add('video_providers', ChoiceType::class, [
                 'required' => false,

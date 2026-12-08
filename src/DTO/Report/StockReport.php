@@ -24,7 +24,7 @@ final readonly class StockReport
 {
     /**
      * @param list<array{key: string, label: string, url: string, active: bool}>   $tabs
-     * @param list<array{value: string, label: string, active: bool, url: string}> $periodOptions empty on the valuation, which has no period
+     * @param list<array{value: string, label: string, active: bool, url: string}> $periodOptions empty on the valuation and the dormant stock, which have no period
      * @param list<array{value: string, label: string, active: bool, url: string}> $methodOptions empty on the rotation, which values nothing
      * @param list<array<string, mixed>>                                           $rows
      * @param array<string, mixed>                                                 $pagination

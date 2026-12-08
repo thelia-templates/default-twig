@@ -115,9 +115,9 @@ final readonly class DashboardStatsProvider
     public static function lowStockLimit(): int
     {
         $stored = ConfigQuery::read(self::LOW_STOCK_LIMIT_VARIABLE);
-        $limit = is_numeric($stored) ? (int) $stored : 0;
+        $limit = filter_var(trim((string) $stored), FILTER_VALIDATE_INT);
 
-        return $limit >= 1 && $limit <= self::MAX_LOW_STOCK_LIMIT ? $limit : self::DEFAULT_LOW_STOCK_LIMIT;
+        return false !== $limit && $limit >= 0 && $limit <= self::MAX_LOW_STOCK_LIMIT ? $limit : self::DEFAULT_LOW_STOCK_LIMIT;
     }
 
     public function compute(DateRange $range, string $locale): DashboardData
@@ -201,6 +201,7 @@ final readonly class DashboardStatsProvider
         $recentOrders = $canViewOrders ? $this->loadRecentOrders() : [];
         $searchSummary = $this->searchSummary();
         $lowStockThreshold = $this->stockSettings->lowStockThreshold();
+        $unsellableBundles = $canViewProducts ? $this->unsellableBundles->count() : 0;
 
         return new DashboardData(
             range: $range,
@@ -223,8 +224,9 @@ final readonly class DashboardStatsProvider
             showOrderStatus: $canViewOrders,
             showRecentOrders: $canViewOrders,
             showTopProducts: $canViewOrders,
-            showLowStock: $canViewProducts,
-            unsellableBundles: $canViewProducts ? $this->unsellableBundles->count() : 0,
+            // A limit of 0 lists no product: the panel is left out, not shown as "All products in stock".
+            showLowStock: $canViewProducts && (self::lowStockLimit() > 0 || $unsellableBundles > 0),
+            unsellableBundles: $unsellableBundles,
             // The list of the bundles, online: the ones that cannot be ordered are among them.
             unsellableBundlesUrl: $this->urls->generate('admin.products.default', ['bundle' => ProductFilters::TRISTATE_WITH, 'visible' => ProductFilters::TRISTATE_WITH]),
             showSearches: null !== $searchSummary,

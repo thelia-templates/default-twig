@@ -4,7 +4,7 @@
     Reports > Stock.
 
     Expects `report`, a BackOfficeDefaultTwigBundle\DTO\Report\StockReport, and `current_tab`
-    ('valuation', 'rotation' or 'dormant').
+    ('valuation', 'rotation' or 'dormant') and `days`, the dormant threshold in days.
 #}
 
 {% block title %}{{ 'Stock report'|trans }}{% endblock %}
@@ -36,13 +36,20 @@
 
                 <form method="get" action="{{ report.formUrl }}" class="d-flex flex-wrap align-items-center gap-2" data-testid="report-custom-period">
                     <input type="hidden" name="period" value="custom">
-                    {% if report.method == 'selling' and current_tab != 'rotation' %}<input type="hidden" name="method" value="selling">{% endif %}
                     <label for="report-from" class="form-label small mb-0">{{ 'From'|trans }}</label>
                     <input type="date" id="report-from" name="from" class="form-control form-control-sm w-auto" required
                            max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.from|date('Y-m-d') }}" data-testid="report-from">
                     <label for="report-to" class="form-label small mb-0">{{ 'to'|trans }}</label>
                     <input type="date" id="report-to" name="to" class="form-control form-control-sm w-auto" required
                            max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.to|date('Y-m-d') }}" data-testid="report-to">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="report-apply">{{ 'Apply'|trans }}</button>
+                </form>
+            {% elseif current_tab == 'dormant' %}
+                <form method="get" action="{{ report.formUrl }}" class="d-flex flex-wrap align-items-center gap-2" data-testid="report-dormant-days-form">
+                    {% if report.method == 'selling' %}<input type="hidden" name="method" value="selling">{% endif %}
+                    <label for="report-days" class="form-label small mb-0">{{ 'Days without sale'|trans }}</label>
+                    <input type="number" id="report-days" name="days" class="form-control form-control-sm w-auto" required
+                           min="1" max="3650" step="1" value="{{ days }}" data-testid="report-days">
                     <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="report-apply">{{ 'Apply'|trans }}</button>
                 </form>
             {% endif %}
@@ -63,6 +70,7 @@
                     <input type="hidden" name="language" value="{{ report.export.languageId }}">
                     <input type="hidden" name="range_start" value="{{ report.export.from }}">
                     <input type="hidden" name="range_end" value="{{ report.export.to }}">
+                    {% if current_tab == 'dormant' %}<input type="hidden" name="filters[days]" value="{{ days }}" data-testid="report-export-days">{% endif %}
                     <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="report-export-button">
                         <i class="bi bi-cloud-download" aria-hidden="true"></i>
                         {{ 'Export'|trans }}
@@ -92,6 +100,10 @@
                 <div class="card-body">
                     <div class="text-muted small">{{ 'Total stock value'|trans }}</div>
                     <div class="display-6 fw-semibold" data-testid="report-stock-total">{{ report.totalValue|format_currency(currency) }}</div>
+                    {% if report.method == 'cost' %}
+                        <p class="text-muted small mb-0 mt-2" data-testid="report-stock-mixed-note">{{ 'The total can mix purchase prices and selling prices: it is a mixed figure, not an accounting value.'|trans }}</p>
+                    {% endif %}
+                    <p class="text-muted small mb-0 mt-2" data-testid="report-stock-history-note">{{ 'The valuation uses the current purchase price: the history of purchase prices is not kept.'|trans }}</p>
                 </div>
             </div>
         {% elseif current_tab == 'rotation' %}
@@ -102,7 +114,7 @@
         {% else %}
             <p class="text-muted small mt-3 mb-2" data-testid="report-stock-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
-                {{ 'Combinations with no sale in the period, an empty stock included. Only the orders paid, in processing or sent are counted.'|trans }}
+                {{ 'Combinations with no sale for the number of days above, an empty stock included. Only the orders paid, in processing or sent are counted.'|trans }}
             </p>
         {% endif %}
 

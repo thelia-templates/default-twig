@@ -67,6 +67,7 @@ final readonly class CombinationsTabContextBuilder
      *     without_limit_policies: list<int>,
      *     default_low_stock_threshold: float,
      *     purchase_price_supported: bool,
+     *     purchase_price_currency_symbol: string,
      *     unit_choices: list<array{code: string, label: string, symbol: string}>,
      *     decimals_choices: list<int>
      * }
@@ -168,6 +169,8 @@ final readonly class CombinationsTabContextBuilder
             'without_limit_policies' => self::withoutLimitPolicies(),
             'default_low_stock_threshold' => $this->stockSettings->lowStockThreshold(),
             'purchase_price_supported' => PurchasePriceContext::coreHasPurchasePrice(),
+            // The accounting currency is the default one: core/lib/Thelia/Domain/Accounting/SalesJournal.php:64 reads it as $shopCurrency.
+            'purchase_price_currency_symbol' => (string) $this->resolveCurrency(null)->getSymbol(),
             'brand_options' => $this->catalog->brands($locale),
             'product_brand_title' => $this->productBrandTitle($product, $locale),
             'unit_choices' => $this->unitChoices($uiLocale),

@@ -53,6 +53,10 @@ final readonly class StockReportProvider
 
     public const PER_PAGE = 25;
 
+    public const DORMANT_DAYS_DEFAULT = 180;
+
+    public const DORMANT_DAYS_MAX = 3650;
+
     private const ROUTES = [
         self::TAB_VALUATION => self::ROUTE_VALUATION,
         self::TAB_ROTATION => self::ROUTE_ROTATION,
@@ -80,7 +84,7 @@ final readonly class StockReportProvider
         return self::ROUTES[$tab];
     }
 
-    public function compute(string $tab, DateRange $range, int $page, string $locale, ?string $direction = null, ?string $method = null): StockReport
+    public function compute(string $tab, DateRange $range, int $page, string $locale, ?string $direction = null, ?string $method = null, int $dormantDays = self::DORMANT_DAYS_DEFAULT): StockReport
     {
         $currencyId = (int) Currency::getDefaultCurrency()->getId();
         $page = max(1, $page);
@@ -89,7 +93,9 @@ final readonly class StockReportProvider
         $method = self::METHOD_SELLING === $method ? self::METHOD_SELLING : self::METHOD_COST;
         // The method is a parameter of the URL only when it is not the default; the rotation has no value to price.
         $methodParameters = self::METHOD_SELLING === $method && self::TAB_ROTATION !== $tab ? ['method' => $method] : [];
-        $kept = (self::TAB_ROTATION === $tab ? ['dir' => $descending ? 'desc' : 'asc'] : []) + $methodParameters;
+        $dormantDays = $dormantDays >= 1 && $dormantDays <= self::DORMANT_DAYS_MAX ? $dormantDays : self::DORMANT_DAYS_DEFAULT;
+        $kept = (self::TAB_ROTATION === $tab ? ['dir' => $descending ? 'desc' : 'asc'] : []) + $methodParameters
+            + (self::TAB_DORMANT === $tab && self::DORMANT_DAYS_DEFAULT !== $dormantDays ? ['days' => $dormantDays] : []);
         $offset = ($page - 1) * self::PER_PAGE;
         $total = null;
 
@@ -100,8 +106,10 @@ final readonly class StockReportProvider
             $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->rotationSql().') AS sub', $this->salesParameters($range, $locale));
             $rows = $this->page($this->rotationSql().' ORDER BY rotation '.($descending ? 'DESC' : 'ASC').', sold DESC, ref', $this->salesParameters($range, $locale), $offset);
         } else {
-            $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->dormantSql($currencyId, $method).') AS sub', $this->salesParameters($range, $locale));
-            $rows = $this->page($this->dormantSql($currencyId, $method).' ORDER BY quantity DESC, ref', $this->salesParameters($range, $locale), $offset);
+            $now = new \DateTimeImmutable();
+            $dormantRange = new DateRange($now->modify('-'.$dormantDays.' days'), $now, DateRange::PRESET_CUSTOM);
+            $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->dormantSql($currencyId, $method).') AS sub', $this->salesParameters($dormantRange, $locale));
+            $rows = $this->page($this->dormantSql($currencyId, $method).' ORDER BY quantity DESC, ref', $this->salesParameters($dormantRange, $locale), $offset);
         }
 
         return new StockReport(
@@ -110,7 +118,7 @@ final readonly class StockReportProvider
             tabs: $this->tabs($tab, $range, $methodParameters),
             method: $method,
             methodOptions: self::TAB_ROTATION === $tab ? [] : $this->methodOptions($tab, $range, $method),
-            periodOptions: self::TAB_VALUATION === $tab ? [] : $this->periodOptions->build($range, self::ROUTES[$tab], $kept),
+            periodOptions: self::TAB_ROTATION !== $tab ? [] : $this->periodOptions->build($range, self::ROUTES[$tab], $kept),
             formUrl: $this->urls->generate(self::ROUTES[$tab]),
             rows: $rows,
             pagination: [
