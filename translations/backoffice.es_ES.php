@@ -1579,6 +1579,10 @@ return [
     '%count% order(s) no longer exist and were skipped.' => '%count% pedido(s) ya no existen y se han omitido.',
     '%count% older override(s) are not listed here.' => '%count% forzado(s) más antiguo(s) no se muestran aquí.',
     'The address could not be saved. See the system log for the details.' => 'No se ha podido guardar la dirección. Consulte el registro del sistema para más detalles.',
+    'The condition could not be changed. See the system log for the details.' => 'No se ha podido modificar la condición. Consulte el registro del sistema para más detalles.',
+    'The change is saved, but the list of conditions could not be refreshed. Reload the page to see it.' => 'El cambio se ha guardado, pero no se ha podido actualizar la lista de condiciones. Recargue la página para verla.',
+    'The condition could not be loaded. See the system log for the details.' => 'No se ha podido cargar la condición. Consulte el registro del sistema para más detalles.',
+    'Please check the parameters of this condition: some of them are missing or invalid.' => 'Compruebe los parámetros de esta condición: algunos faltan o no son válidos.',
     // Order history block of the order sheet.
     'A module' => 'Un módulo',
     'A note cannot be empty.' => 'Una nota no puede estar vacía.',
