@@ -1504,4 +1504,5 @@ return [
     'Only for the orders paid with' => 'Only for the orders paid with',
     'Only for the orders delivered by' => 'Only for the orders delivered by',
     'A stock action is applied with the status change instead: when the stock cannot follow, the status change is refused.' => 'A stock action is applied with the status change instead: when the stock cannot follow, the status change is refused.',
+    '{0} No orders|{1} One order|]1,Inf[ %count% orders' => '{0} No orders|{1} One order|]1,Inf[ %count% orders',
 ];
