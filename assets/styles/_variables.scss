@@ -33,6 +33,10 @@ $body-bg: #f4f7fa;        // thelia.net page background
 $body-color: #4f4f4f;
 $body-secondary-bg: #ffffff;
 $body-tertiary-bg: #ffffff;
+// Muted text (.text-muted, --bs-secondary-color): Bootstrap derives it from
+// $body-color at 75 % opacity, 4.23:1 on white. This grey reads 5.41 on white
+// and 5.03 on the page.
+$body-secondary-color: #6a6a6a;
 
 // Slightly tighter than Bootstrap's 1rem default (16px) for a denser
 // back-office feel without sacrificing readability.

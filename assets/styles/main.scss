@@ -55,7 +55,7 @@ $bootstrap-icons-font-dir: "../../../../../vendor/twbs/bootstrap-icons/font/font
 
     &__version {
         padding-inline: .5rem;
-        color: var(--bs-tertiary-color);
+        color: var(--bs-secondary-color);
         font-size: .75rem;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -662,8 +662,9 @@ td.bo-datatable__details-col {
 .breadcrumb {
     font-size: .85rem;
 
+    // $btn-brand, not $primary: the thelia.net orange reads 3.21 as text on white.
     a {
-        color: var(--bs-primary);
+        color: $btn-brand;
         text-decoration: none;
     }
 
