@@ -1,0 +1,117 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Supplier orders'|trans }}{% endblock %}
+{% block body_testid %}supplier-order-list{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Purchasing'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Supplier orders'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid" data-testid="supplier-orders-page">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h1 class="h3 mb-0">{{ 'Supplier orders'|trans }}</h1>
+            {% if is_granted('CREATE', 'admin.supplier-order') %}
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#supplier-order-create-modal" data-testid="supplier-order-create-button">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'New order'|trans }}
+                </button>
+            {% endif %}
+        </div>
+
+        <p class="text-muted">{{ 'What the shop orders from its suppliers: prepare a purchase order, send it, then receive the goods into stock.'|trans }}</p>
+
+        <form method="get" action="{{ path('admin.supplier_order.list') }}" class="row g-2 mb-3" data-testid="supplier-orders-filters">
+            <div class="col-md-4">
+                <label class="form-label" for="supplier-order-filter-supplier">{{ 'Supplier'|trans }}</label>
+                <select name="supplier_id" id="supplier-order-filter-supplier" class="form-select">
+                    <option value="">{{ 'All'|trans }}</option>
+                    {% for supplier in supplier_choices %}
+                        <option value="{{ supplier.id }}"{% if filters.supplier_id == supplier.id %} selected{% endif %}>{{ supplier.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="supplier-order-filter-state">{{ 'State'|trans }}</label>
+                <select name="state" id="supplier-order-filter-state" class="form-select">
+                    <option value="">{{ 'All'|trans }}</option>
+                    {% for key, label in states %}
+                        <option value="{{ key }}"{% if filters.state == key %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" name="late" value="1" id="supplier-order-filter-late"{% if filters.late %} checked{% endif %} data-testid="supplier-order-filter-late">
+                    <label class="form-check-label" for="supplier-order-filter-late">{{ 'Late only'|trans }}</label>
+                </div>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary w-100">{{ 'Filter'|trans }}</button>
+            </div>
+        </form>
+
+        <p class="text-body-secondary small" data-testid="supplier-orders-total">{{ '%count% order(s)'|trans({'%count%': total}) }}</p>
+
+        {{ component('BoDataTable', {
+            id: 'supplier-orders',
+            columns: [
+                column('ref', 'Reference'|trans, 'start', 'ref'),
+                column('supplier', 'Supplier'|trans, 'start'),
+                column_badge('state', 'State'|trans, { draft: 'secondary', sent: 'primary', partially_received: 'info', received: 'success', closed: 'dark', cancelled: 'secondary', late: 'danger' }, 'center', 'state_label', sortKey: 'state'),
+                column('lines', 'Lines'|trans, 'end', hideBelow: 'md'),
+                column('total', 'Total excl. tax'|trans, 'end', 'total', leftToRight: true),
+                column('sent_at', 'Sent on'|trans, 'start', 'sent_at', hideBelow: 'lg'),
+                column('expected_on', 'Expected on'|trans, 'start', 'expected_on', hideBelow: 'md'),
+                column_actions('_actions', 'Actions'|trans),
+            ],
+            rows: rows,
+            emptyMessage: 'No supplier order matches.'|trans,
+            sortField: sort_field,
+            sortDirection: sort_direction,
+        }) }}
+
+        {% if last_page > 1 %}
+            {{ component('BoPagination', {
+                route: 'admin.supplier_order.list',
+                currentPage: current_page,
+                lastPage: last_page,
+                routeParams: { supplier_id: filters.supplier_id ?: null, state: filters.state ?: null, late: filters.late ? 1 : null, order: sort_field, direction: sort_direction },
+                ariaLabel: 'Supplier orders pagination'|trans,
+                testid: 'supplier-orders-pagination',
+            }) }}
+        {% endif %}
+    </div>
+
+    {% if is_granted('CREATE', 'admin.supplier-order') %}
+        <div class="modal fade" id="supplier-order-create-modal" tabindex="-1" aria-labelledby="supplier-order-create-title" aria-hidden="true" data-testid="supplier-order-create">
+            <div class="modal-dialog">
+                <form method="post" action="{{ path('admin.supplier_order.create') }}" class="modal-content" data-testid="supplier-order-create-form">
+                    <input type="hidden" name="_token" value="{{ assignToken() }}">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="supplier-order-create-title">{{ 'New supplier order'|trans }}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label" for="supplier-order-create-supplier">{{ 'Supplier'|trans }}</label>
+                        <select name="supplier_id" id="supplier-order-create-supplier" class="form-select" required data-testid="supplier-order-create-supplier">
+                            {% for supplier in active_suppliers %}
+                                <option value="{{ supplier.id }}">{{ supplier.name }} ({{ supplier.currency }})</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">{{ 'The order is written in the currency of the supplier.'|trans }}</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'Cancel'|trans }}</button>
+                        <button type="submit" class="btn btn-primary" data-testid="supplier-order-create-submit">{{ 'Create'|trans }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
