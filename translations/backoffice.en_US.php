@@ -1781,7 +1781,7 @@ return [
     'Sale price under the cost' => 'Sale price under the cost',
     'Selling at a loss is regulated by law in France.' => 'Selling at a loss is regulated by law in France.',
     'This does not block the update.' => 'This does not block the update.',
-    '%count% combinations without cost, left as they are' => '%count% combinations without cost, left as they are',
+    '%count% combinations without a usable cost, left as they are' => '%count% combinations without a usable cost, left as they are',
     'Apply %count% prices' => 'Apply %count% prices',
     'Target to set the price from the cost' => 'Target to set the price from the cost',
     'Markup rate (%)' => 'Markup rate (%)',
@@ -1845,6 +1845,8 @@ return [
     'Selling price excl. tax' => 'Selling price excl. tax',
     'No combination to list.' => 'No combination to list.',
     'Stock report pagination' => 'Stock report pagination',
-    'The number of days must be between 1 and %max%: %default% days applied.' => 'The number of days must be between 1 and %max%: %default% days applied.',
+    'zero cost' => 'zero cost',
+    'no cost' => 'no cost',
     'all pages' => 'all pages',
+    'The number of days must be between 1 and %max%: %default% days applied.' => 'The number of days must be between 1 and %max%: %default% days applied.',
 ];

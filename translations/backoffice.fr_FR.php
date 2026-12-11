@@ -5072,7 +5072,7 @@ return [
     'Sale price under the cost' => 'Prix promo sous le coût',
     'Selling at a loss is regulated by law in France.' => 'La revente à perte est encadrée par la loi en France.',
     'This does not block the update.' => 'Cela ne bloque pas la mise à jour.',
-    '%count% combinations without cost, left as they are' => '%count% déclinaison(s) sans coût, laissée(s) de côté',
+    '%count% combinations without a usable cost, left as they are' => '%count% déclinaison(s) sans coût utilisable, laissée(s) de côté',
     'Apply %count% prices' => 'Appliquer %count% prix',
     'Target to set the price from the cost' => 'Cible pour fixer le prix depuis le coût',
     'Markup rate (%)' => 'Taux de marque (%)',
@@ -5131,6 +5131,8 @@ return [
     'Selling price excl. tax' => 'Prix de vente HT',
     'No combination to list.' => 'Aucune déclinaison à lister.',
     'Stock report pagination' => 'Pagination du rapport de stock',
-    'The number of days must be between 1 and %max%: %default% days applied.' => 'Le nombre de jours doit être compris entre 1 et %max% : %default% jours appliqués.',
+    'zero cost' => 'coût nul',
+    'no cost' => 'sans coût',
     'all pages' => 'toutes les pages',
+    'The number of days must be between 1 and %max%: %default% days applied.' => 'Le nombre de jours doit être compris entre 1 et %max% : %default% jours appliqués.',
 ];

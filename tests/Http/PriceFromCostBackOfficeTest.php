@@ -230,6 +230,21 @@ final class PriceFromCostBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('25.000000', $this->priceOf($costed), 'A preview writes nothing.');
     }
 
+    public function testThePreviewLeavesAsideAnArticleThatCostsNothingAndSaysWhy(): void
+    {
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $free = $this->costed('0.000000');
+        $uncosted = $this->costed(null);
+        $token = $this->bulkToken();
+
+        $crawler = $this->client->request('POST', self::PREVIEW, ['_token' => $token, 'mode' => 'coefficient', 'value' => '3', 'product_ids' => [$free->getProductId(), $uncosted->getProductId()]]);
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter(\sprintf('[data-testid="price-from-cost-line-%d"]', $free->getId())), 'no price of zero offered');
+        self::assertStringContainsString('zero cost', $crawler->filter(\sprintf('[data-testid="price-from-cost-skipped-reason-%d"]', $free->getId()))->text());
+        self::assertStringContainsString('no cost', $crawler->filter(\sprintf('[data-testid="price-from-cost-skipped-reason-%d"]', $uncosted->getId()))->text());
+    }
+
     public function testApplyWritesThePricesOfTheCostedArticlesAndLeavesTheOthers(): void
     {
         $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
