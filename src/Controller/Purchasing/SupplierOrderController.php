@@ -349,13 +349,9 @@ final class SupplierOrderController
 
     private function requireOwnLine(int $orderId, int $lineId): void
     {
-        foreach ($this->orders->lines($orderId) as $row) {
-            if ((int) $row['line']->getId() === $lineId) {
-                return;
-            }
+        if (!$this->orders->hasLine($orderId, $lineId)) {
+            throw SupplierOrderRefusedException::lineNotFound($lineId);
         }
-
-        throw SupplierOrderRefusedException::lineNotFound($lineId);
     }
 
     /** A line received beyond what it awaited is accepted, with a warning. */
