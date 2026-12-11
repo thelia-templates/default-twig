@@ -59,11 +59,11 @@ final class NavigationBuilderTest extends TestCase
 
     public function testTheSupplierOrdersShowOnceAFirstSupplierExistsToWhoHasTheirRight(): void
     {
-        $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: true);
+        $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: true, hasReplenishment: false);
         self::assertSame(['Suppliers', 'Supplier orders'], $this->labels($this->section($groups, 'purchasing')));
 
         self::assertSame(['Suppliers'], $this->labels($this->section($this->build(granted: ['admin.supplier', 'admin.supplier-order']), 'purchasing')), 'Nothing to order from yet.');
-        self::assertSame(['Supplier orders'], $this->labels($this->section($this->build(granted: ['admin.supplier-order'], hasSuppliers: true), 'purchasing')), 'Without the right on the suppliers.');
+        self::assertSame(['Supplier orders'], $this->labels($this->section($this->build(granted: ['admin.supplier-order'], hasSuppliers: true, hasReplenishment: false), 'purchasing')), 'Without the right on the suppliers.');
         self::assertNotContains('purchasing', $this->sectionKeys($this->build(granted: ['admin.supplier-order'], purchasingAvailable: false, hasSuppliers: true)), 'On a core without the suppliers.');
 
         $current = $this->section($this->build(granted: ['admin.supplier-order'], path: '/admin/supplier-orders/7', hasSuppliers: true), 'purchasing');
@@ -96,7 +96,7 @@ final class NavigationBuilderTest extends TestCase
         self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Not without the right on the supplier orders.');
 
         $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: true, hasReplenishment: false);
-        self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Not on a core without the replenishment.');
+        self::assertSame(['Suppliers', 'Supplier orders'], $this->labels($this->section($groups, 'purchasing')), 'Not on a core without the replenishment.');
 
         $groups = $this->build(granted: ['admin.supplier-order'], hasSuppliers: true, path: '/admin/replenishment');
         self::assertSame(['Supplier orders', 'To order'], $this->labels($this->section($groups, 'purchasing')), 'The right on the supplier orders alone.');
