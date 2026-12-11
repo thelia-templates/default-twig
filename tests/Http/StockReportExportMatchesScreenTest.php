@@ -17,14 +17,17 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\Service\Report\StockReportProvider;
 use Thelia\Core\Serializer\SerializerManager;
-use Thelia\Domain\DataTransfer\ExportHandler;
 use Thelia\Domain\DataTransfer\Export\Type\DormantStockExport;
+use Thelia\Domain\DataTransfer\ExportHandler;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\Export;
 use Thelia\Model\LangQuery;
 use Thelia\Model\OrderStatus;
 use Thelia\Model\Product;
+use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsSupplier;
+use Thelia\Model\Supplier;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
 
@@ -62,6 +65,7 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         $this->product('SOLDOUT', 20.0, 0);
         $this->product('FRESH', 20.0, 0);
         $this->product('SIXTYDAYS', 20.0, 5);
+        $this->mainSupplierPrice($this->product('SUPPLIED', 50.0, 2), '7.000000');
         $this->sell(self::PREFIX.'SOLD', 3, '2001-02-10 10:00:00');
         $this->sell(self::PREFIX.'SOLDOUT', 2, '2001-02-11 10:00:00');
         $this->sell(self::PREFIX.'COSTED', 1, '2001-07-10 10:00:00');
@@ -86,9 +90,10 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         $costScreen = $this->screen(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_COST);
         $sellingScreen = $this->screen(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_SELLING);
 
-        self::assertCount(5, $this->mine($file), 'The empty stock is not valued.');
+        self::assertCount(6, $this->mine($file), 'The empty stock is not valued.');
+        self::assertEqualsWithDelta(14.0, (float) $costScreen[self::PREFIX.'SUPPLIED']['value'], 0.01, 'Without purchase price, the main supplier gives the cost, on the screen as in the file.');
         foreach ($this->mine($file) as $ref => $row) {
-            self::assertEqualsWithDelta((float) $costScreen[$ref]['value'], (float) $row[5], 0.01, $ref.' at the purchase price else the selling price');
+            self::assertEqualsWithDelta((float) $costScreen[$ref]['value'], (float) $row[5], 0.01, $ref.' at the cost else the selling price');
             self::assertEqualsWithDelta((float) $sellingScreen[$ref]['value'], (float) $row[6], 0.01, $ref.' at the selling price');
             self::assertSame((int) $costScreen[$ref]['quantity'], (int) $row[2], $ref.' quantity');
         }
@@ -109,7 +114,7 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         self::assertArrayHasKey(self::PREFIX.'SIXTYDAYS', $this->mine($screen));
         self::assertSame(array_keys($this->mine($file)), array_keys($this->mine($screen)), 'Same combinations on both sides.');
         foreach ($this->mine($file) as $ref => $row) {
-            self::assertEqualsWithDelta((float) $screen[$ref]['value'], (float) $row[5], 0.01, $ref.' at the purchase price else the selling price');
+            self::assertEqualsWithDelta((float) $screen[$ref]['value'], (float) $row[5], 0.01, $ref.' at the cost else the selling price');
             self::assertEqualsWithDelta((float) $sellingScreen[$ref]['value'], (float) $row[6], 0.01, $ref.' at the selling price');
             self::assertSame((int) $screen[$ref]['quantity'], (int) $row[2], $ref.' quantity');
         }
@@ -194,7 +199,7 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         return $rows;
     }
 
-    private function product(string $name, float $price, int $quantity, ?string $purchase = null): void
+    private function product(string $name, float $price, int $quantity, ?string $purchase = null): ProductSaleElements
     {
         $product = $this->factory->product(
             $this->factory->category(),
@@ -205,6 +210,20 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         self::assertInstanceOf(Product::class, $product);
         $pse = $product->getDefaultSaleElements();
         $pse->setRef(self::PREFIX.$name)->setPurchasePrice($purchase)->save($this->getPropelConnection());
+
+        return $pse;
+    }
+
+    private function mainSupplierPrice(ProductSaleElements $saleElements, string $price): void
+    {
+        $supplier = (new Supplier())->setName('Supplier of '.$saleElements->getRef())->setCurrencyId(Currency::getDefaultCurrency()->getId());
+        $supplier->save($this->getPropelConnection());
+        (new ProductSaleElementsSupplier())
+            ->setSupplierId($supplier->getId())
+            ->setProductSaleElementsId($saleElements->getId())
+            ->setPrice($price)
+            ->setIsMain(1)
+            ->save($this->getPropelConnection());
     }
 
     private function sell(string $combinationRef, int $quantity, string $at): void

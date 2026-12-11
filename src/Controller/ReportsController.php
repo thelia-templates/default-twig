@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Controller;
 
 use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
 use BackOfficeDefaultTwigBundle\Service\Report\ConversionReportProvider;
 use BackOfficeDefaultTwigBundle\Service\Report\CustomerReportProvider;
 use BackOfficeDefaultTwigBundle\Service\Report\CustomerReportsContext;
@@ -184,6 +185,7 @@ final class ReportsController
             $request->query->getString('dir') ?: null,
             $request->query->getString('method') ?: null,
             $days,
+            $this->access->canView(MarginScreens::RESOURCE),
         );
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/reports/stock.html.twig', [

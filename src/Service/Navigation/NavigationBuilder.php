@@ -391,6 +391,11 @@ final readonly class NavigationBuilder
             );
         }
 
+        // The stock is read with the product right; the cost in it needs the right on the purchase prices, checked by the screen.
+        if ($this->granted(self::PRODUCT)) {
+            $entries[] = $this->entry('Stock report', 'admin.reports.stock.valuation', new NavigationMatch(pathPrefixes: ['/admin/reports/stock']), 'bo-nav-stock-report');
+        }
+
         // The margins show what the shop pays for its goods: the right on the purchase prices alone opens them.
         if ($this->purchasing->isAvailable() && MarginScreens::coreComputesMargins() && $this->granted(MarginScreens::RESOURCE)) {
             $entries[] = $this->entry('Margins', MarginScreens::ROUTE, new NavigationMatch(pathPrefixes: ['/admin/reports/margin']), 'bo-nav-margin-report');

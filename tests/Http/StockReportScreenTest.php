@@ -50,9 +50,9 @@ final class StockReportScreenTest extends WebIntegrationTestCase
 
         // 4 * (1000 - 600) and 1 * (10 - 3) are what the cost method takes off the selling price.
         self::assertEqualsWithDelta(4 * 400 + 7, $selling - $cost, 0.01);
-        self::assertStringContainsString('whatever its purchase price', $this->client->getCrawler()->filter('[data-testid="report-stock-warning"]')->text());
+        self::assertStringContainsString('whatever its cost', $this->client->getCrawler()->filter('[data-testid="report-stock-warning"]')->text());
         self::assertSame('selling', $this->methodOfTheActiveOption());
-        self::assertStringNotContainsString('Purchase price', $this->client->getCrawler()->filter('[data-testid="report-stock-table"]')->text());
+        self::assertStringNotContainsString('Cost', $this->client->getCrawler()->filter('[data-testid="report-stock-table"]')->text());
     }
 
     public function testTheMethodSurvivesThePaginationTheTabsAndTheCustomPeriod(): void

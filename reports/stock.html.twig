@@ -93,15 +93,15 @@
             <div class="alert alert-info d-flex align-items-start gap-2 mt-3" data-testid="report-stock-warning">
                 <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
                 <span>{{ (report.method == 'selling'
-                    ? 'A combination is valued at its selling price excl. tax, whatever its purchase price. This is not an accounting value.'
-                    : 'A combination is valued at its purchase price when it is entered, else at its selling price excl. tax. This is not an accounting value.')|trans }}</span>
+                    ? 'A combination is valued at its selling price excl. tax, whatever its cost. This is not an accounting value.'
+                    : 'A combination is valued at its cost when it is known (its purchase price, else the price of its main supplier), else at its selling price excl. tax. This is not an accounting value.')|trans }}</span>
             </div>
             <div class="card shadow-sm border-0 mb-3">
                 <div class="card-body">
                     <div class="text-muted small">{{ 'Total stock value'|trans }}</div>
                     <div class="display-6 fw-semibold" data-testid="report-stock-total">{{ report.totalValue|format_currency(currency) }}</div>
                     {% if report.method == 'cost' %}
-                        <p class="text-muted small mb-0 mt-2" data-testid="report-stock-mixed-note">{{ 'The total can mix purchase prices and selling prices: it is a mixed figure, not an accounting value.'|trans }}</p>
+                        <p class="text-muted small mb-0 mt-2" data-testid="report-stock-mixed-note">{{ 'The total can mix costs and selling prices: it is a mixed figure, not an accounting value.'|trans }}</p>
                     {% endif %}
                     <p class="text-muted small mb-0 mt-2" data-testid="report-stock-history-note">{{ 'The valuation uses the current purchase price: the history of purchase prices is not kept.'|trans }}</p>
                 </div>
@@ -156,9 +156,9 @@
                                 {% if current_tab != 'rotation' %}
                                     <td class="text-end d-none d-md-table-cell">
                                         {{ row.unit_value is null ? '-' : row.unit_value|format_currency(currency) }}
-                                        <div class="text-muted small">{{ (row.from_cost ? 'Purchase price' : 'Selling price excl. tax')|trans }}</div>
+                                        <div class="text-muted small">{{ row.unit_value is null ? '' : (row.from_cost ? 'Cost' : 'Selling price excl. tax')|trans }}</div>
                                     </td>
-                                    <td class="text-end" data-testid="report-stock-value">{{ row.value|format_currency(currency) }}</td>
+                                    <td class="text-end" data-testid="report-stock-value">{{ row.value is null ? '-' : row.value|format_currency(currency) }}</td>
                                 {% else %}
                                     <td class="text-end">{{ row.sold|format_number({max_fraction_digit: 3}) }}</td>
                                     <td class="text-end">{{ row.rotation is null ? '-' : row.rotation|number_format(2, ',', ' ') }}</td>

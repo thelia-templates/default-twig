@@ -15,7 +15,11 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Tests\Support\DrivesStockReportScreen;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Model\Currency;
 use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsSupplier;
+use Thelia\Model\Supplier;
 use Thelia\Test\WebIntegrationTestCase;
 
 /**
@@ -56,6 +60,39 @@ final class StockValuationReportTest extends WebIntegrationTestCase
         self::assertEqualsWithDelta($before + 210, $this->valuationTotal(), 0.01);
     }
 
+    public function testWithoutTheRightOnThePurchasePricesTheStockIsValuedAtTheSellingPriceOnly(): void
+    {
+        $this->pse($this->product('PRICE-HIDDEN', 90.0, 4))->setPurchasePrice('60')->save($this->getPropelConnection());
+        $catalogOnly = $this->factory->restrictedAdmin(['admin.product' => [AccessManager::VIEW]]);
+        $catalogOnly->eraseCredentials();
+        $this->injector?->setAdmin($catalogOnly);
+
+        $row = $this->rowOfListing('PRICE-HIDDEN', self::VALUATION_URL);
+
+        self::assertEqualsWithDelta(90.0, $row['unit'], 0.01, 'the purchase price is not used');
+        self::assertEqualsWithDelta(360.0, $row['value'], 0.01);
+        self::assertStringNotContainsString('Cost', $row['text']);
+        self::assertCount(0, $this->client->getCrawler()->filter('[data-testid="report-method-options"]'), 'no method to choose');
+        self::assertCount(0, $this->client->getCrawler()->filter('[data-testid="report-stock-mixed-note"]'));
+
+        $this->client->request('GET', self::VALUATION_URL.'?method=cost');
+        self::assertCount(0, $this->client->getCrawler()->filter('[data-testid="report-method-options"]'), 'the URL does not open the cost either');
+    }
+
+    public function testWithoutPurchasePriceTheMainSupplierGivesTheCost(): void
+    {
+        $pse = $this->pse($this->product('PRICE-SUPPLIED', 90.0, 2));
+        $supplier = (new Supplier())->setName('Supplier of PRICE-SUPPLIED')->setCurrencyId(Currency::getDefaultCurrency()->getId());
+        $supplier->save($this->getPropelConnection());
+        (new ProductSaleElementsSupplier())->setSupplierId($supplier->getId())->setProductSaleElementsId($pse->getId())->setPrice('35')->setIsMain(1)->save($this->getPropelConnection());
+
+        $row = $this->rowOfListing('PRICE-SUPPLIED', self::VALUATION_URL);
+
+        self::assertEqualsWithDelta(35.0, $row['unit'], 0.01);
+        self::assertStringContainsString('Cost', $row['text']);
+        self::assertEqualsWithDelta(70.0, $row['value'], 0.01);
+    }
+
     public function testTheUnitPriceIsThePurchasePriceWhenEnteredElseTheSellingPriceAndTheRowSaysWhich(): void
     {
         if (!method_exists(ProductSaleElements::class, 'setPurchasePrice')) {
@@ -67,7 +104,7 @@ final class StockValuationReportTest extends WebIntegrationTestCase
 
         $costed = $this->rowOfListing('PRICE-COST', self::VALUATION_URL);
         self::assertEqualsWithDelta(60.0, $costed['unit'], 0.01);
-        self::assertStringContainsString('Purchase price', $costed['text']);
+        self::assertStringContainsString('Cost', $costed['text']);
         self::assertEqualsWithDelta(240.0, $costed['value'], 0.01);
         $priced = $this->rowOfListing('PRICE-SELL', self::VALUATION_URL);
         self::assertEqualsWithDelta(90.0, $priced['unit'], 0.01);
@@ -85,14 +122,14 @@ final class StockValuationReportTest extends WebIntegrationTestCase
 
         $this->assertPageRenders(self::VALUATION_URL);
         self::assertSame('cost', $this->methodOfTheActiveOption());
-        self::assertStringContainsString('Purchase price, else selling price', $this->client->getCrawler()->filter('[data-testid="report-method-cost"]')->text());
+        self::assertStringContainsString('Cost, else selling price', $this->client->getCrawler()->filter('[data-testid="report-method-cost"]')->text());
 
         $this->assertPageRenders(self::VALUATION_URL.'?method=selling');
         self::assertSame('selling', $this->methodOfTheActiveOption());
         $row = $this->rowOfListing('METHOD-ROW', self::VALUATION_URL.'?method=selling');
         self::assertEqualsWithDelta(90.0, $row['unit'], 0.01);
         self::assertStringContainsString('Selling price excl. tax', $row['text']);
-        self::assertStringNotContainsString('Purchase price', $row['text']);
+        self::assertStringNotContainsString('Cost', $row['text']);
     }
 
     public function testWithNoPurchasePriceEveryRowIsAtItsSellingPriceExclTaxAndTheScreenSaysItIsNotAnAccountingValue(): void
@@ -104,7 +141,7 @@ final class StockValuationReportTest extends WebIntegrationTestCase
         self::assertEqualsWithDelta(90.0, $a['unit'], 0.01);
         self::assertEqualsWithDelta(360.0, $a['value'], 0.01);
         self::assertStringContainsString('Selling price excl. tax', $a['text']);
-        self::assertStringNotContainsString('Purchase price', $a['text']);
+        self::assertStringNotContainsString('Cost', $a['text']);
         $b = $this->rowOfListing('NOCOST-B', self::VALUATION_URL);
         self::assertEqualsWithDelta(12.5, $b['unit'], 0.01);
         self::assertEqualsWithDelta(25.0, $b['value'], 0.01);
@@ -127,10 +164,10 @@ final class StockValuationReportTest extends WebIntegrationTestCase
         // 4 * 60 (purchase price) + 2 * 90 (selling price): two bases in one total.
         self::assertEqualsWithDelta($before + 420, $this->valuationTotal(), 0.01);
         $warning = $this->client->getCrawler()->filter('[data-testid="report-stock-warning"]')->text('', true);
-        self::assertStringContainsString('purchase price when it is entered, else at its selling price excl. tax', $warning);
+        self::assertStringContainsString('its cost when it is known (its purchase price, else the price of its main supplier), else at its selling price excl. tax', $warning);
         self::assertStringContainsString('not an accounting value', $warning);
         self::assertStringContainsString('mixed', $this->client->getCrawler()->filter('[data-testid="report-stock-mixed-note"]')->text('', true));
-        self::assertStringContainsString('Purchase price', $this->rowOfListing('MIXED-COST', self::VALUATION_URL)['text']);
+        self::assertStringContainsString('Cost', $this->rowOfListing('MIXED-COST', self::VALUATION_URL)['text']);
         self::assertStringContainsString('Selling price excl. tax', $this->rowOfListing('MIXED-SELL', self::VALUATION_URL)['text']);
     }
 
