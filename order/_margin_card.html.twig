@@ -1,11 +1,14 @@
 {#
     The margin of the order, for an administrator who holds the right on the purchase prices and
     margins. Expects `margin`, a Thelia\Domain\Purchasing\Margin\OrderMargin, and `currency`, the
-    code of the default currency. Amounts exclude taxes; the postage is left out.
+    code of the default currency; `indicative` is true while the order is not paid. Amounts exclude taxes; the postage is left out.
 #}
 <div class="card" data-testid="order-margin-card">
     <div class="card-header">{{ 'Margin'|trans }}</div>
     <div class="card-body small">
+        {% if indicative|default(false) %}
+            <p class="text-warning-emphasis mb-2" data-testid="order-margin-indicative"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ 'Unpaid order: indicative margin'|trans }}</p>
+        {% endif %}
         {% if margin.margin is null %}
             <p class="mb-0 text-muted" data-testid="order-margin-unknown">{{ 'Unknown cost: no margin can be computed for this order.'|trans }}</p>
         {% else %}

@@ -207,6 +207,7 @@ final class OrderController
                 'order_settlements' => $this->settlementContext->forOrder($order, $locale),
                 // Only for an administrator who may see the purchase prices: null otherwise, and no block.
                 'order_margin' => $this->margins->ofOrder($order_id),
+                'order_margin_indicative' => $this->margins->isIndicative((int) $order->getStatusId()),
                 'margin_currency' => (string) Currency::getDefaultCurrency()->getCode(),
                 'sale_unit_title' => $this->orderSaleUnits->titleOf($order, $locale),
                 'active_tab' => 'shipments' === $request->query->get('tab') ? 'shipments' : 'cart',

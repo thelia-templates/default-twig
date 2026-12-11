@@ -29,6 +29,7 @@ use Thelia\Domain\Purchasing\Margin\MarginCalculator;
 use Thelia\Domain\Purchasing\Margin\OrderMargin;
 use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\Currency;
+use Thelia\Model\OrderStatusQuery;
 
 /**
  * What the back office shows of the margins: the report of a period, the margin of an order,
@@ -107,6 +108,16 @@ final readonly class MarginScreens
     public function ofOrder(int $orderId): ?OrderMargin
     {
         return $this->mayView() ? (new MarginCalculator())->forOrder($orderId) : null;
+    }
+
+    /**
+     * Whether the margin of an order is only indicative: the report counts the paid orders
+     * (paid, processing, sent) and an order refunded was paid, so the others are not paid yet.
+     */
+    public function isIndicative(int $statusId): bool
+    {
+        return !\in_array($statusId, OrderStatusQuery::getPaidStatusIdList(), true)
+            && !\in_array($statusId, OrderStatusQuery::getRefundedStatusIdList(), true);
     }
 
     /**

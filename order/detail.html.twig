@@ -559,7 +559,7 @@
 
                 {% if order_margin|default(null) %}
                     <div class="mb-3">
-                        {% include '@BackOfficeDefaultTwig/order/_margin_card.html.twig' with { margin: order_margin, currency: margin_currency } only %}
+                        {% include '@BackOfficeDefaultTwig/order/_margin_card.html.twig' with { margin: order_margin, currency: margin_currency, indicative: order_margin_indicative|default(false) } only %}
                     </div>
                 {% endif %}
 

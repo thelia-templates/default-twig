@@ -4996,6 +4996,7 @@ return [
     'No category' => 'Sans catégorie',
     'Unknown product' => 'Produit inconnu',
     'Unknown cost: no margin can be computed for this order.' => 'Coût inconnu : aucune marge ne peut être calculée pour cette commande.',
+    'Unpaid order: indicative margin' => 'Commande non payée : marge indicative',
     'Products excl. tax, discounts deducted' => 'Produits HT, remises déduites',
     '%count% line(s) without a known cost, left out of the margin (%amount% excl. tax).' => '%count% ligne(s) sans coût connu, exclue(s) de la marge (%amount% HT).',
     'Excluding taxes and shipping costs, refunds deducted, cost recorded when the order was placed.' => 'Hors taxes et frais de port, remboursements déduits, coût retenu à la commande.',

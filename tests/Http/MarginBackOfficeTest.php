@@ -23,6 +23,7 @@ use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\Order;
 use Thelia\Model\OrderStatus;
+use Thelia\Model\OrderStatusQuery;
 use Thelia\Model\ProductPriceQuery;
 use Thelia\Model\ProductSaleElements;
 use Thelia\Model\ProductSaleElementsSupplier;
@@ -152,11 +153,25 @@ final class MarginBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertStringContainsString('15', $crawler->filter('[data-testid="order-margin-amount"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="order-margin-without-cost"]'), 'The line without cost is signalled.');
+        self::assertCount(0, $crawler->filter('[data-testid="order-margin-indicative"]'), 'A paid order has a firm margin.');
 
         $this->as([AdminResources::ORDER => self::ALL]);
         $crawler = $this->client->request('GET', '/admin/order/update/'.$order->getId());
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertCount(0, $crawler->filter('[data-testid="order-margin-card"]'));
+    }
+
+    public function testTheMarginCardOfAnUnpaidOrderSaysItIsIndicative(): void
+    {
+        $order = $this->orderWithACost();
+        $order->setStatusId(OrderStatusQuery::create()->findOneByCode(OrderStatus::CODE_NOT_PAID)->getId())->save($this->getPropelConnection());
+
+        $this->as([AdminResources::ORDER => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $crawler = $this->client->request('GET', '/admin/order/update/'.$order->getId());
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString('Unpaid order: indicative margin', $crawler->filter('[data-testid="order-margin-indicative"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="order-margin-card"]'));
     }
 
     public function testTheMarginReportIsOpenToTheRightOnThePurchasePricesOnly(): void
