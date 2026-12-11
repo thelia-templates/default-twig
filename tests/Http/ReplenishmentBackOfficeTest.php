@@ -118,6 +118,7 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         ]);
 
         self::assertTrue($this->client->getResponse()->isRedirect(), (string) $this->client->getResponse()->getContent());
+        self::assertStringEndsWith('/admin/supplier-orders', (string) $this->client->getResponse()->headers->get('Location'), 'the drafts are read from the list of the supplier orders');
         $drafts = SupplierOrderQuery::create()->filterBySupplierId([$first->getId(), $second->getId()])->find();
         self::assertCount(2, $drafts, 'one draft per supplier');
         self::assertSame(['draft', 'draft'], array_map(static fn ($draft): string => (string) $draft->getState(), iterator_to_array($drafts)));
@@ -203,6 +204,7 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $card);
         self::assertSame((string) $count, trim($card->filter('[data-testid="dashboard-to-order-count"]')->text()));
         self::assertSame('0', trim($card->filter('[data-testid="dashboard-late-supplier-orders-count"]')->text()));
+        self::assertStringEndsWith('/admin/supplier-orders?late=1', (string) $card->filter('[data-testid="dashboard-late-supplier-orders"] a')->attr('href'), 'the late orders open the list filtered on them');
         self::assertCount(1, $this->client->request('GET', self::LIST_URL)->filter('[data-testid="bo-nav-purchasing-replenishment"]'));
     }
 

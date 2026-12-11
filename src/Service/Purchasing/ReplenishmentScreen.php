@@ -138,16 +138,20 @@ final readonly class ReplenishmentScreen
             'to_order' => self::toOrderCount($this->plans->plan(new \DateTimeImmutable('today'))),
             'late_orders' => $this->lateOrders->count(new \DateTimeImmutable('today')),
             'to_order_url' => $this->router->generate('admin.replenishment.list'),
-            'late_orders_url' => $this->supplierOrderListUrl(),
+            'late_orders_url' => $this->supplierOrderListUrl(['late' => '1']),
         ];
     }
 
-    /** The list of the supplier orders, or null on a theme that does not carry it yet. */
-    public function supplierOrderListUrl(): ?string
+    /**
+     * The list of the supplier orders, or null on a theme that does not carry it yet.
+     *
+     * @param array<string, string> $filters the filters of the list, such as late => 1
+     */
+    public function supplierOrderListUrl(array $filters = []): ?string
     {
         return null === $this->router->getRouteCollection()->get(self::SUPPLIER_ORDER_LIST_ROUTE)
             ? null
-            : $this->router->generate(self::SUPPLIER_ORDER_LIST_ROUTE);
+            : $this->router->generate(self::SUPPLIER_ORDER_LIST_ROUTE, $filters);
     }
 
     public function settings(): ReplenishmentSettings
