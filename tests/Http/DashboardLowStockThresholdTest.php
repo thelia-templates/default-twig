@@ -176,7 +176,7 @@ final class DashboardLowStockThresholdTest extends WebIntegrationTestCase
 
         foreach (['101', '-1', '-0.5', '5.7'] as $outOfRange) {
             ConfigQuery::write('dashboard_low_stock_limit', $outOfRange);
-            self::assertCount(5, $this->panelRows(), sprintf('A limit of %s is refused: the five rows of before are kept.', $outOfRange));
+            self::assertCount(5, $this->panelRows(), \sprintf('A limit of %s is refused: the five rows of before are kept.', $outOfRange));
         }
 
         ConfigQuery::create()->filterByName('dashboard_low_stock_limit')->delete($this->getPropelConnection());

@@ -59,19 +59,19 @@ final class DashboardLowStockLimitMigrationTest extends IntegrationTestCase
     public function testTheBlockKeepsAValueTheShopAlreadyWroteAndCanBeReplayed(): void
     {
         $this->runBlock();
-        $this->connection()->exec(sprintf("UPDATE `config` SET `value` = '0' WHERE `name` = '%s'", DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE));
+        $this->connection()->exec(\sprintf("UPDATE `config` SET `value` = '0' WHERE `name` = '%s'", DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE));
 
         $this->runBlock();
         ConfigQuery::resetCache();
 
         self::assertSame('0', $this->stored(), 'A limit of 0 chosen by the shop is not put back to 5.');
         self::assertSame(0, DashboardStatsProvider::lowStockLimit());
-        self::assertSame(1, (int) $this->connection()->query(sprintf("SELECT COUNT(*) FROM `config` WHERE `name` = '%s'", DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE))->fetchColumn());
+        self::assertSame(1, (int) $this->connection()->query(\sprintf("SELECT COUNT(*) FROM `config` WHERE `name` = '%s'", DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE))->fetchColumn());
     }
 
     private function stored(): ?string
     {
-        $value = $this->connection()->query(sprintf("SELECT `value` FROM `config` WHERE `name` = '%s'", DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE))->fetchColumn();
+        $value = $this->connection()->query(\sprintf("SELECT `value` FROM `config` WHERE `name` = '%s'", DashboardStatsProvider::LOW_STOCK_LIMIT_VARIABLE))->fetchColumn();
 
         return false === $value ? null : (string) $value;
     }

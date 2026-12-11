@@ -115,7 +115,7 @@ final readonly class DashboardStatsProvider
     public static function lowStockLimit(): int
     {
         $stored = ConfigQuery::read(self::LOW_STOCK_LIMIT_VARIABLE);
-        $limit = filter_var(trim((string) $stored), FILTER_VALIDATE_INT);
+        $limit = filter_var(trim((string) $stored), \FILTER_VALIDATE_INT);
 
         return false !== $limit && $limit >= 0 && $limit <= self::MAX_LOW_STOCK_LIMIT ? $limit : self::DEFAULT_LOW_STOCK_LIMIT;
     }
