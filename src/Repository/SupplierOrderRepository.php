@@ -135,6 +135,12 @@ final readonly class SupplierOrderRepository
         return $rows;
     }
 
+    /** Whether the line belongs to the order, read from the database. */
+    public function hasLine(int $orderId, int $lineId): bool
+    {
+        return SupplierOrderLineQuery::create()->filterById($lineId)->filterBySupplierOrderId($orderId)->exists();
+    }
+
     /**
      * @return list<SupplierOrderReception> the latest first
      */
