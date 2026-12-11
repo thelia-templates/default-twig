@@ -85,6 +85,7 @@
             <input type="hidden" name="_token" value="{{ assignToken() }}">
             <input type="hidden" name="mode" value="{{ mode }}">
             <input type="hidden" name="value" value="{{ value }}">
+            <input type="hidden" name="fingerprint" value="{{ fingerprint }}">
             {% for id in product_ids %}<input type="hidden" name="product_ids[]" value="{{ id }}">{% endfor %}
             <a href="{{ list_url }}" class="btn btn-outline-secondary" data-testid="price-from-cost-cancel">{{ 'Cancel'|trans }}</a>
             {% if changes is not empty %}

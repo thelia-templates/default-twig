@@ -21,6 +21,7 @@ use BackOfficeDefaultTwigBundle\Service\Dashboard\PeriodOptions;
 use BackOfficeDefaultTwigBundle\Service\Report\ReportScreen;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Thelia\Core\Security\AccessManager;
 use Thelia\Domain\Catalog\Bundle\Exception\InvalidBundleCompositionException;
 use Thelia\Domain\Pricing\CurrencyConverter;
 use Thelia\Domain\Purchasing\Cost\ReferenceCostProvider;
@@ -31,7 +32,6 @@ use Thelia\Domain\Purchasing\Margin\OrderMargin;
 use Thelia\Domain\Purchasing\Margin\PriceFromCost;
 use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\Currency;
-use Thelia\Core\Security\AccessManager;
 use Thelia\Model\OrderStatusQuery;
 use Thelia\Model\ProductPriceQuery;
 use Thelia\Model\ProductSaleElementsQuery;
@@ -77,13 +77,15 @@ final readonly class MarginScreens
 
     /**
      * Whether the administrator may fix prices from the cost: the right on the purchase prices
-     * and the right to write the products, on a core that computes prices from the cost.
+     * and the right to write the products, on a core that computes prices from the cost. Never
+     * an administrator restricted to some sale units: the prices hold for every sale unit.
      */
     public function mayPriceFromCost(): bool
     {
         return self::coreComputesPrices()
             && $this->mayView()
-            && $this->access->can('admin.product', AccessManager::UPDATE);
+            && $this->access->can('admin.product', AccessManager::UPDATE)
+            && !$this->saleUnitScope->isRestricted();
     }
 
     public function mayView(): bool
@@ -251,7 +253,8 @@ final readonly class MarginScreens
     /**
      * The stored prices, excluding taxes and in the default currency, that are under the cost of
      * their combination: the reference of the combination and, for each of its two prices, whether
-     * it is a loss. A promotion price counts only while the combination is on promotion. Empty for
+     * it is a loss. A promotion price counts only while the combination is on promotion; a bundle
+     * is compared with the cost of its default composition. Empty for
      * another currency, for a combination without cost and for an administrator without the right:
      * a loss is warned of, never blocked.
      *
@@ -265,7 +268,16 @@ final readonly class MarginScreens
             return [];
         }
 
+        $saleElementsRows = ProductSaleElementsQuery::create()->filterById($saleElementsIds, Criteria::IN)->joinWithProduct()->find();
         $costs = $this->costsOf($saleElementsIds) ?? [];
+
+        // A bundle has no cost of its own: the cost of its composition, as its sheet shows it.
+        foreach ($saleElementsRows as $saleElements) {
+            if ($saleElements->getProduct()->getIsBundle()) {
+                $costs[(int) $saleElements->getId()] = $this->bundleCostsOf((int) $saleElements->getProductId(), [(int) $saleElements->getId()])[(int) $saleElements->getId()] ?? null;
+            }
+        }
+
         $prices = [];
 
         foreach (ProductPriceQuery::create()
@@ -277,7 +289,7 @@ final readonly class MarginScreens
 
         $losses = [];
 
-        foreach (ProductSaleElementsQuery::create()->filterById($saleElementsIds, Criteria::IN)->find() as $saleElements) {
+        foreach ($saleElementsRows as $saleElements) {
             $id = (int) $saleElements->getId();
             $cost = $costs[$id] ?? null;
             $price = $prices[$id] ?? null;

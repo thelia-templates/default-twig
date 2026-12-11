@@ -8,14 +8,14 @@ import { Controller } from '@hotwired/stimulus';
  *
  * It also helps to set the price from the cost: a coefficient or a markup rate typed in the helper
  * fills the price field (still editable before saving), and a price or a sale price under the cost
- * shows a warning that blocks nothing. The helper fields have no name: they are never submitted.
+ * shows a warning under that field that blocks nothing. The helper fields have no name: they are never submitted.
  */
 const SCALE = 1000000n;
 const CENT = 10000n;
 const HUNDRED = 100n * SCALE;
 
 export default class extends Controller {
-    static targets = ['price', 'salePrice', 'helperMode', 'helperValue', 'lossNotice'];
+    static targets = ['price', 'salePrice', 'helperMode', 'helperValue', 'helperError', 'lossNotice', 'saleLossNotice'];
 
     static values = {
         cost: String,
@@ -25,32 +25,48 @@ export default class extends Controller {
         onsaleSelector: String,
         markupLabel: String,
         coefficientLabel: String,
+        markupRateError: String,
+        coefficientError: String,
     };
 
-    /** Fills the price from the cost and the target typed in the helper; a value that gives no price leaves it alone. */
+    /**
+     * Fills the price from the cost and the target typed in the helper, rounded once to the cent as
+     * the core rounds it. A target that gives no price says why and puts back the price the field
+     * had before the helper was used: never a price left from an earlier target.
+     */
     fromCost() {
         const price = this.priceInput;
         const cost = toMicro(this.costValue);
-        const typed = toMicro(this.helperValueTarget.value);
-        if (!price || cost === null || typed === null) {
+        if (!price || cost === null) {
             return;
         }
-
-        let micro;
-        if (this.helperModeTarget.value === 'markup_rate') {
-            if (typed < 0n || typed >= HUNDRED) {
-                return;
-            }
-            micro = ratio(cost * HUNDRED, HUNDRED - typed, 1n);
-        } else {
-            if (typed <= 0n) {
-                return;
-            }
-            micro = ratio(cost * typed, SCALE, 1n);
+        if (this.priceBeforeHelper === undefined) {
+            this.priceBeforeHelper = price.value;
         }
 
-        const cents = ratio(micro, CENT, 1n);
-        price.value = `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+        const markupRate = this.helperModeTarget.value === 'markup_rate';
+        const typed = toMicro(this.helperValueTarget.value);
+        let cents = null;
+        let error = '';
+        if (this.helperValueTarget.value.trim() === '') {
+            // An emptied helper gives the price back.
+        } else if (markupRate) {
+            if (typed === null || typed < 0n || typed >= HUNDRED) {
+                error = this.markupRateErrorValue;
+            } else {
+                cents = ratio(cost * HUNDRED, (HUNDRED - typed) * CENT, 1n);
+            }
+        } else if (typed === null || typed <= 0n) {
+            error = this.coefficientErrorValue;
+        } else {
+            cents = ratio(cost * typed, SCALE * CENT, 1n);
+        }
+
+        if (this.hasHelperErrorTarget) {
+            this.helperErrorTarget.textContent = error;
+            this.helperErrorTarget.hidden = error === '';
+        }
+        price.value = cents === null ? this.priceBeforeHelper : `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
         // The tax-included field and the margin follow as they do for a typed price.
         price.dispatchEvent(new Event('input', { bubbles: true }));
         price.dispatchEvent(new Event('blur'));
@@ -95,16 +111,17 @@ export default class extends Controller {
         }
     }
 
-    /** A price or an active sale price under the cost: a warning, never a block. */
+    /** A price or an active sale price under the cost: a warning under that field, never a block. */
     warnBelowCost() {
-        if (!this.hasLossNoticeTarget) {
-            return;
-        }
         const cost = toMicro(this.costValue);
         const price = toMicro(this.priceInput?.value);
         const salePrice = this.onsaleInput?.checked ? toMicro(this.salePriceInput?.value) : null;
-        const loss = cost !== null && ((price !== null && price < cost) || (salePrice !== null && salePrice < cost));
-        this.lossNoticeTarget.hidden = !loss;
+        if (this.hasLossNoticeTarget) {
+            this.lossNoticeTarget.hidden = !(cost !== null && price !== null && price < cost);
+        }
+        if (this.hasSaleLossNoticeTarget) {
+            this.saleLossNoticeTarget.hidden = !(cost !== null && salePrice !== null && salePrice < cost);
+        }
     }
 
     describe(typed) {

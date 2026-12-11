@@ -186,6 +186,8 @@
                                        data-bo-pse-margin-onsale-selector-value="#{{ field_id }}-onsale"
                                        data-bo-pse-margin-markup-label-value="{{ 'Markup rate'|trans }}"
                                        data-bo-pse-margin-coefficient-label-value="{{ 'Coefficient'|trans }}"
+                                       data-bo-pse-margin-markup-rate-error-value="{{ 'A markup rate must be below 100 %.'|trans }}"
+                                       data-bo-pse-margin-coefficient-error-value="{{ 'A coefficient must be a number above zero.'|trans }}"
                                        {%- endif %}
                                        data-bo-combination-band-reserved-value="{{ row.sellable.reserved|default(0) }}"
                                        data-bo-combination-band-carts-value="{{ row.sellable.cart_count|default(0) }}"
@@ -308,10 +310,14 @@
                                                            data-bo-pse-margin-target="helperValue" data-action="input->bo-pse-margin#fromCost"
                                                            data-testid="combinations-from-cost-value-{{ row.id }}">
                                                 </div>
-                                                <small class="d-block text-warning-emphasis" hidden data-bo-pse-margin-target="lossNotice" data-testid="combinations-loss-notice-{{ row.id }}">
+                                                <div class="small text-danger" hidden data-bo-pse-margin-target="helperError" data-testid="combinations-from-cost-error-{{ row.id }}"></div>
+                                            {% endif %}
+                                            {% if row_margin and is_granted('UPDATE', 'admin.product') %}
+                                                {# Shown by bo-pse-margin while the price typed is under the cost: hidden as rendered. #}
+                                                <div class="small text-warning-emphasis" hidden data-bo-pse-margin-target="lossNotice" data-testid="combinations-loss-notice-{{ row.id }}">
                                                     <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                                                     {{ 'Price under the cost. Selling at a loss is regulated by law in France.'|trans }}
-                                                </small>
+                                                </div>
                                             {% endif %}
                                         </td>
                                         <td>
@@ -378,6 +384,12 @@
                                                 <span class="input-group-text">{{ currency.symbol }}</span>
                                             </div>
                                             {% if row_margin %}{{ _self.margin_line(row.onsale ? row_margin.salePrice : null, currency.code, 'salePrice', row.id) }}{% endif %}
+                                            {% if row_margin and is_granted('UPDATE', 'admin.product') %}
+                                                <div class="small text-warning-emphasis" hidden data-bo-pse-margin-target="saleLossNotice" data-testid="combinations-sale-loss-notice-{{ row.id }}">
+                                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                                    {{ 'Sale price under the cost. Selling at a loss is regulated by law in France.'|trans }}
+                                                </div>
+                                            {% endif %}
                                         </td>
                                         <td class="bo-combinations-grid__promo bo-combinations-grid__promo--end">
                                             <div class="input-group input-group-sm">

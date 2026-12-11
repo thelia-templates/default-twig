@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Service\Purchasing;
 
+use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Domain\Pricing\CurrencyConverter;
 use Thelia\Domain\Purchasing\Cost\ReferenceCostProvider;
@@ -30,8 +31,10 @@ use Thelia\Domain\Purchasing\Margin\PriceTarget;
  */
 final readonly class PriceFromCostScreen
 {
-    public function __construct(private EventDispatcherInterface $dispatcher)
-    {
+    public function __construct(
+        private EventDispatcherInterface $dispatcher,
+        private BundleCore $bundles,
+    ) {
     }
 
     /**
@@ -56,6 +59,11 @@ final readonly class PriceFromCostScreen
 
     private function bulk(): BulkPriceFromCost
     {
-        return new BulkPriceFromCost(new ReferenceCostProvider(new CurrencyConverter()), $this->dispatcher);
+        // A bundle is priced from the cost of its composition, on a core that has bundles.
+        return new BulkPriceFromCost(
+            new ReferenceCostProvider(new CurrencyConverter()),
+            $this->dispatcher,
+            $this->bundles->isAvailable() ? $this->bundles->resolver() : null,
+        );
     }
 }

@@ -15,8 +15,12 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Event\Administrator\AdministratorSaleUnitsEvent;
+use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\Catalog\Bundle\BundleCompositionService;
+use Thelia\Domain\Catalog\Bundle\BundlePriceMode;
 use Thelia\Domain\Purchasing\Margin\PriceFromCost;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
@@ -25,6 +29,9 @@ use Thelia\Model\Product;
 use Thelia\Model\ProductPriceQuery;
 use Thelia\Model\ProductSaleElements;
 use Thelia\Model\ProductSaleElementsSupplier;
+use Thelia\Model\ProductSaleElementsSupplierQuery;
+use Thelia\Model\SaleUnit;
+use Thelia\Model\SaleUnitQuery;
 use Thelia\Model\Supplier;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
@@ -85,7 +92,81 @@ final class PriceFromCostBackOfficeTest extends WebIntegrationTestCase
         $helper = $crawler->filter(\sprintf('[data-testid="combinations-from-cost-%d"]', $saleElements->getId()));
         self::assertCount(1, $helper);
         self::assertCount(0, $helper->filter('[name]'), 'The helper fields have no name: a disabled or named field would be validated and submitted.');
-        self::assertCount(1, $crawler->filter(\sprintf('[data-testid="combinations-loss-notice-%d"]', $saleElements->getId())));
+
+        // A price of 25 over a cost of 10: neither warning shows until a price under the cost is typed.
+        foreach (['combinations-loss-notice-%d', 'combinations-sale-loss-notice-%d', 'combinations-from-cost-error-%d'] as $testId) {
+            $notice = $crawler->filter(\sprintf('[data-testid="'.$testId.'"]', $saleElements->getId()));
+            self::assertCount(1, $notice, $testId);
+            self::assertNotNull($notice->attr('hidden'), $testId.' is hidden as rendered.');
+            self::assertDoesNotMatchRegularExpression('/\\bd-(block|flex|inline\\S*)\\b/', (string) $notice->attr('class'), $testId.': a display class would win over the hidden attribute.');
+        }
+
+        // Each warning sits in the cell of the field it is about.
+        self::assertCount(1, $crawler->filterXPath(\sprintf('//td[.//input[@name="price[%1$d]"]]//*[@data-testid="combinations-loss-notice-%1$d"]', $saleElements->getId())));
+        self::assertCount(1, $crawler->filterXPath(\sprintf('//td[.//input[@name="sale_price[%1$d]"]]//*[@data-testid="combinations-sale-loss-notice-%1$d"]', $saleElements->getId())));
+    }
+
+    public function testARestrictedAdministratorCannotPriceFromTheCost(): void
+    {
+        $saleElements = $this->costed('10.000000');
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $token = $this->bulkToken();
+        $this->restrictToASaleUnit([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+
+        $crawler = $this->client->request('GET', '/admin/products');
+        self::assertCount(0, $crawler->filter('[data-testid="product-bulk-price-from-cost-option"]'), 'The prices hold for every sale unit.');
+
+        foreach ([self::PREVIEW, self::APPLY] as $url) {
+            $this->client->request('POST', $url, ['_token' => $token, 'mode' => 'coefficient', 'value' => '2', 'product_ids' => [$saleElements->getProductId()]]);
+            self::assertSame(403, $this->client->getResponse()->getStatusCode(), $url);
+        }
+
+        self::assertSame('25.000000', $this->priceOf($saleElements));
+    }
+
+    public function testAPreviewWhoseCostsChangedIsNotApplied(): void
+    {
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $costed = $this->costed('10.000000');
+        $token = $this->bulkToken();
+        $fingerprint = $this->fingerprint($token, 'coefficient', '3', [$costed->getProductId()]);
+
+        ProductSaleElementsSupplierQuery::create()->filterByProductSaleElementsId($costed->getId())->update(['Price' => '12.000000'], $this->getPropelConnection());
+        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'coefficient', 'value' => '3', 'fingerprint' => $fingerprint, 'product_ids' => [$costed->getProductId()]]);
+
+        $crawler = $this->client->followRedirect();
+        self::assertStringContainsString('The costs have changed since the preview', $crawler->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertSame('25.000000', $this->priceOf($costed), 'Nothing is written.');
+
+        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'coefficient', 'value' => '3', 'product_ids' => [$costed->getProductId()]]);
+        self::assertSame('25.000000', $this->priceOf($costed), 'An application without the preview it confirms writes nothing either.');
+    }
+
+    public function testTheRefusalsOfTheCoreAreTranslated(): void
+    {
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $costed = $this->costed('10.000000');
+        $token = $this->bulkToken();
+        $this->client->request('GET', '/admin/products?lang=fr_FR');
+
+        foreach ([
+            [self::PREVIEW, 'coefficient', '0', 'Un coefficient doit être supérieur à zéro.'],
+            [self::PREVIEW, 'coefficient', 'abc', 'Le coefficient n\'est pas un nombre.'],
+            [self::PREVIEW, 'coefficient', '1000001', 'Le prix est trop grand pour être calculé.'],
+            [self::PREVIEW, 'markup_rate', '100', 'Un taux de marque doit être compris entre 0 % inclus et 100 % exclu.'],
+            [self::PREVIEW, 'markup_rate', 'abc', 'Le taux de marque n\'est pas un nombre.'],
+            [self::APPLY, 'coefficient', '3', 'Les coûts ont changé depuis l\'aperçu : relancez-le.'],
+        ] as [$url, $mode, $value, $french]) {
+            $this->client->request('POST', $url, ['_token' => $token, 'mode' => $mode, 'value' => $value, 'fingerprint' => 'stale', 'product_ids' => [$costed->getProductId()]]);
+            $crawler = $this->client->followRedirect();
+            self::assertSame($french, trim($crawler->filter('[data-testid="bo-flash-danger"]')->text()), $mode.' '.$value);
+        }
+
+        // Refusals no screen can provoke today, translated all the same.
+        $catalogue = require \dirname(__DIR__, 2).'/translations/backoffice.fr_FR.php';
+        self::assertSame('Le coût n\'est pas un nombre.', $catalogue['The cost is not a number.'] ?? null);
+        self::assertSame('Le coût ne peut pas être négatif.', $catalogue['The cost cannot be negative.'] ?? null);
+        self::assertSame('Un taux de marque doit être inférieur à 100 %.', $catalogue['A markup rate must be below 100 %.'] ?? null);
     }
 
     public function testNeitherTheHelperNorTheBulkActionWithoutBothRights(): void
@@ -156,13 +237,14 @@ final class PriceFromCostBackOfficeTest extends WebIntegrationTestCase
         $uncosted = $this->costed(null);
         $token = $this->bulkToken();
 
-        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'markup_rate', 'value' => '60', 'product_ids' => [$costed->getProductId(), $uncosted->getProductId()]]);
+        $ids = [$costed->getProductId(), $uncosted->getProductId()];
+        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'markup_rate', 'value' => '60', 'fingerprint' => $this->fingerprint($token, 'markup_rate', '60', $ids), 'product_ids' => $ids]);
 
         self::assertTrue($this->client->getResponse()->isRedirection());
         self::assertSame('25.000000', $this->priceOf($costed), 'Cost 10 at a 60 % markup rate: 25.');
         self::assertSame('25.000000', $this->priceOf($uncosted), 'No cost: left as it is.');
 
-        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'coefficient', 'value' => '3', 'product_ids' => [$costed->getProductId()]]);
+        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'coefficient', 'value' => '3', 'fingerprint' => $this->fingerprint($token, 'coefficient', '3', [$costed->getProductId()]), 'product_ids' => [$costed->getProductId()]]);
         self::assertSame('30.000000', $this->priceOf($costed));
     }
 
@@ -174,10 +256,12 @@ final class PriceFromCostBackOfficeTest extends WebIntegrationTestCase
         $token = $this->bulkToken();
 
         // The product without a title cannot be saved by the real price update: the whole action stops.
-        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'coefficient', 'value' => '3', 'product_ids' => [$first->getProductId(), $refused->getProductId()]]);
+        $ids = [$first->getProductId(), $refused->getProductId()];
+        $this->client->request('POST', self::APPLY, ['_token' => $token, 'mode' => 'coefficient', 'value' => '3', 'fingerprint' => $this->fingerprint($token, 'coefficient', '3', $ids), 'product_ids' => $ids]);
 
         $crawler = $this->client->followRedirect();
-        self::assertStringContainsString('No price was changed', $crawler->filter('[data-testid="bo-flash-danger"]')->text());
+        $danger = trim($crawler->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertSame('No price was changed: the update was refused. The reason is in the log of the shop.', $danger, 'The raw reason of the failure stays in the log.');
         // That the price written before the refusal is rolled back is proved by the core test of the
         // bulk action: the transaction this test class runs in swallows a nested rollback.
         self::assertSame('25.000000', $this->priceOf($refused));
@@ -215,6 +299,28 @@ final class PriceFromCostBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $warning);
         self::assertStringContainsString('regulated by law in France', $warning->text());
         self::assertStringContainsString((string) $saleElements->getRef(), $warning->text());
+    }
+
+    public function testABundleSavedUnderTheCostOfItsCompositionIsWarnedAbout(): void
+    {
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $first = $this->costed('10.000000');
+        $second = $this->costed('4.000000');
+        $bundle = $this->costed('1.000000');
+        $service = $this->getService(BundleCompositionService::class);
+        $service->setBundleSettings((int) $bundle->getProductId(), true, BundlePriceMode::Fixed);
+        $service->addItem((int) $bundle->getProductId(), (int) $first->getId(), '1');
+        $service->addItem((int) $bundle->getProductId(), (int) $second->getId(), '2');
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$bundle->getProductId());
+        $token = (string) $crawler->filter('form[data-testid="combinations-form"] input[name="_token"]')->first()->attr('value');
+
+        // 15 is above the cost of its own combination (1) but under the cost of its composition (10 + 2 × 4).
+        $this->client->request('POST', '/admin/product/combinations/update', $this->grid($bundle, $token, '15', false, '0'));
+
+        $crawler = $this->client->followRedirect();
+        $warning = $crawler->filter('[data-testid="bo-flash-warning"]');
+        self::assertCount(1, $warning);
+        self::assertStringContainsString((string) $bundle->getRef(), $warning->text());
     }
 
     public function testAPriceAboveTheCostGivesNoWarning(): void
@@ -263,6 +369,37 @@ final class PriceFromCostBackOfficeTest extends WebIntegrationTestCase
             'weight' => [$id => 1],
             'default_pse' => $id,
         ] + ($onSale ? ['onsale' => [$id => 1]] : []);
+    }
+
+    /**
+     * @param list<int> $productIds
+     */
+    private function fingerprint(string $token, string $mode, string $value, array $productIds): string
+    {
+        $crawler = $this->client->request('POST', self::PREVIEW, ['_token' => $token, 'mode' => $mode, 'value' => $value, 'product_ids' => $productIds]);
+        $fingerprint = $crawler->filter('form[data-testid="price-from-cost-apply-form"] input[name="fingerprint"]');
+        self::assertCount(1, $fingerprint, 'The preview carries what it showed.');
+
+        return (string) $fingerprint->attr('value');
+    }
+
+    /**
+     * @param array<string, list<string>> $grants
+     */
+    private function restrictToASaleUnit(array $grants): void
+    {
+        // The suite may run on a shop that already declares sale units.
+        SaleUnitQuery::create()->find($this->getPropelConnection())->delete($this->getPropelConnection());
+        $unit = (new SaleUnit())->setCode('north')->setActive(true)->setPosition(1)->setLocale('en_US')->setTitle('north title');
+        $unit->save($this->getPropelConnection());
+
+        $admin = $this->factory->restrictedAdmin($grants);
+        $admin->eraseCredentials();
+        $this->getService(EventDispatcherInterface::class)->dispatch(
+            new AdministratorSaleUnitsEvent((int) $admin->getId(), [(int) $unit->getId()]),
+            TheliaEvents::ADMINISTRATOR_UPDATE_SALE_UNITS,
+        );
+        $this->injector->setAdmin($admin);
     }
 
     private function bulkToken(): string

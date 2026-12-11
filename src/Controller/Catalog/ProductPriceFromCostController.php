@@ -18,6 +18,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminLogger;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\PriceFromCostScreen;
+use BackOfficeDefaultTwigBundle\Service\SaleUnit\RestrictedAdminGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +29,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Purchasing\Exception\InvalidPriceTargetException;
+use Thelia\Domain\Purchasing\Exception\StalePricePreviewException;
 use Thelia\Domain\Purchasing\Margin\BulkPricePreview;
+use Thelia\Log\Tlog;
 use Thelia\Model\Currency;
 use Thelia\Tools\TokenProvider;
 use Twig\Environment;
@@ -36,8 +39,10 @@ use Twig\Environment;
 /**
  * "Set the price from the cost" on a selection of the product list, in two steps: a preview of
  * the old and new prices that writes nothing, then the application, which computes the same
- * preview again from the same choice and writes it in one transaction. Reserved to who may see
- * the purchase prices AND write the products.
+ * preview again from the same choice, refuses it when it no longer matches the one the merchant
+ * saw, and writes it in one transaction. Reserved to who may see the purchase prices AND write
+ * the products, and refused to an administrator restricted to some sale units: the prices it
+ * writes hold for every sale unit.
  */
 final class ProductPriceFromCostController
 {
@@ -47,6 +52,7 @@ final class ProductPriceFromCostController
         private readonly AdminAccessChecker $access,
         private readonly AdminLogger $adminLogger,
         private readonly PriceFromCostScreen $screen,
+        private readonly RestrictedAdminGuard $restricted,
         private readonly TokenProvider $tokens,
         private readonly TranslatorInterface $translator,
         private readonly UrlGeneratorInterface $urls,
@@ -76,6 +82,7 @@ final class ProductPriceFromCostController
             'preview' => $preview,
             'mode' => $preview->target->mode->value,
             'value' => $preview->target->value,
+            'fingerprint' => $preview->fingerprint(),
             'product_ids' => $productIds,
             'currency' => (string) Currency::getDefaultCurrency()->getCode(),
             'apply_url' => $this->urls->generate('admin.product.price-from-cost.apply'),
@@ -97,12 +104,16 @@ final class ProductPriceFromCostController
 
         try {
             $preview = $this->screen->preview($productIds, (string) $request->request->get('mode', ''), (string) $request->request->get('value', ''));
+            $preview->assertSameAs((string) $request->request->get('fingerprint', ''));
             $count = $this->screen->apply($preview);
-        } catch (InvalidPriceTargetException $refusal) {
+        } catch (InvalidPriceTargetException|StalePricePreviewException $refusal) {
             return $this->back($request, $this->translator->trans($refusal->getMessage()), 'danger');
         } catch (\Throwable $failure) {
-            // All or nothing: the core rolled every price back.
-            return $this->back($request, $this->translator->trans('No price was changed: the update was refused (%reason%).', ['%reason%' => $failure->getMessage()]), 'danger');
+            // All or nothing: the core rolled every price back. The reason may name tables or
+            // columns: it goes to the log, the screen says only that nothing changed.
+            Tlog::getInstance()->error(\sprintf('Prices from the cost refused: %s', $failure->getMessage()));
+
+            return $this->back($request, $this->translator->trans('No price was changed: the update was refused. The reason is in the log of the shop.'), 'danger');
         }
 
         $this->adminLogger->log(
@@ -137,6 +148,10 @@ final class ProductPriceFromCostController
         }
 
         if ($denied = $this->access->check(AdminResources::PRODUCT, [], AccessManager::UPDATE)) {
+            return $denied;
+        }
+
+        if ($denied = $this->restricted->denyIfRestricted(AdminResources::PRODUCT, AccessManager::UPDATE)) {
             return $denied;
         }
 
