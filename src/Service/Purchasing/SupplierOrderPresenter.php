@@ -19,6 +19,7 @@ use BackOfficeDefaultTwigBundle\UiComponents\DataTable\RowAction;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Domain\Purchasing\Cost\ReferenceCostProvider;
 use Thelia\Domain\Purchasing\Enum\SupplierOrderState;
 use Thelia\Domain\Purchasing\Supplier\SupplierCalendar;
 use Thelia\Domain\Purchasing\SupplierOrder\ExpectedQuantityReader;
@@ -35,6 +36,7 @@ final readonly class SupplierOrderPresenter
     public function __construct(
         private SupplierOrderRepository $orders,
         private SupplierCalendar $calendar,
+        private ReferenceCostProvider $costs,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
     ) {
@@ -175,6 +177,7 @@ final readonly class SupplierOrderPresenter
             'has_confirmation' => null !== $order->getAcknowledgedOn() || null !== $order->getAcknowledgementRef() || [] !== array_filter($lines, static fn (array $line): bool => null !== $line['confirmed_quantity'] || null !== $line['confirmed_on']),
             'alert' => (string) $order->getAlert(),
             'store_email' => trim((string) ConfigQuery::getStoreEmail()),
+            'can_update_purchase_price' => $this->costs->hasPurchasePriceColumn(),
             'receive_ean_map' => $this->eanMap($lines),
         ];
     }

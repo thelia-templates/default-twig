@@ -319,11 +319,13 @@
                             </tbody>
                         </table>
                     </div>
-                    <input type="hidden" name="update_purchase_price" value="0">
-                    <div class="form-check mb-3">
-                        <input type="checkbox" class="form-check-input" id="supplier-order-update-price" name="update_purchase_price" value="1" checked data-testid="receive-update-price">
-                        <label class="form-check-label" for="supplier-order-update-price">{{ 'Update the purchase price of the articles'|trans }}</label>
-                    </div>
+                    {% if can_update_purchase_price %}
+                        <input type="hidden" name="update_purchase_price" value="0">
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="supplier-order-update-price" name="update_purchase_price" value="1" checked data-testid="receive-update-price">
+                            <label class="form-check-label" for="supplier-order-update-price">{{ 'Update the purchase price of the articles'|trans }}</label>
+                        </div>
+                    {% endif %}
                     <div class="d-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-primary" data-testid="receive-submit">{{ 'Receive'|trans }}</button>
                         <button type="submit" class="btn btn-outline-primary" formaction="{{ path('admin.supplier_order.receive-all', { id: order_id }) }}" formnovalidate data-testid="receive-all">{{ 'Receive everything'|trans }}</button>

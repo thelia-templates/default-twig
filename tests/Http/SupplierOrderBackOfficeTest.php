@@ -159,6 +159,11 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame($later, $confirmed?->getConfirmedOn('Y-m-d'));
         $crawler = $this->client->request('GET', $url);
         self::assertCount(1, $crawler->filter('[data-testid="line-gap"]'), 'The gap between ordered and confirmed shows.');
+        self::assertCount(
+            ProductSaleElementsTableMap::getTableMap()->hasColumn('purchase_price') ? 1 : 0,
+            $crawler->filter('[data-testid="receive-update-price"]'),
+            'The purchase price box shows only where the shop stores a purchase price.',
+        );
 
         // Receive two lines out of three: their stock goes up, the order is partially received.
         $scannedLine = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOneByProductSaleElementsId($scanned->getId());
