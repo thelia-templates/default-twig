@@ -14,7 +14,8 @@
            name="{{ name ~ idSuffix|default('') }}"
            value="{{ row[valueKey] }}"
            {% if href %} data-action="change->bo-default-radio#select"{% endif %}
-           {% if checked %} checked{% endif %}>
+           {% if checked %} checked{% endif %}
+           {%- if not labelKey %} aria-label="{{ column.label }}"{% endif %}>
     {% if labelKey %}
         <label class="form-check-label" for="{{ inputId }}">{{ row[labelKey] }}</label>
     {% endif %}

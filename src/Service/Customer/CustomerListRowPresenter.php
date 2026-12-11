@@ -263,7 +263,10 @@ final readonly class CustomerListRowPresenter
         $tooltip = $this->translator->trans('Registered account');
 
         return \sprintf(
-            '<span class="badge text-bg-light text-muted bo-customer-guest" data-bs-toggle="tooltip" title="%s"><i class="bi bi-person-check" aria-hidden="true"></i></span>',
+            // The text stays in the badge for screen readers: Bootstrap's tooltip would
+            // otherwise put an aria-label on a span, which has no role to carry it.
+            '<span class="badge text-bg-light text-muted bo-customer-guest" data-bs-toggle="tooltip" title="%s"><i class="bi bi-person-check" aria-hidden="true"></i><span class="visually-hidden">%s</span></span>',
+            htmlspecialchars($tooltip),
             htmlspecialchars($tooltip),
         );
     }

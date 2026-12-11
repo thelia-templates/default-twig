@@ -5,18 +5,18 @@
 {%- set iconOff = column.options.icon_off|default('bi-circle text-secondary') -%}
 {% if href %}
     {# A toggle changes state: the link is sent as a POST carrying the token
-       (bo-post-link controller), never followed as a GET. #}
+       (bo-post-link controller), never followed as a GET. The state is in the name
+       ("Online : Yes"): aria-pressed is not allowed on a link. #}
     <a href="{{ href }}"
        data-bo-post
        class="bo-toggle"
        data-testid="datatable-{{ column.key }}-toggle{{ idSuffix|default('') }}"
        data-state="{{ state }}"
-       aria-pressed="{{ value ? 'true' : 'false' }}"
-       aria-label="{{ column.label }}">
+       aria-label="{{ column.label }} : {{ value ? 'Yes'|trans : 'No'|trans }}">
         <i class="bi {{ value ? iconOn : iconOff }}" aria-hidden="true"></i>
     </a>
 {% else %}
-    <span class="bo-toggle bo-toggle--readonly" data-state="{{ state }}" aria-label="{{ column.label }}">
+    <span class="bo-toggle bo-toggle--readonly" data-state="{{ state }}" role="img" aria-label="{{ column.label }} : {{ value ? 'Yes'|trans : 'No'|trans }}">
         <i class="bi {{ value ? iconOn : iconOff }}" aria-hidden="true"></i>
     </span>
 {% endif %}
