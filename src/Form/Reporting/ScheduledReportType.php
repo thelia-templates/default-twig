@@ -100,7 +100,9 @@ final class ScheduledReportType extends AbstractType
                 'choices' => $exports,
                 'placeholder' => $this->translator->trans('Choose an export'),
                 'constraints' => [new NotBlank()],
-                'choice_attr' => static fn (mixed $ref): array => ['data-date-range' => \in_array($ref, $rangeRefs, true) ? '1' : '0'],
+                'choice_attr' => fn (mixed $ref): array => ['data-date-range' => \in_array($ref, $rangeRefs, true) ? '1' : '0']
+                    + ('thelia.export.overstock' === $ref ? ['data-period-note' => $this->translator->trans('This report is about the stock of today, with no period. It lists the articles that cover more days of sales than the setting of the shop "overstock_coverage_days" (180 days by default); an e-mail carries no cost.')] : []),
+                'attr' => ['data-bo-report-period-target' => 'export', 'data-action' => 'change->bo-report-period#sync'],
                 'label' => $this->translator->trans('Export to send'),
                 // Already translated above: the form theme would translate "Export" again, as the verb.
                 'translation_domain' => false,

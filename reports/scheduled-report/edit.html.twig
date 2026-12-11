@@ -24,11 +24,12 @@
                 <div class="card">
                     <div class="card-body">
                         {% form_theme form with bo_form_themes only %}
-                        {{ form_start(form, { action: report ? path('admin.scheduled-report.save', { id: report.id }) : path('admin.scheduled-report.create'), method: 'post', attr: { autocomplete: 'off', 'data-testid': 'scheduled-report-form' } }) }}
+                        {{ form_start(form, { action: report ? path('admin.scheduled-report.save', { id: report.id }) : path('admin.scheduled-report.create'), method: 'post', attr: { autocomplete: 'off', 'data-testid': 'scheduled-report-form', 'data-controller': 'bo-report-period' } }) }}
                             {{ form_errors(form) }}
                             {{ form_row(form.title) }}
                             {{ form_row(form.export_ref) }}
-                            {{ form_row(form.period) }}
+                            <div data-bo-report-period-target="period">{{ form_row(form.period) }}</div>
+                            <div class="alert alert-info" data-bo-report-period-target="note" data-testid="report-period-note" hidden></div>
                             {{ form_row(form.frequency) }}
                             {{ form_row(form.day_of_week) }}
                             {{ form_row(form.day_of_month) }}

@@ -195,6 +195,23 @@ final class OverstockBackOfficeTest extends WebIntegrationTestCase
         self::assertSame($dearer->getId(), $first?->getId(), 'with the right: the larger value first');
     }
 
+    public function testTheFormOfAScheduledReportHidesThePeriodOfAnExportWithoutRange(): void
+    {
+        $this->as([AdminResources::EXPORT => self::ALL]);
+        $crawler = $this->client->request('GET', '/admin/scheduled-reports/new');
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertSame('bo-report-period', $crawler->filter('[data-testid="scheduled-report-form"]')->attr('data-controller'));
+        $overstock = $crawler->filter('option[value="thelia.export.overstock"]');
+        self::assertCount(1, $overstock);
+        self::assertSame('0', $overstock->attr('data-date-range'), 'no date range: the screen hides the period');
+        self::assertStringContainsString('overstock_coverage_days', (string) $overstock->attr('data-period-note'), 'the duration is the setting of the shop');
+        self::assertSame('1', $crawler->filter('option[value="thelia.export.orders"]')->attr('data-date-range'));
+        self::assertSame('', (string) $crawler->filter('option[value="thelia.export.orders"]')->attr('data-period-note'));
+        self::assertCount(1, $crawler->filter('[data-bo-report-period-target="period"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="report-period-note"]'));
+    }
+
     public function testTheOpenOrderOfTheItemIsLinkedOnlyToWhoCanOpenTheSupplierOrders(): void
     {
         $item = $this->selling(150.0, null);
