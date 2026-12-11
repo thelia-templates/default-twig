@@ -134,6 +134,12 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('sent', $order->getState());
         self::assertNotNull($order->getExpectedOn());
 
+        // A quantity typed on a line is rounded up to the pack and the page is told so.
+        $this->client->request('POST', $url.'/lines/'.$packLine?->getId(), ['_token' => $token, 'quantity' => '7'], [], ['HTTP_ACCEPT' => 'application/json']);
+        $saved = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertEquals(12.0, $saved['quantity'], '7 on packs of 6 becomes 12');
+        self::assertStringContainsString('12', (string) $saved['notice']);
+
         // Changed after it was sent: the shop is offered to send it again.
         $this->client->request('POST', $url.'/lines/'.$packLine?->getId(), ['_token' => $token, 'quantity' => '12', 'unit_price' => '2,5']);
         $crawler = $this->client->request('GET', $url);

@@ -232,7 +232,7 @@ export default class extends Controller {
         if (response.ok && data.ok) {
             row.querySelector('[data-so-qty]').value = data.quantity;
             row.querySelector('[data-so-price]').value = data.unit_price;
-            this.#say('', false);
+            this.#say(data.notice ?? '', false);
         } else {
             this.#say(data.error ?? '', true);
         }

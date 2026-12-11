@@ -177,9 +177,20 @@ final class SupplierOrderController
         return $this->gate->run($request, AccessManager::UPDATE, 'Supplier order update', $this->viewUrl($id), $id, 'Line saved.', function () use ($id, $lineId, $request): array {
             $this->requireOwnLine($id, $lineId);
             $price = trim(str_replace(',', '.', (string) $request->request->get('unit_price', '')));
-            $line = $this->service->updateLine($lineId, $this->number($request->request->get('quantity')) ?? 0.0, '' === $price ? null : $price);
+            $entered = $this->number($request->request->get('quantity')) ?? 0.0;
+            $line = $this->service->updateLine($lineId, $entered, '' === $price ? null : $price);
+
+            $notice = null;
+            if (abs((float) $line->getQuantity() - $entered) > 0.000001) {
+                $notice = $this->translator->trans('The quantity was changed to %quantity% to respect the minimum and the pack of the supplier.', ['%quantity%' => rtrim(rtrim(number_format((float) $line->getQuantity(), 4, '.', ''), '0'), '.')]);
+
+                if (!$this->gate->wantsJson($request)) {
+                    $this->flash->add($request, 'warning', $notice);
+                }
+            }
 
             return [\sprintf('Line %d of supplier order %d saved', $lineId, $id), null, [
+                'notice' => $notice,
                 'quantity' => (float) $line->getQuantity(),
                 'unit_price' => null === $line->getUnitPrice() ? '' : rtrim(rtrim((string) $line->getUnitPrice(), '0'), '.'),
             ]];

@@ -4966,4 +4966,5 @@ return [
     'Its orders (%count%)' => 'Ses commandes (%count%)',
     'Expected from the supplier orders' => 'Attendu des commandes fournisseur',
     'In draft' => 'En brouillon',
+    'The quantity was changed to %quantity% to respect the minimum and the pack of the supplier.' => 'La quantité a été portée à %quantity% pour respecter le minimum et le conditionnement du fournisseur.',
 ];

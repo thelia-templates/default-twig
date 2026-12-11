@@ -1752,4 +1752,5 @@ return [
     'Its orders (%count%)' => 'Its orders (%count%)',
     'Expected from the supplier orders' => 'Expected from the supplier orders',
     'In draft' => 'In draft',
+    'The quantity was changed to %quantity% to respect the minimum and the pack of the supplier.' => 'The quantity was changed to %quantity% to respect the minimum and the pack of the supplier.',
 ];
