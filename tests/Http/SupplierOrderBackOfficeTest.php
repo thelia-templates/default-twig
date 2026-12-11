@@ -1,0 +1,408 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Thelia package.
+ * http://www.thelia.net
+ *
+ * (c) OpenStudio <info@thelia.net>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace BackOfficeDefaultTwigBundle\Tests\Http;
+
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\Purchasing\Supplier\SupplierData;
+use Thelia\Domain\Purchasing\Supplier\SupplierLinkData;
+use Thelia\Domain\Purchasing\Supplier\SupplierLinkService;
+use Thelia\Domain\Purchasing\Supplier\SupplierService;
+use Thelia\Model\Admin;
+use Thelia\Model\ConfigQuery;
+use Thelia\Model\Currency;
+use Thelia\Model\Map\ProductSaleElementsTableMap;
+use Thelia\Model\Map\SupplierOrderLineTableMap;
+use Thelia\Model\Map\SupplierOrderTableMap;
+use Thelia\Model\Product;
+use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsQuery;
+use Thelia\Model\Supplier;
+use Thelia\Model\SupplierOrder;
+use Thelia\Model\SupplierOrderLineQuery;
+use Thelia\Model\SupplierOrderQuery;
+use Thelia\Model\SupplierOrderReceptionQuery;
+use Thelia\Test\FixtureFactory;
+use Thelia\Test\WebIntegrationTestCase;
+use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
+
+/**
+ * The supplier order screens of the back office: the list, the sheet of a draft, its sending,
+ * the confirmation of the supplier, the receptions and their cancellation, and the rights.
+ */
+final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
+{
+    private const LIST_URL = '/admin/supplier-orders';
+
+    private const ALL = [AccessManager::VIEW, AccessManager::CREATE, AccessManager::UPDATE, AccessManager::DELETE];
+
+    private AdminSessionInjector $injector;
+
+    private FixtureFactory $factory;
+
+    private SupplierService $suppliers;
+
+    private SupplierLinkService $links;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (ConfigQuery::read('active-admin-template') !== 'default-twig') {
+            self::markTestSkipped('The Twig back-office is not the active admin template of the test shop: its routes are not registered.');
+        }
+
+        if (!class_exists(SupplierOrderQuery::class)) {
+            self::markTestSkipped('The core does not carry the supplier orders yet.');
+        }
+
+        $this->injector = new AdminSessionInjector();
+        $this->getService(EventDispatcherInterface::class)->addSubscriber($this->injector);
+
+        $this->factory = new FixtureFactory($this->getPropelConnection());
+        $admin = $this->factory->admin();
+        $admin->eraseCredentials();
+        $this->injector->setAdmin($admin);
+
+        $this->suppliers = new SupplierService($this->getService(EventDispatcherInterface::class));
+        $this->links = new SupplierLinkService($this->getService(EventDispatcherInterface::class));
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->injector)) {
+            $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
+            $this->injector->clear();
+        }
+
+        parent::tearDown();
+    }
+
+    public function testADraftIsPreparedSentChangedConfirmedReceivedCancelledAndReceivedInFull(): void
+    {
+        $supplier = $this->supplier('Journey');
+        [$pack] = $this->article($supplier, 'JOURNEY-PACK', packQuantity: 6.0, price: '2.5', stock: 10);
+        [$scanned] = $this->article($supplier, 'JOURNEY-SCAN', ean: '3760000000017', price: '4', stock: 3);
+        [$third] = $this->article($supplier, 'JOURNEY-THIRD', price: '1', stock: 0);
+        $token = $this->sessionToken();
+
+        // Draft: one order of the supplier, in its currency.
+        $this->client->request('POST', self::LIST_URL.'/create', ['_token' => $token, 'supplier_id' => $supplier->getId()]);
+        $order = SupplierOrderQuery::create()->filterBySupplierId($supplier->getId())->findOne();
+        self::assertNotNull($order);
+        self::assertSame('draft', $order->getState());
+        self::assertTrue($this->client->getResponse()->isRedirect(self::LIST_URL.'/'.$order->getId()));
+        $url = self::LIST_URL.'/'.$order->getId();
+
+        // Search by the start of a reference, then add: 5 on a pack of 6 becomes 6.
+        $this->client->request('GET', $url.'/search?q=JOURNEY-PA');
+        $found = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertContains((int) $pack->getId(), array_column($found['results'], 'id'));
+        $this->client->request('POST', $url.'/lines', ['_token' => $token, 'product_sale_elements_id' => $pack->getId(), 'quantity' => '5']);
+        $packLine = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOneByProductSaleElementsId($pack->getId());
+        self::assertSame(6.0, (float) $packLine?->getQuantity());
+
+        // An exact EAN adds the line straight away and answers JSON, as the scanner does.
+        $this->client->request('POST', $url.'/lines', ['_token' => $token, 'ean' => '3760000000017'], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertTrue(json_decode((string) $this->client->getResponse()->getContent(), true)['ok']);
+        $this->client->request('POST', $url.'/lines', ['_token' => $token, 'product_sale_elements_id' => $third->getId(), 'quantity' => '2']);
+        self::assertSame(3, SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->count());
+
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(3, $crawler->filter('[data-so-line]'));
+        self::assertStringContainsString('21', $crawler->filter('[data-testid="supplier-order-total"]')->text(), '6 x 2.5 + 1 x 4 + 2 x 1.');
+
+        // Send: marked as sent, each line dated.
+        $this->client->request('POST', $url.'/mark-sent', ['_token' => $token]);
+        $order = $this->reload($order);
+        self::assertSame('sent', $order->getState());
+        self::assertNotNull($order->getExpectedOn());
+
+        // Changed after it was sent: the shop is offered to send it again.
+        $this->client->request('POST', $url.'/lines/'.$packLine?->getId(), ['_token' => $token, 'quantity' => '12', 'unit_price' => '2,5']);
+        $crawler = $this->client->request('GET', $url);
+        self::assertCount(1, $crawler->filter('[data-testid="supplier-order-resend-banner"]'));
+        $this->client->request('POST', $url.'/mark-sent', ['_token' => $token]);
+        self::assertSame(0, (int) $this->reload($order)->getResendNeeded());
+
+        // Confirmation: 4 instead of 12 on a line, a later date. The block is folded by default.
+        $crawler = $this->client->request('GET', $url);
+        self::assertCount(1, $crawler->filter('#supplier-order-confirmation.collapse:not(.show)'));
+        self::assertCount(0, $crawler->filter('[data-testid="supplier-order-lines"] [data-testid="confirm-quantity"]'), 'The confirmed columns only live in the folded block.');
+        $later = (new \DateTimeImmutable('+40 days'))->format('Y-m-d');
+        $this->client->request('POST', $url.'/confirm', ['_token' => $token, 'acknowledged_on' => date('Y-m-d'), 'acknowledgement_ref' => 'AR-1', 'lines' => [(string) $packLine?->getId() => ['quantity' => '4', 'date' => $later]]]);
+        SupplierOrderLineTableMap::clearInstancePool();
+        $confirmed = SupplierOrderLineQuery::create()->findPk($packLine?->getId());
+        self::assertSame(4.0, (float) $confirmed?->getConfirmedQuantity());
+        self::assertSame($later, $confirmed?->getConfirmedOn('Y-m-d'));
+        $crawler = $this->client->request('GET', $url);
+        self::assertCount(1, $crawler->filter('[data-testid="line-gap"]'), 'The gap between ordered and confirmed shows.');
+
+        // Receive two lines out of three: their stock goes up, the order is partially received.
+        $scannedLine = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOneByProductSaleElementsId($scanned->getId());
+        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $packLine?->getId() => '4', (string) $scannedLine?->getId() => '1']]);
+        $order = $this->reload($order);
+        self::assertSame('partially_received', $order->getState());
+        self::assertSame(14.0, $this->stockOf($pack));
+        self::assertSame(4.0, $this->stockOf($scanned));
+        $crawler = $this->client->request('GET', $url);
+        self::assertCount(1, $crawler->filter('[data-testid="supplier-order-receptions"] tbody tr'));
+
+        // Cancelling the reception puts the order back to sent and the stock back.
+        $this->client->request('POST', $url.'/cancel-reception', ['_token' => $token]);
+        self::assertSame('sent', $this->reload($order)->getState());
+        self::assertSame(10.0, $this->stockOf($pack));
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame('1', $crawler->filter('[data-testid="supplier-order-receptions"] tbody tr')->attr('data-cancelled'));
+
+        // Everything received in one go.
+        $this->client->request('POST', $url.'/receive-all', ['_token' => $token, 'update_purchase_price' => '0']);
+        self::assertSame('received', $this->reload($order)->getState());
+        self::assertSame(2, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->count());
+    }
+
+    public function testAPartiallyReceivedOrderIsClosedAndTheRestIsGivenUp(): void
+    {
+        $supplier = $this->supplier('Closing');
+        [$first] = $this->article($supplier, 'CLOSING-A', price: '1');
+        [$second] = $this->article($supplier, 'CLOSING-B', price: '1');
+        $order = $this->sentOrder($supplier, [$first, $second]);
+        $token = $this->sessionToken();
+        $url = self::LIST_URL.'/'.$order->getId();
+        $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOneByProductSaleElementsId($first->getId());
+
+        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '1']]);
+        self::assertSame('partially_received', $this->reload($order)->getState());
+
+        $this->client->request('POST', $url.'/close', ['_token' => $token]);
+        self::assertSame('closed', $this->reload($order)->getState());
+    }
+
+    public function testASurplusIsAcceptedWithAWarning(): void
+    {
+        $supplier = $this->supplier('Surplus');
+        [$article] = $this->article($supplier, 'SURPLUS-A', price: '1', stock: 0);
+        $order = $this->sentOrder($supplier, [$article]);
+        $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne();
+
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/receive', ['_token' => $this->sessionToken(), 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '5']]);
+
+        self::assertSame(5.0, $this->stockOf($article), 'The surplus is in stock.');
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$order->getId());
+        self::assertStringContainsString('SURPLUS-A', $crawler->filter('[data-testid="bo-flash-warning"]')->text());
+    }
+
+    public function testTheListFiltersBySupplierStateAndLateAndSumsTheTotalsInSql(): void
+    {
+        $martin = $this->supplier('Filter Martin');
+        $other = $this->supplier('Filter Other');
+        [$article] = $this->article($martin, 'FILTER-A', price: '2');
+        [$otherArticle] = $this->article($other, 'FILTER-B', price: '2');
+        $late = $this->sentOrder($martin, [$article], 3.0);
+        $draft = $this->draft($other, [$otherArticle]);
+        // A line still expected after its date.
+        SupplierOrderLineQuery::create()->filterBySupplierOrderId($late->getId())->update(['ExpectedOn' => new \DateTimeImmutable('-3 days')], $this->getPropelConnection());
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'?supplier_id='.$martin->getId());
+        self::assertStringContainsString($late->getRef(), $crawler->filter('table')->text());
+        self::assertStringNotContainsString($draft->getRef(), $crawler->filter('table')->text());
+        self::assertStringContainsString('6', $crawler->filter('table tbody')->text(), '3 x 2 summed in SQL.');
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'?state=draft&supplier_id='.$other->getId());
+        self::assertStringContainsString($draft->getRef(), $crawler->filter('table')->text());
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'?late=1');
+        self::assertStringContainsString($late->getRef(), $crawler->filter('table')->text());
+        self::assertStringNotContainsString($draft->getRef(), $crawler->filter('table')->text());
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$late->getId());
+        self::assertCount(1, $crawler->filter('[data-testid="supplier-order-late"]'));
+    }
+
+    public function testTheSearchIsByPrefixAndStopsAtTwentyResults(): void
+    {
+        $supplier = $this->supplier('Search');
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency(), ['ref' => 'PFX-ROOT-'.uniqid('', false)]);
+        for ($i = 0; $i < 22; ++$i) {
+            $this->factory->productSaleElement($product, ['ref' => 'PFXSEARCH-'.$i]);
+        }
+        $order = $this->draft($supplier, []);
+
+        $this->client->request('GET', self::LIST_URL.'/'.$order->getId().'/search?q=PFXSEARCH-');
+        self::assertCount(20, json_decode((string) $this->client->getResponse()->getContent(), true)['results']);
+
+        $this->client->request('GET', self::LIST_URL.'/'.$order->getId().'/search?q=SEARCH-1');
+        self::assertCount(0, json_decode((string) $this->client->getResponse()->getContent(), true)['results'], 'The middle of a reference does not match.');
+    }
+
+    public function testASendWithoutAnAddressIsRefusedAndTheDraftIsIntact(): void
+    {
+        $supplier = $this->supplier('No address');
+        [$article] = $this->article($supplier, 'NOADDR-A', price: '1');
+        $order = $this->draft($supplier, [$article]);
+
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/send', ['_token' => $this->sessionToken(), 'message' => 'Hello']);
+
+        self::assertSame('draft', $this->reload($order)->getState());
+        self::assertNull($this->reload($order)->getSentAt());
+    }
+
+    public function testThePurchaseOrderIsServedInPdf(): void
+    {
+        $supplier = $this->supplier('Pdf');
+        [$article] = $this->article($supplier, 'PDF-A', price: '1');
+        $order = $this->draft($supplier, [$article]);
+
+        $this->client->request('GET', self::LIST_URL.'/'.$order->getId().'/pdf');
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertSame('application/pdf', $this->client->getResponse()->headers->get('Content-Type'));
+        self::assertStringStartsWith('%PDF', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testWithoutTheSupplierOrderRightNothingIsShownOrWritten(): void
+    {
+        $supplier = $this->supplier('Rights');
+        [$article] = $this->article($supplier, 'RIGHTS-A', price: '1');
+        $order = $this->draft($supplier, [$article]);
+        $token = $this->sessionToken();
+        $before = SupplierOrderQuery::create()->count();
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => self::ALL]));
+
+        foreach (['', '/'.$order->getId(), '/'.$order->getId().'/search?q=R', '/'.$order->getId().'/pdf'] as $path) {
+            $this->client->request('GET', self::LIST_URL.$path);
+            self::assertSame(403, $this->client->getResponse()->getStatusCode(), 'GET '.$path);
+        }
+
+        $this->client->request('POST', self::LIST_URL.'/create', ['_token' => $token, 'supplier_id' => $supplier->getId()]);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/mark-sent', ['_token' => $token]);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/cancel', ['_token' => $token]);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+
+        self::assertSame($before, SupplierOrderQuery::create()->count());
+        self::assertSame('draft', $this->reload($order)->getState());
+
+        $crawler = $this->client->request('GET', '/admin/suppliers');
+        self::assertCount(0, $crawler->filter('[data-testid="bo-nav-purchasing-supplier-orders"]'), 'No menu entry without the right.');
+    }
+
+    public function testAWriteWithoutTheTokenChangesNothing(): void
+    {
+        $supplier = $this->supplier('Token');
+        [$article] = $this->article($supplier, 'TOKEN-A', price: '1');
+        $order = $this->sentOrder($supplier, [$article]);
+        $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne();
+        $before = SupplierOrderQuery::create()->count();
+        $url = self::LIST_URL.'/'.$order->getId();
+
+        $this->client->request('POST', self::LIST_URL.'/create', ['supplier_id' => $supplier->getId()]);
+        $this->client->request('POST', $url.'/lines', ['product_sale_elements_id' => $article->getId(), 'quantity' => '9']);
+        $this->client->request('POST', $url.'/lines/'.$line?->getId(), ['quantity' => '9']);
+        $this->client->request('POST', $url.'/receive', ['received' => [(string) $line?->getId() => '1']]);
+        $this->client->request('POST', $url.'/receive-all');
+        $this->client->request('POST', $url.'/close');
+        $this->client->request('POST', $url.'/cancel');
+
+        self::assertSame($before, SupplierOrderQuery::create()->count());
+        SupplierOrderLineTableMap::clearInstancePool();
+        self::assertSame(3.0, (float) SupplierOrderLineQuery::create()->findPk($line?->getId())?->getQuantity());
+        self::assertSame(0.0, (float) SupplierOrderLineQuery::create()->findPk($line?->getId())?->getReceivedQuantity());
+        self::assertSame('sent', $this->reload($order)->getState());
+    }
+
+    private function supplier(string $name): Supplier
+    {
+        return $this->suppliers->create(new SupplierData(name: $name.' '.uniqid('', false), currencyId: (int) Currency::getDefaultCurrency()->getId()));
+    }
+
+    /**
+     * @return array{ProductSaleElements, Product}
+     */
+    private function article(Supplier $supplier, string $ref, ?float $packQuantity = null, ?string $price = null, ?string $ean = null, float $stock = 5): array
+    {
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency(), ['ref' => $ref.'-'.uniqid('', false)]);
+        $saleElements = $this->factory->productSaleElement($product, ['ref' => $ref, 'quantity' => $stock, 'eanCode' => $ean]);
+        $this->links->attach((int) $supplier->getId(), (int) $saleElements->getId(), new SupplierLinkData(supplierRef: 'S-'.$ref, price: $price, packQuantity: $packQuantity));
+
+        return [$saleElements, $product];
+    }
+
+    /**
+     * @param list<ProductSaleElements> $articles
+     */
+    private function draft(Supplier $supplier, array $articles, float $quantity = 3.0): SupplierOrder
+    {
+        $token = $this->sessionToken();
+        $this->client->request('POST', self::LIST_URL.'/create', ['_token' => $token, 'supplier_id' => $supplier->getId()]);
+        $order = SupplierOrderQuery::create()->filterBySupplierId($supplier->getId())->orderById('desc')->findOne();
+        self::assertNotNull($order);
+
+        foreach ($articles as $article) {
+            $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/lines', ['_token' => $token, 'product_sale_elements_id' => $article->getId(), 'quantity' => (string) $quantity]);
+        }
+
+        return $order;
+    }
+
+    /**
+     * @param list<ProductSaleElements> $articles
+     */
+    private function sentOrder(Supplier $supplier, array $articles, float $quantity = 3.0): SupplierOrder
+    {
+        $order = $this->draft($supplier, $articles, $quantity);
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/mark-sent', ['_token' => $this->sessionToken()]);
+        self::assertSame('sent', $this->reload($order)->getState());
+
+        return $order;
+    }
+
+    private function reload(SupplierOrder $order): SupplierOrder
+    {
+        SupplierOrderTableMap::clearInstancePool();
+
+        return SupplierOrderQuery::create()->findPk($order->getId()) ?? throw new \LogicException('The order is gone.');
+    }
+
+    private function stockOf(ProductSaleElements $saleElements): float
+    {
+        ProductSaleElementsTableMap::clearInstancePool();
+
+        return (float) ProductSaleElementsQuery::create()->findPk($saleElements->getId())?->getQuantity();
+    }
+
+    /**
+     * @param array<string, list<string>> $grants
+     */
+    private function restrictedAdmin(array $grants): Admin
+    {
+        $admin = $this->factory->restrictedAdmin($grants);
+        $admin->eraseCredentials();
+
+        return $admin;
+    }
+
+    private function sessionToken(): string
+    {
+        $html = (string) $this->client->request('GET', self::LIST_URL)->html();
+        self::assertSame(1, preg_match('/<meta name="bo-token" content="([^"]+)"/', $html, $matches), 'The page renders the back-office token.');
+
+        return $matches[1];
+    }
+}
