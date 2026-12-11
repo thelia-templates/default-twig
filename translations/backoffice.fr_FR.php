@@ -4985,7 +4985,7 @@ return [
     'Markup rate' => 'Taux de marque',
     'Revenue excl. tax with a known cost' => 'Chiffre d\'affaires HT avec coût connu',
     'Revenue without a known cost' => 'Chiffre d\'affaires sans coût connu',
-    'Excluding taxes: discounts and refunds deducted, shipping costs and cancelled orders left out. The cost is the one recorded when the order was placed; a line without a known cost is left out of the margin and counted apart.' => 'Hors taxes : remises et remboursements déduits, frais de port et commandes annulées exclus. Le coût est celui retenu à la commande ; une ligne sans coût connu est exclue de la marge et comptée à part.',
+    'Excluding taxes: discounts and refunds deducted, shipping costs left out. Only the paid orders count. The cost is the one recorded when the order was placed; a line without a known cost is left out of the margin and counted apart.' => 'Hors taxes : remises et remboursements déduits, frais de port exclus. Seules les commandes payées comptent. Le coût est celui retenu à la commande ; une ligne sans coût connu est exclue de la marge et comptée à part.',
     'No order in this period.' => 'Aucune commande sur cette période.',
     'Main supplier' => 'Fournisseur principal',
     'Revenue excl. tax' => 'Chiffre d\'affaires HT',

@@ -118,7 +118,7 @@
 
             <p class="text-muted small" data-testid="report-margin-rules">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
-                {{ 'Excluding taxes: discounts and refunds deducted, shipping costs and cancelled orders left out. The cost is the one recorded when the order was placed; a line without a known cost is left out of the margin and counted apart.'|trans }}
+                {{ 'Excluding taxes: discounts and refunds deducted, shipping costs left out. Only the paid orders count. The cost is the one recorded when the order was placed; a line without a known cost is left out of the margin and counted apart.'|trans }}
             </p>
 
             {% if report.rows is empty %}
