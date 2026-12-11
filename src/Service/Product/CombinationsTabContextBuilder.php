@@ -448,11 +448,16 @@ final readonly class CombinationsTabContextBuilder
     {
         return array_map(static fn (OutOfStockPolicy $policy): array => [
             'value' => $policy->value,
-            'label' => match ($policy) {
-                OutOfStockPolicy::Refuse => 'Refuse the sale',
-                OutOfStockPolicy::Unlimited => 'Keep selling',
-                OutOfStockPolicy::Limited => 'Sell up to a limit (preorder)',
-            },
+            'label' => self::stockPolicyLabel($policy->value),
         ], OutOfStockPolicy::cases());
+    }
+
+    private static function stockPolicyLabel(int $policy): string
+    {
+        return match ($policy) {
+            OutOfStockPolicy::Refuse->value => 'Refuse the sale',
+            OutOfStockPolicy::Limited->value => 'Sell up to a limit (preorder)',
+            default => 'Keep selling',
+        };
     }
 }

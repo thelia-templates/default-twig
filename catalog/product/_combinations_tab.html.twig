@@ -376,7 +376,7 @@
                                     </tr>
                                     {% set stock_unit = row.quantity_decimals > 0 ? row.unit_code : null %}
                                     {% if row.quantity <= 0 %}
-                                        {% set low_text = band_texts['out' ~ row.out_of_stock_policy]|replace({ '%limit%': row.preorder_limit|default(0)|format_quantity(row.quantity_decimals, stock_unit) }) %}
+                                        {% set low_text = (band_texts['out' ~ row.out_of_stock_policy] ?? band_texts.out1)|replace({ '%limit%': row.preorder_limit|default(0)|format_quantity(row.quantity_decimals, stock_unit) }) %}
                                     {% else %}
                                         {% set low_text = (row.low_stock_threshold is null ? band_texts.lowShop : band_texts.low)|replace({ '%stock%': row.quantity|format_quantity(row.quantity_decimals, stock_unit), '%threshold%': row.low_stock_threshold_applied|default(0)|format_quantity(row.quantity_decimals, stock_unit) }) %}
                                     {% endif %}

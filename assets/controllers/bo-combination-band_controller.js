@@ -126,7 +126,7 @@ export default class extends Controller {
 
         if (low && this.hasLowTextTarget) {
             this.lowTextTarget.textContent = stock <= 0
-                ? this.fill(this.texts[`out${policy}`] ?? this.texts.out0, { '%limit%': write(limit) })
+                ? this.fill(this.texts[`out${policy}`] ?? this.texts.out1, { '%limit%': write(limit) })
                 : this.fill(own === null ? this.texts.lowShop : this.texts.low, { '%stock%': write(stock), '%threshold%': write(threshold) });
         }
 
