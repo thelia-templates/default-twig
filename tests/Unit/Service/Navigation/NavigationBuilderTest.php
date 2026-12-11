@@ -67,6 +67,9 @@ final class NavigationBuilderTest extends TestCase
         $groups = $this->build(granted: ['admin.supplier'], hasSuppliers: true);
         self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Not without the right on the supplier orders.');
 
+        $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: true, hasReplenishment: false);
+        self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Not on a core without the replenishment.');
+
         $groups = $this->build(granted: ['admin.supplier-order'], hasSuppliers: true, path: '/admin/replenishment');
         self::assertSame(['To order'], $this->labels($this->section($groups, 'purchasing')), 'The right on the supplier orders alone.');
         self::assertTrue($this->section($groups, 'purchasing')->expanded);
@@ -241,6 +244,7 @@ final class NavigationBuilderTest extends TestCase
         array $hiddenSections = [],
         bool $purchasingAvailable = true,
         bool $hasSuppliers = false,
+        bool $hasReplenishment = true,
     ): array {
         $authorization = new class($granted) implements AuthorizationCheckerInterface {
             /** @param list<string> $granted */
@@ -361,9 +365,14 @@ final class NavigationBuilderTest extends TestCase
             }
         };
 
-        $purchasing = new class($purchasingAvailable, $hasSuppliers) extends PurchasingSupport {
-            public function __construct(private readonly bool $available, private readonly bool $suppliers)
+        $purchasing = new class($purchasingAvailable, $hasSuppliers, $hasReplenishment) extends PurchasingSupport {
+            public function __construct(private readonly bool $available, private readonly bool $suppliers, private readonly bool $replenishment)
             {
+            }
+
+            public function hasReplenishment(): bool
+            {
+                return $this->replenishment;
             }
 
             public function isAvailable(): bool
