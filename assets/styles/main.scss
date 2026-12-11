@@ -4070,6 +4070,9 @@ form[data-bo-unsaved-changes-dirty] .bo-group-prices__discard {
     overflow-wrap: anywhere;
 }
 
+// Configuration page (grouped settings cards)
+@import "settings-page";
+
 // Right-to-left corrections for what the utility overrides above cannot reach:
 // Bootstrap component internals and this file's own directional rules. Last, so
 // every `[dir="rtl"]` rule sits after the declaration it corrects.

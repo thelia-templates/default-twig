@@ -90,6 +90,7 @@ import BoPostLinkController from './controllers/bo-post-link_controller.js';
 import BoFreeShippingController from './controllers/bo-free-shipping_controller.js';
 import ConfirmModalController from './controllers/confirm-modal_controller.js';
 import BoSearchShortcutController from './controllers/bo-search-shortcut_controller.js';
+import BoSettingsFilterController from './controllers/bo-settings-filter_controller.js';
 
 const app = Application.start();
 
@@ -180,5 +181,6 @@ app.register('bo-post-link', BoPostLinkController);
 app.register('bo-free-shipping', BoFreeShippingController);
 app.register('confirm-modal', ConfirmModalController);
 app.register('bo-search-shortcut', BoSearchShortcutController);
+app.register('bo-settings-filter', BoSettingsFilterController);
 
 export { app };

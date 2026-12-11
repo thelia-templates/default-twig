@@ -1,0 +1,108 @@
+// Configuration page: settings grouped by trade, one card per setting.
+// Cards come from the page itself and from modules (hooks configuration.*-top,
+// main.top-menu-configuration), so the grid also normalises the legacy
+// `col-md-3` wrappers modules still print.
+
+.bo-settings {
+    // Text that stays at 4.5:1 or more on the page and on the cards: Bootstrap's
+    // secondary text colour (75 % of the body colour) falls just under on both.
+    &__lead {
+        color: var(--bs-body-color);
+    }
+
+    &__search {
+        max-width: 32rem;
+
+        .form-control {
+            border-color: var(--bs-secondary);
+        }
+
+        .form-text {
+            color: var(--bs-body-color);
+        }
+    }
+
+    &__group {
+        margin-bottom: 2rem;
+        // Leaves room under the sticky top bar when the summary jumps here.
+        scroll-margin-top: 4.5rem;
+    }
+
+    &__group-title {
+        font-weight: 600;
+        color: var(--bs-emphasis-color);
+        margin-bottom: .75rem;
+        padding-bottom: .5rem;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+        gap: 1rem;
+
+        > [class*="col-"] {
+            width: auto;
+            max-width: none;
+            padding: 0;
+            margin: 0;
+        }
+    }
+
+    // Same look for the cards printed by modules and by this page.
+    &__grid .card {
+        transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+
+        &:hover {
+            border-color: var(--bs-secondary-color);
+            box-shadow: var(--bs-box-shadow-sm);
+        }
+
+        &:focus-visible {
+            outline: 3px solid var(--bs-body-color);
+            outline-offset: 2px;
+        }
+    }
+
+    &__card .card-body {
+        padding: 1rem;
+    }
+
+    &__icon {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: var(--bs-border-radius);
+        background-color: var(--bs-tertiary-bg);
+        border: 1px solid var(--bs-border-color);
+        color: var(--bs-body-color);
+        font-size: 1.15rem;
+    }
+
+    &__text {
+        display: flex;
+        flex-direction: column;
+        gap: .25rem;
+        min-width: 0;
+    }
+
+    &__title {
+        font-weight: 600;
+        color: var(--bs-emphasis-color);
+    }
+
+    &__description {
+        color: var(--bs-body-color);
+        font-size: .85rem;
+        line-height: 1.4;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bo-settings__grid .card {
+        transition: none;
+    }
+}

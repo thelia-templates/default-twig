@@ -12,112 +12,229 @@
     </nav>
 {% endblock %}
 
+{#
+    The page is data: a group is a trade, a card is a setting with its one-sentence description.
+    A card is shown when the administrator may view its resource and its `enabled` flag allows it;
+    a group with no card and no hook output is not drawn at all. The hooks of each group keep the
+    names modules already listen to.
+#}
 {% set sections = [
     {
-        title: 'Product catalog'|trans,
-        hookTop: 'configuration.catalog-top',
-        hookBottom: 'configuration.catalog-bottom',
+        id: 'store',
+        title: 'Your store'|trans,
         items: [
-            { route: 'admin.configuration.templates.default', label: 'Product templates'|trans, icon: 'bi-collection', resource: 'admin.configuration.template' },
-            { route: 'admin.configuration.attributes.default', label: 'Product attributes'|trans, icon: 'bi-tags', resource: 'admin.configuration.attribute' },
-            { route: 'admin.configuration.features.default', label: 'Product features'|trans, icon: 'bi-list-stars', resource: 'admin.configuration.feature' },
-            { route: 'admin.product-association-type.default', label: 'Product relation types'|trans, icon: 'bi-diagram-3', resource: 'admin.configuration' },
-            { route: 'admin.configuration.messages.default', label: 'Mailing templates'|trans, icon: 'bi-envelope-paper', resource: 'admin.configuration.message' },
-            { route: 'admin.configuration.currencies.default', label: 'Currencies'|trans, icon: 'bi-currency-exchange', resource: 'admin.configuration.currency' },
-            { route: 'admin.configuration.taxes-rules.list', label: 'Tax rules'|trans, icon: 'bi-receipt', resource: 'admin.configuration.tax-rule' },
+            { route: 'admin.configuration.store.default', label: 'Store info'|trans, description: 'Name, address and contact details of your shop, stock handling and price display.'|trans, icon: 'bi-shop', resource: 'admin.configuration.store' },
+            { route: 'admin.sale-unit.default', label: 'Sale units'|trans, description: 'Run several stores or sites on the same catalog, each with its own prices, stock and orders.'|trans, icon: 'bi-shop-window', resource: 'admin.sale-unit' },
+            { route: 'admin.configuration.languages.default', label: 'Languages and URLs'|trans, description: 'Choose the languages of your shop and the web address of each one.'|trans, icon: 'bi-translate', resource: 'admin.configuration.language' },
+            { route: 'admin.configuration.translations', label: 'Translations'|trans, description: 'Edit the texts of your shop, of its e-mails and of the back office, language by language.'|trans, icon: 'bi-globe', resource: 'admin.configuration.translations' },
+            { route: 'admin.configuration.currencies.default', label: 'Currencies'|trans, description: 'Set the currencies you sell in and their exchange rates.'|trans, icon: 'bi-currency-exchange', resource: 'admin.configuration.currency' },
         ],
     },
     {
+        id: 'catalog',
+        title: 'Catalog'|trans,
+        hookTop: 'configuration.catalog-top',
+        hookBottom: 'configuration.catalog-bottom',
+        items: [
+            { route: 'admin.configuration.templates.default', label: 'Product templates'|trans, description: 'Create product types that come with their own attributes and features, to fill product sheets faster.'|trans, icon: 'bi-collection', resource: 'admin.configuration.template' },
+            { route: 'admin.configuration.attributes.default', label: 'Product attributes'|trans, description: 'Define what makes a product vary, such as its size, color or material.'|trans, icon: 'bi-tags', resource: 'admin.configuration.attribute' },
+            { route: 'admin.configuration.features.default', label: 'Product features'|trans, description: 'Define the details that describe a product, such as its material, weight or origin.'|trans, icon: 'bi-list-stars', resource: 'admin.configuration.feature' },
+            { route: 'admin.product-association-type.default', label: 'Product relation types'|trans, description: 'Name the blocks of related products shown on a product sheet, such as accessories or alternatives.'|trans, icon: 'bi-diagram-3', resource: 'admin.configuration' },
+        ],
+    },
+    {
+        id: 'taxes',
+        title: 'Taxes and accounting'|trans,
+        items: [
+            { route: 'admin.configuration.taxes-rules.list', label: 'Tax rules'|trans, description: 'Choose which taxes apply to your products, country by country.'|trans, icon: 'bi-receipt', resource: 'admin.configuration.tax-rule' },
+            { route: 'admin.accounting.edit', label: 'Accounting'|trans, description: 'Enter the accounts your invoices are booked on, for the accounting exports.'|trans, icon: 'bi-journal-text', resource: 'admin.configuration' },
+        ],
+    },
+    {
+        id: 'shipping',
         title: 'Shipping'|trans,
         hookTop: 'configuration.shipping-top',
         hookBottom: 'configuration.shipping-bottom',
         items: [
-            { route: 'admin.configuration.countries.default', label: 'Countries'|trans, icon: 'bi-globe2', resource: 'admin.configuration.country' },
-            { route: 'admin.configuration.states.default', label: 'States / Provinces'|trans, icon: 'bi-pin-map', resource: 'admin.configuration.state' },
-            { route: 'admin.configuration.shipping-zones.default', label: 'Shipping configuration'|trans, icon: 'bi-truck', resource: 'admin.configuration.shipping-zone' },
-            { route: 'admin.configuration.shipping-configuration.default', label: 'Shipping zones management'|trans, icon: 'bi-map', resource: 'admin.configuration.shipping-configuration' },
-            { route: 'admin.delivery-date.list', label: 'Delivery dates'|trans, icon: 'bi-calendar-week', resource: 'admin.configuration.delivery-date' },
-            { route: 'admin.destination-restriction.default', label: 'Destination restrictions'|trans, icon: 'bi-slash-circle', resource: 'admin.configuration.destination-restriction', enabled: destination_restrictions ?? false },
+            { route: 'admin.configuration.countries.default', label: 'Countries'|trans, description: 'Manage the list of countries, whether each one is open to your customers and which have states.'|trans, icon: 'bi-globe2', resource: 'admin.configuration.country' },
+            { route: 'admin.configuration.states.default', label: 'States / Provinces'|trans, description: 'Manage the states and provinces of the countries that use them.'|trans, icon: 'bi-pin-map', resource: 'admin.configuration.state' },
+            { route: 'admin.configuration.shipping-configuration.default', label: 'Shipping zones'|trans, description: 'Group the countries you deliver to, to apply the same rates to them.'|trans, icon: 'bi-map', resource: 'admin.configuration.shipping-configuration' },
+            { route: 'admin.configuration.shipping-zones.default', label: 'Delivery modes per zone'|trans, description: 'Choose which delivery modes are offered in each shipping zone.'|trans, icon: 'bi-truck', resource: 'admin.configuration.shipping-zone' },
+            { route: 'admin.delivery-date.list', label: 'Delivery dates'|trans, description: 'Let customers pick their delivery day or time slot, with the carriers that accept it.'|trans, icon: 'bi-calendar-week', resource: 'admin.configuration.delivery-date' },
+            { route: 'admin.destination-restriction.default', label: 'Destination restrictions'|trans, description: 'Forbid the delivery of some products, such as alcohol, to certain countries or regions.'|trans, icon: 'bi-slash-circle', resource: 'admin.configuration.destination-restriction', enabled: destination_restrictions ?? false },
         ],
     },
     {
-        title: 'Order path'|trans,
+        id: 'checkout',
+        title: 'Checkout'|trans,
         hookTop: 'configuration.order-path.top',
         hookBottom: 'configuration.order-path.bottom',
         items: [
-            { route: 'admin.order-status.default', label: 'Order status'|trans, icon: 'bi-list-check', resource: 'admin.configuration.order-status' },
-            { route: 'admin.checkout-step.list', label: 'Checkout steps'|trans, icon: 'bi-signpost-split', resource: 'admin.configuration.checkout-step' },
-            { route: 'admin.accounting.edit', label: 'Accounting'|trans, icon: 'bi-journal-text', resource: 'admin.configuration' },
-            { route: 'admin.consent.default', label: 'Checkout consents'|trans, icon: 'bi-check2-square', resource: 'admin.configuration.consent' },
-            { route: 'admin.gift-wrapping.default', label: 'Gift wrappings'|trans, icon: 'bi-gift', resource: 'admin.configuration.gift-wrapping' },
-            { route: 'admin.order-return-reason.default', label: 'Return reasons'|trans, icon: 'bi-arrow-return-left', resource: 'admin.configuration.order-return-reason', enabled: thelia_config('order_return_enabled', '0') == '1' },
+            { route: 'admin.order-status.default', label: 'Order status'|trans, description: 'Name the statuses an order goes through, from payment to delivery, and which one can follow which.'|trans, icon: 'bi-list-check', resource: 'admin.configuration.order-status' },
+            { route: 'admin.checkout-step.list', label: 'Checkout steps'|trans, description: 'Choose the steps your customers go through to place an order, and their order.'|trans, icon: 'bi-signpost-split', resource: 'admin.configuration.checkout-step' },
+            { route: 'admin.consent.default', label: 'Checkout consents'|trans, description: 'Add the boxes customers must tick before paying, such as accepting your terms of sale.'|trans, icon: 'bi-check2-square', resource: 'admin.configuration.consent' },
+            { route: 'admin.gift-wrapping.default', label: 'Gift wrappings'|trans, description: 'Offer gift wrapping at checkout, free or paid.'|trans, icon: 'bi-gift', resource: 'admin.configuration.gift-wrapping' },
+            { route: 'admin.order-return-reason.default', label: 'Return reasons'|trans, description: 'Choose the reasons customers can give when they ask to return an order.'|trans, icon: 'bi-arrow-return-left', resource: 'admin.configuration.order-return-reason', enabled: thelia_config('order_return_enabled', '0') == '1' },
         ],
     },
     {
+        id: 'customers',
         title: 'Customers'|trans,
         hookTop: 'configuration.customers.top',
         hookBottom: 'configuration.customers.bottom',
         items: [
-            { route: 'admin.configuration.tags.default', label: 'Customer tags'|trans, icon: 'bi-tag', resource: 'admin.configuration.tag' },
-            { route: 'admin.configuration.customer-groups.default', label: 'Customer groups'|trans, icon: 'bi-people', resource: 'admin.customer.group' },
-            { route: 'admin.configuration.company-roles.list', label: 'Buyer roles'|trans, icon: 'bi-person-badge', resource: 'admin.company' },
-            { route: 'admin.trade_terms.list', label: 'Trade terms'|trans, icon: 'bi-file-earmark-text', resource: 'admin.customer.credit' },
+            { route: 'admin.configuration.customer-titles.default', label: 'Customer titles'|trans, description: 'Manage the titles offered when an account is created, such as Mr or Mrs.'|trans, icon: 'bi-person-vcard', resource: 'admin.customer.title' },
+            { route: 'admin.configuration.translations-customers-title', label: 'Customer title translations'|trans, description: 'Translate the customer titles into each language of your shop.'|trans, icon: 'bi-chat-left-text', resource: 'admin.configuration.translations' },
+            { route: 'admin.configuration.customer-groups.default', label: 'Customer groups'|trans, description: 'Gather customers to give them their own discount, price display and payment methods.'|trans, icon: 'bi-people', resource: 'admin.customer.group' },
+            { route: 'admin.configuration.tags.default', label: 'Customer tags'|trans, description: 'Mark customers with internal labels to sort them. Customers never see these labels.'|trans, icon: 'bi-tag', resource: 'admin.configuration.tag' },
+            { route: 'admin.configuration.company-roles.list', label: 'Buyer roles'|trans, description: 'Define what each buyer of a business customer is allowed to do for the company.'|trans, icon: 'bi-person-badge', resource: 'admin.company' },
+            { route: 'admin.trade_terms.list', label: 'Trade terms'|trans, description: 'Set the payment delay, credit limit and allowed payment and delivery modes of a group, a customer or a company.'|trans, icon: 'bi-file-earmark-text', resource: 'admin.customer.credit' },
         ],
     },
     {
-        title: 'System'|trans,
+        id: 'search',
+        title: 'Search'|trans,
+        items: [
+            { route: 'admin.configuration.search_synonyms.default', label: 'Search synonyms'|trans, description: 'Tell the search that two words mean the same thing, so customers find your products either way.'|trans, icon: 'bi-spellcheck', resource: 'admin.configuration' },
+            { route: 'admin.configuration.search_redirects.default', label: 'Search redirections'|trans, description: 'Send customers who search a given word straight to a product, a category or a page.'|trans, icon: 'bi-arrow-right-circle', resource: 'admin.configuration' },
+        ],
+    },
+    {
+        id: 'emails',
+        title: 'E-mails'|trans,
+        items: [
+            { route: 'admin.configuration.messages.default', label: 'Email templates'|trans, description: 'Edit the content of the e-mails your shop sends, such as the order confirmation.'|trans, icon: 'bi-envelope-paper', resource: 'admin.configuration.message' },
+            { route: 'admin.mailingSystem.default', label: 'Mailing system'|trans, description: 'Set how your shop sends its e-mails and send a test message.'|trans, icon: 'bi-send', resource: 'admin.configuration.mailing-system' },
+        ],
+    },
+    {
+        id: 'team',
+        title: 'Team and access'|trans,
+        items: [
+            { route: 'admin.configuration.administrators.view', label: 'Administrators'|trans, description: 'Create the accounts of the people who work in this back office.'|trans, icon: 'bi-person-gear', resource: 'admin.configuration.administrator', enabled: not sale_unit_restricted() },
+            { route: 'admin.configuration.profiles.list', label: 'Administration profiles'|trans, description: 'Define what each kind of administrator is allowed to see and change.'|trans, icon: 'bi-shield-lock', resource: 'admin.configuration.profile' },
+            { route: 'admin.configuration.admin-logs.view', label: 'Administration logs'|trans, description: 'See who changed what in the back office, and when.'|trans, icon: 'bi-clipboard-data', resource: 'admin.configuration.admin-logs' },
+        ],
+    },
+    {
+        id: 'services',
+        title: 'Connected services'|trans,
+        items: [
+            { route: 'admin.configuration.ai.default', label: 'Artificial intelligence'|trans, description: 'Connect your shop to an artificial intelligence provider to use the AI features.'|trans, icon: 'bi-stars', resource: 'admin.configuration.ai' },
+            { route: 'admin.configuration.webhooks.default', label: 'Webhooks'|trans, description: 'Notify another application each time something happens in your shop.'|trans, icon: 'bi-broadcast', resource: 'admin.configuration.webhook' },
+        ],
+    },
+    {
+        id: 'technical',
+        title: 'Technical'|trans,
+        intro: 'Settings reserved for your integrator or your host.'|trans,
         hookTop: 'configuration.system-top',
         hookBottom: 'configuration.system-bottom',
         items: [
-            { route: 'admin.configuration.store.default', label: 'Store info'|trans, icon: 'bi-shop', resource: 'admin.configuration.store' },
-            { route: 'admin.sale-unit.default', label: 'Sale units'|trans, icon: 'bi-shop-window', resource: 'admin.sale-unit' },
-            { route: 'admin.configuration.variables.default', label: 'System variables'|trans, icon: 'bi-sliders', resource: 'admin.configuration.variable' },
-            { route: 'admin.configuration.profiles.list', label: 'Administration profiles'|trans, icon: 'bi-shield-lock', resource: 'admin.configuration.profile' },
-            { route: 'admin.configuration.administrators.view', label: 'Administrators'|trans, icon: 'bi-people', resource: 'admin.configuration.administrator', enabled: not sale_unit_restricted() },
-            { route: 'admin.configuration.languages.default', label: 'Languages and URLs'|trans, icon: 'bi-translate', resource: 'admin.configuration.language' },
-            { route: 'admin.configuration.translations', label: 'Translations'|trans, icon: 'bi-globe', resource: 'admin.configuration.translations' },
-            { route: 'admin.configuration.translations-customers-title', label: 'Customer title translations'|trans, icon: 'bi-person-badge', resource: 'admin.configuration.translations' },
-            { route: 'admin.mailingSystem.default', label: 'Mailing system'|trans, icon: 'bi-send', resource: 'admin.configuration.mailing-system' },
-            { route: 'admin.configuration.ai.default', label: 'Artificial intelligence'|trans, icon: 'bi-stars', resource: 'admin.configuration.ai' },
-            { route: 'admin.configuration.webhooks.default', label: 'Webhooks'|trans, icon: 'bi-broadcast', resource: 'admin.configuration.webhook' },
-            { route: 'admin.configuration.search_synonyms.default', label: 'Search synonyms'|trans, icon: 'bi-spellcheck', resource: 'admin.configuration' },
-            { route: 'admin.configuration.search_redirects.default', label: 'Search redirections'|trans, icon: 'bi-signpost-split', resource: 'admin.configuration' },
-            { route: 'admin.configuration.admin-logs.view', label: 'Administration logs'|trans, icon: 'bi-clipboard-data', resource: 'admin.configuration.admin-logs' },
-            { route: 'admin.configuration.system-logs.default', label: 'System logs'|trans, icon: 'bi-bug', resource: 'admin.configuration.system-logs' },
-            { route: 'admin.configuration.advanced', label: 'Advanced configuration'|trans, icon: 'bi-tools', resource: 'admin.configuration.advanced' },
-            { route: 'admin.configuration.system-information', label: 'System information'|trans, icon: 'bi-info-circle', resource: 'admin.configuration.advanced' },
-            { route: 'admin.configuration.background-jobs', label: 'Background jobs'|trans, icon: 'bi-hourglass-split', resource: 'admin.configuration.background-jobs' },
-            { route: 'admin.hook', label: 'Hooks'|trans, icon: 'bi-plug', resource: 'admin.hook' },
-            { route: 'admin.module-hook', label: 'Modules attachments'|trans, icon: 'bi-puzzle', resource: 'admin.module-hook' },
+            { route: 'admin.configuration.variables.default', label: 'System variables'|trans, description: 'Internal settings of Thelia. Change them only on the advice of your integrator.'|trans, icon: 'bi-sliders', resource: 'admin.configuration.variable' },
+            { route: 'admin.configuration.advanced', label: 'Advanced configuration'|trans, description: 'Empty the caches of the shop when a change does not show on the site.'|trans, icon: 'bi-tools', resource: 'admin.configuration.advanced' },
+            { route: 'admin.configuration.background-jobs', label: 'Background jobs'|trans, description: 'Follow the tasks your shop runs in the background and replay the ones that failed.'|trans, icon: 'bi-hourglass-split', resource: 'admin.configuration.background-jobs' },
+            { route: 'admin.hook', label: 'Hooks'|trans, description: 'List the places in the pages where modules can add their content.'|trans, icon: 'bi-plug', resource: 'admin.hook' },
+            { route: 'admin.configuration.system-logs.default', label: 'System logs'|trans, description: 'Choose what your shop records in its technical logs, to track down a problem.'|trans, icon: 'bi-bug', resource: 'admin.configuration.system-logs' },
+            { route: 'admin.configuration.system-information', label: 'System information'|trans, description: 'Check the versions of Thelia, PHP and the server, to give them to support.'|trans, icon: 'bi-info-circle', resource: 'admin.configuration.advanced' },
         ],
     },
 ] %}
 
+{% macro card(testid, url, title, description, icon, slug, link_id) %}
+    <div class="bo-settings__item">
+        <a href="{{ url }}"{% if link_id %} id="{{ link_id }}"{% endif %} class="card h-100 text-decoration-none bo-settings__card" aria-labelledby="bo-settings-title-{{ slug }}" aria-describedby="bo-settings-desc-{{ slug }}"{% if testid %} data-testid="{{ testid }}"{% endif %}>
+            <span class="card-body d-flex align-items-start gap-3">
+                <span class="bo-settings__icon" aria-hidden="true"><i class="bi {{ icon }}"></i></span>
+                <span class="bo-settings__text">
+                    <span class="bo-settings__title" id="bo-settings-title-{{ slug }}">{{ title }}</span>
+                    <span class="bo-settings__description" id="bo-settings-desc-{{ slug }}">{{ description }}</span>
+                </span>
+            </span>
+        </a>
+    </div>
+{% endmacro %}
+
 {% block content %}
+    {% import _self as ui %}
     {{ safe_hook('configuration.top') }}
 
-    <div class="container-fluid" data-testid="configuration-page">
-        <h1 class="h3 mb-4">{{ 'Configuration'|trans }}</h1>
+    {# Each group is rendered once into a buffer: the summary above the groups lists only the groups that are drawn. #}
+    {% set groups = [] %}
+    {% for section in sections %}
+        {% set visible_items = section.items|filter((item) => (item.enabled is defined ? item.enabled : true) and is_granted('VIEW', item.resource)) %}
+        {% set hook_top %}{% if section.hookTop is defined %}{{ safe_hook(section.hookTop) }}{% endif %}{% endset %}
+        {% set hook_bottom %}{% if section.hookBottom is defined %}{{ safe_hook(section.hookBottom) }}{% endif %}{% endset %}
+        {% if visible_items|length > 0 or hook_top|trim != '' or hook_bottom|trim != '' %}
+            {% set body %}
+                <div class="bo-settings__group" id="bo-settings-group-{{ section.id }}" data-bo-settings-filter-target="group" data-testid="configuration-group-{{ section.id }}">
+                    <h2 class="h5 bo-settings__group-title">{{ section.title }}</h2>
+                    {% if section.intro is defined %}<p class="bo-settings__lead mb-3">{{ section.intro }}</p>{% endif %}
+                    <div class="bo-settings__grid" data-testid="configuration-section">
+                        {{ hook_top }}
+                        {% for item in visible_items %}
+                            {{ ui.card('configuration-link-' ~ item.route, path(item.route), item.label, item.description, item.icon, item.route|replace({'.': '-', '_': '-'})) }}
+                        {% endfor %}
+                    </div>
+                    {{ hook_bottom }}
+                </div>
+            {% endset %}
+            {% set groups = groups|merge([{ id: section.id, title: section.title, html: body }]) %}
+        {% endif %}
+    {% endfor %}
 
-        {% for section in sections %}
-            {% set visible_items = section.items|filter((item) => (item.enabled is defined ? item.enabled : true) and is_granted('VIEW', item.resource)) %}
-            {% if visible_items|length > 0 or section.hookTop is defined %}
-                <h2 class="h5 text-muted mb-3">{{ section.title }}</h2>
-                <div class="row g-3 mb-4" data-testid="configuration-section">
-                    {% if section.hookTop is defined %}{{ safe_hook(section.hookTop) }}{% endif %}
-                    {% for item in visible_items %}
-                        <div class="col-md-3">
-                            <a href="{{ path(item.route) }}" class="card text-decoration-none h-100" data-testid="configuration-link-{{ item.route }}">
-                                <div class="card-body d-flex align-items-center gap-3">
-                                    <i class="bi {{ item.icon }} fs-3 text-primary" aria-hidden="true"></i>
-                                    <span class="fw-medium text-body">{{ item.label }}</span>
-                                </div>
-                            </a>
-                        </div>
+    {# Settings added by modules through main.top-menu-configuration. #}
+    {% set module_fragments = hook_block('main.top-menu-configuration', { fields: 'id,class,url,title' }) %}
+    {% if module_fragments|length > 0 %}
+        {% set body %}
+            <div class="bo-settings__group" id="bo-settings-group-modules" data-bo-settings-filter-target="group" data-testid="configuration-group-modules">
+                <h2 class="h5 bo-settings__group-title">{{ 'Module settings'|trans }}</h2>
+                <div class="bo-settings__grid" data-testid="configuration-section">
+                    {% for fragment in module_fragments %}
+                        {{ ui.card('configuration-module-link-' ~ loop.index, fragment.url, fragment.title, 'Setting added by an installed module.'|trans, 'bi-puzzle', 'module-' ~ loop.index, fragment.id) }}
                     {% endfor %}
                 </div>
-                {% if section.hookBottom is defined %}{{ safe_hook(section.hookBottom) }}{% endif %}
-            {% endif %}
+            </div>
+        {% endset %}
+        {% set groups = groups|merge([{ id: 'modules', title: 'Module settings'|trans, html: body }]) %}
+    {% endif %}
+
+    <div class="container-fluid bo-settings" data-testid="configuration-page"
+         data-controller="bo-settings-filter"
+         data-bo-settings-filter-one-value="{{ '1 setting found'|trans }}"
+         data-bo-settings-filter-many-value="{{ '%count% settings found'|trans }}"
+         data-bo-settings-filter-none-value="{{ 'No setting found'|trans }}">
+        <h1 class="h3 mb-1">{{ 'Configuration'|trans }}</h1>
+        <p class="bo-settings__lead mb-4">{{ 'Everything you can set up in your shop, grouped by trade.'|trans }}</p>
+
+        {# Hidden until the script is running: without it the field would do nothing. #}
+        <div class="bo-settings__search mb-3" hidden data-bo-settings-filter-target="search" data-testid="configuration-search">
+            <label for="bo-settings-search-field" class="form-label fw-medium">{{ 'Search a setting'|trans }}</label>
+            <input type="search" id="bo-settings-search-field" class="form-control" autocomplete="off"
+                   placeholder="{{ 'For example: shipping, VAT, e-mail'|trans }}"
+                   data-bo-settings-filter-target="field"
+                   data-action="input->bo-settings-filter#filter keydown->bo-settings-filter#clearOnEscape">
+            <p class="form-text mb-0" role="status" aria-live="polite" data-bo-settings-filter-target="status" data-testid="configuration-search-status"></p>
+        </div>
+
+        {% if groups|length > 1 %}
+            <nav class="bo-settings__summary mb-4" aria-label="{{ 'Configuration groups'|trans }}" data-bo-settings-filter-target="summary" data-testid="configuration-summary">
+                <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+                    {% for group in groups %}
+                        <li data-bo-settings-filter-target="summaryItem" data-group="bo-settings-group-{{ group.id }}">
+                            <a href="#bo-settings-group-{{ group.id }}" class="btn btn-sm btn-outline-secondary">{{ group.title }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
+
+        <div class="alert alert-info" hidden data-bo-settings-filter-target="empty" data-testid="configuration-search-empty">
+            {{ 'No setting matches your search. Try another word, or clear the field to see every setting.'|trans }}
+        </div>
+
+        {% for group in groups %}
+            {{ group.html }}
         {% endfor %}
     </div>
 
