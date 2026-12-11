@@ -1,0 +1,412 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Supplier order'|trans }} {{ order.ref }}{% endblock %}
+{% block body_testid %}supplier-order-view{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Purchasing'|trans }}</li>
+            <li class="breadcrumb-item"><a href="{{ path('admin.supplier_order.list') }}">{{ 'Supplier orders'|trans }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ order.ref }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% macro token() %}<input type="hidden" name="_token" value="{{ assignToken() }}">{% endmacro %}
+
+{% block content %}
+    {% import _self as ui %}
+    {% set editable = can_update and is_open %}
+    {% set state_variants = { draft: 'secondary', sent: 'primary', partially_received: 'info', received: 'success', closed: 'dark', cancelled: 'secondary' } %}
+
+    <div class="container-fluid" data-testid="supplier-order-page"
+         data-controller="bo-supplier-order"
+         data-bo-supplier-order-search-url-value="{{ path('admin.supplier_order.search', { id: order_id }) }}"
+         data-bo-supplier-order-add-url-value="{{ path('admin.supplier_order.line.add', { id: order_id }) }}"
+         data-bo-supplier-order-token-value="{{ assignToken() }}"
+         data-bo-supplier-order-currency-value="{{ currency_code }}"
+         data-bo-supplier-order-locale-value="{{ locale }}"
+         data-bo-supplier-order-reload-value="{{ is_draft ? 'false' : 'true' }}"
+         data-bo-supplier-order-ean-map-value="{{ receive_ean_map|json_encode }}"
+         data-bo-supplier-order-unknown-ean-value="{{ 'This code matches no line of the order.'|trans }}"
+         data-bo-supplier-order-surplus-value="{{ 'More than expected: the surplus is accepted.'|trans }}"
+         data-bo-supplier-order-no-result-value="{{ 'No article found.'|trans }}">
+
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h3 mb-1">
+                    {{ order.ref }}
+                    <span class="badge text-bg-{{ state_variants[state] }} ms-2 fs-6" data-testid="supplier-order-state" data-state="{{ state }}">{{ state_label }}</span>
+                    {% if late %}<span class="badge text-bg-danger fs-6" data-testid="supplier-order-late">{{ 'Late'|trans }}</span>{% endif %}
+                </h1>
+                <div class="text-muted">
+                    <a href="{{ path('admin.supplier.view', { id: supplier.id }) }}" data-testid="supplier-order-supplier">{{ supplier.name }}</a>
+                    &middot; {{ 'Currency'|trans }} <span data-testid="supplier-order-currency">{{ currency_code }}</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2" data-testid="supplier-order-actions">
+                <a class="btn btn-outline-secondary" href="{{ path('admin.supplier_order.pdf', { id: order_id }) }}" target="_blank" rel="noopener" data-testid="supplier-order-pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ 'Purchase order (PDF)'|trans }}</a>
+                {% if can_update and (is_draft or resend_needed) %}
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#supplier-order-send-modal" data-testid="supplier-order-send-button"><i class="bi bi-send" aria-hidden="true"></i> {{ is_draft ? 'Send'|trans : 'Resend'|trans }}</button>
+                    <form method="post" action="{{ path('admin.supplier_order.mark-sent', { id: order_id }) }}" class="d-inline">
+                        {{ ui.token() }}
+                        <button type="submit" class="btn btn-outline-primary" data-testid="supplier-order-mark-sent">{{ is_draft ? 'Mark as sent'|trans : 'Mark as sent again'|trans }}</button>
+                    </form>
+                {% endif %}
+                {% if can_update and can_close %}
+                    <form method="post" action="{{ path('admin.supplier_order.close', { id: order_id }) }}" class="d-inline">
+                        {{ ui.token() }}
+                        <button type="submit" class="btn btn-outline-dark" data-testid="supplier-order-close" data-controller="confirm-modal" data-action="click->confirm-modal#confirm" data-confirm-modal-message-value="{{ 'Close this order? What was not received is given up.'|trans }}">{{ 'Close the order'|trans }}</button>
+                    </form>
+                {% endif %}
+                {% if can_update and can_cancel %}
+                    <form method="post" action="{{ path('admin.supplier_order.cancel', { id: order_id }) }}" class="d-inline">
+                        {{ ui.token() }}
+                        <button type="submit" class="btn btn-outline-danger" data-testid="supplier-order-cancel" data-controller="confirm-modal" data-action="click->confirm-modal#confirm" data-confirm-modal-message-value="{{ 'Cancel this order?'|trans }}">{{ 'Cancel the order'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if resend_needed %}
+            <div class="alert alert-warning" role="alert" data-testid="supplier-order-resend-banner">
+                {{ 'The order changed after it was sent. The supplier has not seen the change: send it again.'|trans }}
+            </div>
+        {% endif %}
+        {% if alert == 'send_failed' %}
+            <div class="alert alert-danger" role="alert" data-testid="supplier-order-alert">{{ 'The sending of this order failed.'|trans }}</div>
+        {% elseif alert == 'supplier_inactive' %}
+            <div class="alert alert-warning" role="alert" data-testid="supplier-order-alert">{{ 'The supplier of this order is inactive.'|trans }}</div>
+        {% endif %}
+
+        <div class="card mb-3" data-testid="supplier-order-header">
+            <div class="card-body">
+                <form method="post" action="{{ path('admin.supplier_order.settings', { id: order_id }) }}" class="row g-3 align-items-end">
+                    {{ ui.token() }}
+                    <div class="col-md-3">
+                        <div class="text-muted small">{{ 'Sent on'|trans }}</div>
+                        <div data-testid="supplier-order-sent-at">{{ sent_at }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="supplier-order-expected-on">{{ 'Expected on'|trans }}</label>
+                        <input type="date" class="form-control" id="supplier-order-expected-on" name="expected_on" value="{{ expected_on }}" data-testid="supplier-order-expected-on"{% if not editable %} disabled{% endif %}>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="hidden" name="updates_restock_date" value="0">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="supplier-order-updates-restock" name="updates_restock_date" value="1"{% if updates_restock_date %} checked{% endif %}{% if not can_update %} disabled{% endif %} data-testid="supplier-order-updates-restock">
+                            <label class="form-check-label" for="supplier-order-updates-restock">{{ 'Update the restock date of the preorder articles'|trans }}</label>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        {% if can_update %}<button type="submit" class="btn btn-outline-primary w-100" data-testid="supplier-order-settings-save">{{ 'Save'|trans }}</button>{% endif %}
+                    </div>
+                </form>
+                {% if next_closure %}
+                    <p class="text-muted small mt-3 mb-0" data-testid="supplier-order-next-closure">
+                        <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                        {{ 'Next closure of the supplier: from %from% to %to%.'|trans({ '%from%': next_closure.startsOn|date('Y-m-d'), '%to%': next_closure.endsOn|date('Y-m-d') }) }}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if editable %}
+            <div class="card mb-3" data-testid="supplier-order-add">
+                <div class="card-body position-relative">
+                    <label class="form-label" for="supplier-order-search">{{ 'Add an article: reference, name or EAN code'|trans }}</label>
+                    <input type="search" class="form-control" id="supplier-order-search" autocomplete="off" autofocus
+                           data-bo-supplier-order-target="search"
+                           data-action="input->bo-supplier-order#search keydown->bo-supplier-order#searchKey"
+                           data-testid="supplier-order-search">
+                    <div class="list-group position-absolute shadow w-100 d-none" style="z-index: 10; max-width: 40rem;" data-bo-supplier-order-target="results" data-testid="supplier-order-results"></div>
+                    <div class="form-text" role="status" aria-live="polite" data-bo-supplier-order-target="status" data-testid="supplier-order-status"></div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div data-bo-supplier-order-target="region" data-testid="supplier-order-region"
+             data-so-minimum="{{ minimum is null ? '' : minimum }}" data-so-free="{{ free_shipping is null ? '' : free_shipping }}">
+            <div class="card mb-3">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0" data-testid="supplier-order-lines">
+                        <thead>
+                            <tr>
+                                <th>{{ 'Reference'|trans }}</th>
+                                <th>{{ 'Supplier reference'|trans }}</th>
+                                <th>{{ 'Designation'|trans }}</th>
+                                <th class="text-end">{{ 'Quantity'|trans }}</th>
+                                <th class="text-end">{{ 'Unit price excl. tax'|trans }}</th>
+                                <th class="text-end">{{ 'Total'|trans }}</th>
+                                <th>{{ 'Expected on'|trans }}</th>
+                                {% if editable %}<th><span class="visually-hidden">{{ 'Actions'|trans }}</span></th>{% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for line in lines %}
+                                <tr data-so-line data-line-id="{{ line.id }}" data-testid="supplier-order-line-{{ line.id }}">
+                                    <td>{{ line.ref }}{% if line.deleted %} <span class="badge text-bg-secondary" data-testid="line-deleted">{{ 'Article deleted'|trans }}</span>{% endif %}</td>
+                                    <td>{{ line.supplier_ref ?: '-' }}</td>
+                                    <td>{{ line.title }}</td>
+                                    <td class="text-end">
+                                        {% if editable %}
+                                            <form method="post" id="so-line-form-{{ line.id }}" action="{{ path('admin.supplier_order.line.save', { id: order_id, lineId: line.id }) }}" data-bo-supplier-order-target="lineForm">{{ ui.token() }}</form>
+                                            <input type="number" form="so-line-form-{{ line.id }}" name="quantity" min="0" step="any" class="form-control form-control-sm text-end ms-auto" style="max-width: 7rem;" value="{{ line.quantity_label }}" data-so-qty data-action="input->bo-supplier-order#recompute change->bo-supplier-order#saveLine" data-testid="line-quantity" aria-label="{{ 'Quantity'|trans }}">
+                                        {% else %}
+                                            <span data-so-qty-text data-testid="line-quantity-text">{{ line.quantity_label }}</span>
+                                        {% endif %}
+                                        {% if line.confirmed_quantity is not null and line.gap %}
+                                            <div><span class="badge text-bg-warning" data-testid="line-gap">{{ 'Confirmed: %quantity%'|trans({ '%quantity%': line.confirmed_quantity_label }) }}</span></div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if editable %}
+                                            <input type="text" inputmode="decimal" form="so-line-form-{{ line.id }}" name="unit_price" class="form-control form-control-sm text-end ms-auto" style="max-width: 8rem;" value="{{ line.unit_price }}" data-so-price data-action="input->bo-supplier-order#recompute change->bo-supplier-order#saveLine" data-testid="line-price" aria-label="{{ 'Unit price excl. tax'|trans }}">
+                                        {% else %}
+                                            <span dir="ltr">{{ line.unit_price_label }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end"><span dir="ltr" data-so-line-total data-testid="line-total">{{ line.total_label }}</span></td>
+                                    <td>
+                                        {{ line.expected_on_label }}
+                                        {% if line.gap and line.confirmed_on and line.confirmed_on != line.expected_on %}<span class="badge text-bg-warning" data-testid="line-date-gap">{{ 'Confirmed'|trans }}</span>{% endif %}
+                                        {% if line.late and awaits_goods %}<span class="badge text-bg-danger" data-testid="line-late">{{ 'Late'|trans }}</span>{% endif %}
+                                    </td>
+                                    {% if editable %}
+                                        <td class="text-end">
+                                            {% if line.received == 0 %}
+                                                <form method="post" action="{{ path('admin.supplier_order.line.delete', { id: order_id, lineId: line.id }) }}" class="d-inline">
+                                                    {{ ui.token() }}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ 'Remove the line'|trans }}" data-testid="line-delete"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="8" class="text-center text-muted py-4" data-testid="supplier-order-no-line">{{ 'No line yet. Search an article above, or scan its EAN code.'|trans }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="row justify-content-end mb-3" data-testid="supplier-order-totals">
+                <div class="col-md-5 col-lg-4">
+                    <dl class="row mb-2">
+                        <dt class="col-7">{{ 'Total excl. tax'|trans }}</dt>
+                        <dd class="col-5 text-end fw-semibold" dir="ltr" data-so-total data-testid="supplier-order-total">{{ total_label }}</dd>
+                        {% if free_shipping is not null %}
+                            <dt class="col-7">{{ 'Left for free shipping'|trans }} <span class="text-muted small">({{ free_shipping_label }})</span></dt>
+                            <dd class="col-5 text-end" dir="ltr" data-so-franco data-testid="supplier-order-franco">{{ left_for_free_shipping_label }}</dd>
+                        {% endif %}
+                    </dl>
+                    {% if minimum is not null %}
+                        <div class="alert alert-warning py-2{% if not below_minimum %} d-none{% endif %}" role="status" data-so-minimum-alert data-testid="supplier-order-minimum-alert">
+                            {{ 'Under the minimum order of the supplier (%minimum%). The order can still be sent.'|trans({ '%minimum%': minimum_label }) }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if awaits_goods or has_confirmation %}
+            <div class="card mb-3" id="supplier-order-confirmation-card" data-testid="supplier-order-confirmation-card">
+                <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <h2 class="h6 mb-0">{{ 'Confirmation of the supplier'|trans }}
+                        {% if acknowledged_on or acknowledgement_ref %}
+                            <span class="text-muted fw-normal" data-testid="supplier-order-ack-summary">&middot; {{ acknowledgement_ref }} {{ acknowledged_on }}</span>
+                        {% endif %}
+                    </h2>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#supplier-order-confirmation" aria-expanded="false" aria-controls="supplier-order-confirmation" data-testid="supplier-order-confirmation-toggle">{{ 'Show'|trans }}</button>
+                </div>
+                <div class="collapse" id="supplier-order-confirmation" data-testid="supplier-order-confirmation">
+                    <form method="post" action="{{ path('admin.supplier_order.confirm', { id: order_id }) }}" class="card-body">
+                        {{ ui.token() }}
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-3">
+                                <label class="form-label" for="supplier-order-ack-date">{{ 'Date of the acknowledgement'|trans }}</label>
+                                <input type="date" class="form-control" id="supplier-order-ack-date" name="acknowledged_on" value="{{ acknowledged_on }}" data-testid="ack-date"{% if not awaits_goods or not can_update %} disabled{% endif %}>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="supplier-order-ack-ref">{{ 'Reference of the acknowledgement'|trans }}</label>
+                                <input type="text" class="form-control" id="supplier-order-ack-ref" name="acknowledgement_ref" maxlength="255" value="{{ acknowledgement_ref }}" data-testid="ack-ref"{% if not awaits_goods or not can_update %} disabled{% endif %}>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>{{ 'Reference'|trans }}</th>
+                                        <th class="text-end">{{ 'Ordered'|trans }}</th>
+                                        <th class="text-end">{{ 'Confirmed quantity'|trans }}</th>
+                                        <th>{{ 'Planned date'|trans }}</th>
+                                        <th>{{ 'Confirmed date'|trans }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for line in lines %}
+                                        <tr data-testid="confirm-line-{{ line.id }}">
+                                            <td>{{ line.ref }}</td>
+                                            <td class="text-end">{{ line.quantity_label }}</td>
+                                            <td class="text-end"><input type="number" min="0" step="any" class="form-control form-control-sm text-end ms-auto" style="max-width: 7rem;" name="lines[{{ line.id }}][quantity]" value="{{ line.confirmed_quantity_label }}" data-testid="confirm-quantity"{% if not awaits_goods or not can_update %} disabled{% endif %}></td>
+                                            <td>{{ line.expected_on ?: '-' }}</td>
+                                            <td><input type="date" class="form-control form-control-sm" style="max-width: 11rem;" name="lines[{{ line.id }}][date]" value="{{ line.confirmed_on }}" data-testid="confirm-date"{% if not awaits_goods or not can_update %} disabled{% endif %}></td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if awaits_goods and can_update %}
+                            <button type="submit" class="btn btn-primary" data-testid="supplier-order-confirm-submit">{{ 'Save the confirmation'|trans }}</button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if awaits_goods and can_update %}
+            <form method="post" action="{{ path('admin.supplier_order.receive', { id: order_id }) }}" class="card mb-3" data-testid="supplier-order-receive">
+                {{ ui.token() }}
+                <div class="card-header"><h2 class="h6 mb-0">{{ 'Reception'|trans }}</h2></div>
+                <div class="card-body">
+                    <div class="mb-3" style="max-width: 28rem;">
+                        <label class="form-label" for="supplier-order-scan">{{ 'Scan an EAN code: it adds one to the line'|trans }}</label>
+                        <input type="text" class="form-control" id="supplier-order-scan" autocomplete="off" data-bo-supplier-order-target="scan" data-action="keydown->bo-supplier-order#scanKey" data-testid="supplier-order-scan">
+                        <div class="form-text" role="status" aria-live="polite" data-bo-supplier-order-target="scanStatus" data-testid="supplier-order-scan-status"></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-3" data-testid="supplier-order-receive-lines">
+                            <thead>
+                                <tr>
+                                    <th>{{ 'Reference'|trans }}</th>
+                                    <th>{{ 'Designation'|trans }}</th>
+                                    <th class="text-end">{{ 'Ordered'|trans }}</th>
+                                    <th class="text-end">{{ 'Already received'|trans }}</th>
+                                    <th class="text-end">{{ 'Still expected'|trans }}</th>
+                                    <th class="text-end">{{ 'Received now'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for line in lines %}
+                                    <tr data-testid="receive-line-{{ line.id }}">
+                                        <td>{{ line.ref }}</td>
+                                        <td>{{ line.title }}</td>
+                                        <td class="text-end">{{ line.confirmed_quantity_label ?: line.quantity_label }}</td>
+                                        <td class="text-end">{{ line.received_label }}</td>
+                                        <td class="text-end">{{ line.still_expected_label }}</td>
+                                        <td class="text-end">
+                                            {% if line.deleted %}
+                                                <span class="text-muted small" data-testid="receive-deleted">{{ 'Article deleted: close the order to give it up.'|trans }}</span>
+                                            {% else %}
+                                                <input type="number" min="0" step="any" class="form-control form-control-sm text-end ms-auto" style="max-width: 7rem;" name="received[{{ line.id }}]" value="{{ line.still_expected_label }}" data-so-received data-line-id="{{ line.id }}" data-expected="{{ line.still_expected }}" data-action="input->bo-supplier-order#checkSurplus" data-testid="receive-quantity" aria-label="{{ 'Received now'|trans }}">
+                                                <div class="text-warning small d-none" data-so-surplus data-testid="receive-surplus"></div>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <input type="hidden" name="update_purchase_price" value="0">
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="supplier-order-update-price" name="update_purchase_price" value="1" checked data-testid="receive-update-price">
+                        <label class="form-check-label" for="supplier-order-update-price">{{ 'Update the purchase price of the articles'|trans }}</label>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary" data-testid="receive-submit">{{ 'Receive'|trans }}</button>
+                        <button type="submit" class="btn btn-outline-primary" formaction="{{ path('admin.supplier_order.receive-all', { id: order_id }) }}" formnovalidate data-testid="receive-all">{{ 'Receive everything'|trans }}</button>
+                    </div>
+                </div>
+            </form>
+        {% endif %}
+
+        {% if receptions %}
+            <div class="card mb-3" data-testid="supplier-order-receptions">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="h6 mb-0">{{ 'Receptions'|trans }}</h2>
+                    {% if can_update and can_cancel_reception %}
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#supplier-order-cancel-reception-modal" data-testid="cancel-reception-button">{{ 'Cancel the last reception'|trans }}</button>
+                    {% endif %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>{{ 'Date'|trans }}</th><th>{{ 'By'|trans }}</th><th>{{ 'Lines'|trans }}</th><th>{{ 'State'|trans }}</th></tr></thead>
+                        <tbody>
+                            {% for reception in receptions %}
+                                <tr data-testid="reception-{{ reception.id }}" data-cancelled="{{ reception.cancelled ? '1' : '0' }}">
+                                    <td>{{ reception.received_at }}</td>
+                                    <td>{{ reception.author }}</td>
+                                    <td>{{ reception.quantities|length }}</td>
+                                    <td>{% if reception.cancelled %}<span class="badge text-bg-secondary">{{ 'Cancelled on %date% by %author%'|trans({ '%date%': reception.cancelled_at, '%author%': reception.cancelled_by }) }}</span>{% else %}<span class="badge text-bg-success">{{ 'In stock'|trans }}</span>{% endif %}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if can_update and (is_draft or resend_needed) %}
+        <div class="modal fade" id="supplier-order-send-modal" tabindex="-1" aria-labelledby="supplier-order-send-title" aria-hidden="true" data-testid="supplier-order-send-modal">
+            <div class="modal-dialog">
+                <form method="post" action="{{ path('admin.supplier_order.send', { id: order_id }) }}" class="modal-content">
+                    {{ ui.token() }}
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="supplier-order-send-title">{{ 'Send the purchase order'|trans }}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted small">{{ 'The purchase order goes in PDF to the order e-mail address of the supplier.'|trans }}</p>
+                        <label class="form-label" for="supplier-order-message">{{ 'Message'|trans }}</label>
+                        <textarea class="form-control mb-3" id="supplier-order-message" name="message" rows="5" data-testid="supplier-order-message">{{ default_message }}</textarea>
+                        {% if store_email %}
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="supplier-order-copy" name="copy_to_store" value="1" checked data-testid="supplier-order-copy">
+                                <label class="form-check-label" for="supplier-order-copy">{{ 'Send a copy to the shop (%email%)'|trans({ '%email%': store_email }) }}</label>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'Cancel'|trans }}</button>
+                        <button type="submit" class="btn btn-primary" data-testid="supplier-order-send-submit">{{ 'Send'|trans }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if can_update and can_cancel_reception %}
+        <div class="modal fade" id="supplier-order-cancel-reception-modal" tabindex="-1" aria-labelledby="supplier-order-cancel-reception-title" aria-hidden="true" data-testid="cancel-reception-modal">
+            <div class="modal-dialog">
+                <form method="post" action="{{ path('admin.supplier_order.cancel-reception', { id: order_id }) }}" class="modal-content">
+                    {{ ui.token() }}
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="supplier-order-cancel-reception-title">{{ 'Cancel the last reception'|trans }}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>{{ 'The goods of the last reception leave the stock again.'|trans }}</p>
+                        {% if last_reception_warnings %}
+                            <div class="alert alert-warning" role="alert" data-testid="cancel-reception-warning">
+                                {{ 'Part of it was sold since: the stock of these articles will go below what the reception brought in.'|trans }}
+                                <ul class="mb-0 mt-2">
+                                    {% for warning in last_reception_warnings %}
+                                        <li>{{ warning.title }}: {{ 'in stock %stock%, received %received%'|trans({ '%stock%': warning.stock, '%received%': warning.received }) }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'Keep it'|trans }}</button>
+                        <button type="submit" class="btn btn-danger" data-testid="cancel-reception-submit">{{ 'Cancel the reception'|trans }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
