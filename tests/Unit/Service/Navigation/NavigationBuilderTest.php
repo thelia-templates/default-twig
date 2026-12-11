@@ -69,6 +69,14 @@ final class NavigationBuilderTest extends TestCase
         self::assertTrue($current->expanded, 'open on the sheet of an order');
     }
 
+    public function testTheMarginsFollowTheRightOnThePurchasePricesInTheStatistics(): void
+    {
+        self::assertContains('Margins', $this->labels($this->section($this->build(granted: ['admin.purchase-price']), 'reports')));
+        self::assertNotContains('Margins', $this->labels($this->section($this->build(granted: ['admin.order', 'admin.supplier']), 'reports')), 'The orders and the suppliers do not open the margins.');
+        self::assertNotContains('reports', $this->sectionKeys($this->build(granted: ['admin.purchase-price'], purchasingAvailable: false)), 'On a core without the purchasing.');
+        self::assertTrue($this->section($this->build(granted: ['admin.purchase-price'], path: '/admin/reports/margin'), 'reports')->expanded);
+    }
+
     public function testThePurchasingSectionIsCurrentOnTheSupplierScreens(): void
     {
         $purchasing = $this->section($this->build(granted: ['admin.supplier'], path: '/admin/suppliers/12'), 'purchasing');

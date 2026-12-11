@@ -1,0 +1,165 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{#
+    Reports > Margins.
+
+    Expects `report`, the array MarginScreens::report() builds, or null on a core that does not
+    compute margins yet. Amounts exclude taxes, in the default currency.
+#}
+
+{% block title %}{{ 'Margins'|trans }}{% endblock %}
+{% block body_testid %}reports-margin{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Reports'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Margins'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% macro rate(value) %}{% if value is null %}<span class="text-muted">-</span>{% else %}{{ value|format_number({fraction_digit: 2}) }} %{% endif %}{% endmacro %}
+{% macro coefficient(value) %}{% if value is null %}<span class="text-muted">-</span>{% else %}{{ value|format_number({fraction_digit: 2}) }}{% endif %}{% endmacro %}
+
+{% block content %}
+    <div class="container-fluid" data-testid="report-margin">
+        <h1 class="h3 mb-3">{{ 'Margins'|trans }}</h1>
+
+        {% if report is null %}
+            <div class="alert alert-warning d-flex align-items-start gap-2" data-testid="report-margin-unavailable">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span>{{ 'This screen needs a more recent version of Thelia.'|trans }}</span>
+            </div>
+        {% else %}
+            {% set currency = report.currency %}
+            {% set total = report.total %}
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-1" data-testid="report-period-options">
+                    {% for option in report.periodOptions %}
+                        <a href="{{ option.url }}" class="btn btn-sm {{ option.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                           data-testid="report-period-{{ option.value }}"{% if option.active %} aria-current="true"{% endif %}>{{ option.label }}</a>
+                    {% endfor %}
+                </div>
+
+                <form method="get" action="{{ report.formUrl }}" class="d-flex flex-wrap align-items-center gap-2" data-testid="report-custom-period">
+                    <input type="hidden" name="period" value="custom">
+                    {% for name, value in report.formFields %}
+                        <input type="hidden" name="{{ name }}" value="{{ value }}">
+                    {% endfor %}
+                    <label for="report-from" class="form-label small mb-0">{{ 'From'|trans }}</label>
+                    <input type="date" id="report-from" name="from" class="form-control form-control-sm w-auto" required
+                           max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.from|date('Y-m-d') }}" data-testid="report-from">
+                    <label for="report-to" class="form-label small mb-0">{{ 'to'|trans }}</label>
+                    <input type="date" id="report-to" name="to" class="form-control form-control-sm w-auto" required
+                           max="{{ 'now'|date('Y-m-d') }}" value="{{ report.range.to|date('Y-m-d') }}" data-testid="report-to">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="report-apply">{{ 'Apply'|trans }}</button>
+                </form>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'Group by'|trans }}" data-testid="report-margin-groupings">
+                    {% set grouping_labels = { product: 'By product'|trans, category: 'By category'|trans, supplier: 'By main supplier'|trans } %}
+                    {% for option in report.groupings %}
+                        <a href="{{ option.url }}" class="btn {{ option.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                           data-testid="report-margin-by-{{ option.value }}"{% if option.active %} aria-current="true"{% endif %}>{{ grouping_labels[option.value] }}</a>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="text-muted small" data-testid="report-range">
+                        {{ report.range.from|format_date('medium') }} - {{ report.range.to|format_date('medium') }}
+                    </span>
+                    {% if report.export is not null %}
+                        <form method="post" action="{{ report.export.url }}" data-testid="report-export-form">
+                            <input type="hidden" name="_token" value="{{ assignToken() }}">
+                            <input type="hidden" name="serializer" value="thelia.csv">
+                            <input type="hidden" name="language" value="{{ report.export.languageId }}">
+                            <input type="hidden" name="range_start" value="{{ report.export.from }}">
+                            <input type="hidden" name="range_end" value="{{ report.export.to }}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="report-export-button">
+                                <i class="bi bi-cloud-download" aria-hidden="true"></i>
+                                {{ 'Export'|trans }}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-body d-flex flex-wrap align-items-center gap-5">
+                    <div>
+                        <div class="text-muted small">{{ 'Margin excl. tax'|trans }}</div>
+                        <div class="display-6 fw-semibold" data-testid="report-margin-total">
+                            {% if total.margin is null %}<span class="text-muted">-</span>{% else %}{{ total.margin.amount|format_currency(currency) }}{% endif %}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-muted small">{{ 'Markup rate'|trans }}</div>
+                        <div class="display-6 fw-semibold" data-testid="report-margin-markup-rate">{{ _self.rate(total.margin.markupRate ?? null) }}</div>
+                    </div>
+                    <div>
+                        <div class="text-muted small">{{ 'Revenue excl. tax with a known cost'|trans }}</div>
+                        <div class="fs-4 fw-semibold" data-testid="report-margin-revenue">{{ total.revenue|format_currency(currency) }}</div>
+                    </div>
+                    <div>
+                        <div class="text-muted small">{{ 'Revenue without a known cost'|trans }}</div>
+                        <div class="fs-4 fw-semibold" data-testid="report-margin-without-cost">
+                            {{ total.revenueWithoutCost|format_currency(currency) }}
+                            {% if total.shareWithoutCost is not null %}
+                                <span class="fs-6 text-muted">({{ total.shareWithoutCost|format_number({fraction_digit: 2}) }} %)</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-muted small" data-testid="report-margin-rules">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                {{ 'Excluding taxes: discounts and refunds deducted, shipping costs and cancelled orders left out. The cost is the one recorded when the order was placed; a line without a known cost is left out of the margin and counted apart.'|trans }}
+            </p>
+
+            {% if report.rows is empty %}
+                <div class="alert alert-info" data-testid="report-margin-empty">{{ 'No order in this period.'|trans }}</div>
+            {% else %}
+                <div class="card shadow-sm border-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0" data-testid="report-margin-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ {product: 'Product'|trans, category: 'Category'|trans, supplier: 'Main supplier'|trans}[report.grouping] }}</th>
+                                    <th scope="col" class="text-end">{{ 'Quantity'|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'Revenue excl. tax'|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'Cost'|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'Margin'|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'Markup rate'|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'Coefficient'|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'Without a known cost'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in report.rows %}
+                                    <tr data-testid="report-margin-row">
+                                        <td>
+                                            {% if row.label is not null %}{{ row.label }}{% elseif row.key is null %}<span class="text-muted">{{ report.grouping == 'supplier' ? 'No main supplier'|trans : (report.grouping == 'category' ? 'No category'|trans : 'Unknown product'|trans) }}</span>{% else %}#{{ row.key }}{% endif %}
+                                            {% if row.reference is not null %}<div class="small text-muted">{{ row.reference }}</div>{% endif %}
+                                        </td>
+                                        <td class="text-end">{{ row.quantity|format_number }}</td>
+                                        <td class="text-end">{{ row.revenue|format_currency(currency) }}</td>
+                                        <td class="text-end">{% if row.margin is null %}<span class="text-muted">-</span>{% else %}{{ row.cost|format_currency(currency) }}{% endif %}</td>
+                                        <td class="text-end fw-semibold{% if row.margin is not null and row.margin.amount < 0 %} text-danger{% endif %}" data-testid="report-margin-amount">{% if row.margin is null %}<span class="text-muted">-</span>{% else %}{{ row.margin.amount|format_currency(currency) }}{% endif %}</td>
+                                        <td class="text-end">{{ _self.rate(row.margin.markupRate ?? null) }}</td>
+                                        <td class="text-end">{{ _self.coefficient(row.margin.coefficient ?? null) }}</td>
+                                        <td class="text-end">{% if row.revenueWithoutCost != 0 %}{{ row.revenueWithoutCost|format_currency(currency) }}{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

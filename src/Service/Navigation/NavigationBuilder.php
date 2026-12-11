@@ -20,6 +20,7 @@ use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationGroup;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationMatch;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSection;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -383,6 +384,11 @@ final readonly class NavigationBuilder
                 new NavigationMatch(pathPrefixes: ['/admin/reports/sales']),
                 'bo-nav-sales-report',
             );
+        }
+
+        // The margins show what the shop pays for its goods: the right on the purchase prices alone opens them.
+        if ($this->purchasing->isAvailable() && MarginScreens::coreComputesMargins() && $this->granted(MarginScreens::RESOURCE)) {
+            $entries[] = $this->entry('Margins', MarginScreens::ROUTE, new NavigationMatch(pathPrefixes: ['/admin/reports/margin']), 'bo-nav-margin-report');
         }
 
         if ($this->facts->customerReportsAvailable() && $readsCustomers) {
