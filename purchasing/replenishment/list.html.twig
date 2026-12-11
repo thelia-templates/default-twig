@@ -48,17 +48,17 @@
                 </div>
             </div>
         {% else %}
-            <form method="post" action="{{ path('admin.replenishment.create-orders') }}" data-testid="replenishment-form">
+            <form method="post" action="{{ path('admin.replenishment.create-orders') }}" data-testid="replenishment-form" data-controller="bo-replenishment" data-bo-replenishment-locale-value="{{ app.request.locale|replace({'_': '-'}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
 
                 {% for group in groups %}
                     {% set with_supplier = group.supplier_id is not null %}
                     <div class="card shadow-sm mb-3" data-testid="replenishment-group" data-group="{{ group.key }}"
-                         {% if with_supplier %}data-controller="bo-replenishment-group" data-bo-replenishment-group-supplier-value="{{ group.supplier_id }}" data-bo-replenishment-group-free-shipping-value="{{ group.free_shipping ?? '' }}" data-bo-replenishment-group-currency-value="{{ group.currency_code ?? '' }}" data-bo-replenishment-group-locale-value="{{ app.request.locale|replace({'_': '-'}) }}"{% endif %}>
+                         {% if with_supplier %}data-replenishment-group data-supplier-id="{{ group.supplier_id }}" data-free-shipping="{{ group.free_shipping ?? '' }}" data-currency="{{ group.currency_code ?? '' }}"{% endif %}>
                         <div class="card-header bg-body-tertiary d-flex flex-wrap align-items-center justify-content-between gap-2">
                             <h2 class="h6 mb-0 d-flex align-items-center gap-2">
                                 {% if with_supplier and can_create %}
-                                    <input type="checkbox" class="form-check-input mt-0" data-bo-replenishment-group-target="all" data-action="change->bo-replenishment-group#toggleAll" aria-label="{{ 'Select the lines of %name%'|trans({'%name%': group.name}) }}" data-testid="replenishment-group-check">
+                                    <input type="checkbox" class="form-check-input mt-0" data-replenishment-all data-action="change->bo-replenishment#toggleAll" aria-label="{{ 'Select the lines of %name%'|trans({'%name%': group.name}) }}" data-testid="replenishment-group-check">
                                 {% endif %}
                                 {% if with_supplier %}
                                     <a href="{{ path('admin.supplier.view', {id: group.supplier_id}) }}" class="text-decoration-none">{{ group.name }}</a>
@@ -69,11 +69,11 @@
                             </h2>
                             {% if with_supplier and group.total is not null %}
                                 <div class="small text-end" data-testid="replenishment-group-totals">
-                                    {{ 'Total'|trans }} <strong data-bo-replenishment-group-target="total" data-testid="replenishment-group-total">{{ group.total|format_currency(group.currency_code ?? 'EUR') }}</strong>
+                                    {{ 'Total'|trans }} <strong data-replenishment-total data-testid="replenishment-group-total">{{ group.total|format_currency(group.currency_code ?? 'EUR') }}</strong>
                                     {% if group.free_shipping is not null %}
                                         <span class="ms-2 text-body-secondary" data-testid="replenishment-group-free-shipping">
                                             {{ 'Free shipping from %amount%'|trans({'%amount%': group.free_shipping|format_currency(group.currency_code ?? 'EUR')}) }} ·
-                                            <span data-bo-replenishment-group-target="remaining" data-left-template="{{ '%amount% left'|trans }}" data-reached-text="{{ 'reached'|trans }}">{% if group.remaining > 0 %}{{ '%amount% left'|trans({'%amount%': group.remaining|format_currency(group.currency_code ?? 'EUR')}) }}{% else %}{{ 'reached'|trans }}{% endif %}</span>
+                                            <span data-replenishment-remaining data-left-template="{{ '%amount% left'|trans }}" data-reached-text="{{ 'reached'|trans }}">{% if group.remaining > 0 %}{{ '%amount% left'|trans({'%amount%': group.remaining|format_currency(group.currency_code ?? 'EUR')}) }}{% else %}{{ 'reached'|trans }}{% endif %}</span>
                                         </span>
                                     {% endif %}
                                 </div>
@@ -113,11 +113,11 @@
                                 </thead>
                                 <tbody>
                                     {% for line in group.lines %}
-                                        <tr data-testid="replenishment-line" data-combination="{{ line.id }}"{% if with_supplier %} data-bo-replenishment-group-target="line" data-price="{{ line.unit_price ?? '' }}"{% endif %}>
+                                        <tr data-testid="replenishment-line" data-combination="{{ line.id }}"{% if with_supplier %} data-bo-replenishment-target="line" data-needed="{{ line.needed_quantity }}" data-decimals="{{ line.decimals }}" data-terms="{{ line.terms|json_encode|e('html_attr') }}"{% endif %}>
                                             {% if with_supplier and can_create %}
                                                 <td class="text-center">
                                                     <input type="checkbox" class="form-check-input" name="lines[{{ line.id }}][selected]" value="1"{% if line.checked %} checked{% endif %}
-                                                           data-bo-replenishment-group-target="check" data-action="change->bo-replenishment-group#refresh"
+                                                           data-replenishment-check data-action="change->bo-replenishment#refresh"
                                                            aria-label="{{ 'Order %ref%'|trans({'%ref%': line.ref}) }}" data-testid="replenishment-line-check">
                                                 </td>
                                             {% endif %}
@@ -147,34 +147,32 @@
                                             <td class="text-end">
                                                 {% if with_supplier and can_create %}
                                                     <input type="number" class="form-control form-control-sm text-end" name="lines[{{ line.id }}][quantity]" value="{{ line.quantity }}" min="0" step="{{ line.step }}"
-                                                           data-bo-replenishment-group-target="quantity" data-action="input->bo-replenishment-group#refresh"
+                                                           data-replenishment-quantity data-action="input->bo-replenishment#refresh"
                                                            aria-label="{{ 'Quantity of %ref%'|trans({'%ref%': line.ref}) }}" data-testid="replenishment-line-quantity">
                                                 {% else %}
                                                     <span data-testid="replenishment-line-quantity">{{ line.quantity|format_quantity(line.decimals, line.unit_code) }}</span>
                                                 {% endif %}
-                                                {% if line.minimum or line.pack %}
-                                                    <div class="small text-body-secondary">
-                                                        {% if line.minimum %}{{ 'min. %quantity%'|trans({'%quantity%': line.minimum|format_quantity(line.decimals, line.unit_code)}) }}{% endif %}
-                                                        {% if line.pack %}{{ 'by %quantity%'|trans({'%quantity%': line.pack|format_quantity(line.decimals, line.unit_code)}) }}{% endif %}
-                                                    </div>
-                                                {% endif %}
+                                                <div class="small text-body-secondary" data-replenishment-terms data-minimum-template="{{ 'min. %quantity%'|trans }}" data-pack-template="{{ 'by %quantity%'|trans }}" data-testid="replenishment-line-terms">
+                                                    {% if line.minimum %}{{ 'min. %quantity%'|trans({'%quantity%': line.minimum|format_quantity(line.decimals, line.unit_code)}) }}{% endif %}
+                                                    {% if line.pack %}{{ 'by %quantity%'|trans({'%quantity%': line.pack|format_quantity(line.decimals, line.unit_code)}) }}{% endif %}
+                                                </div>
                                             </td>
                                             {% if with_supplier %}
                                                 <td>
                                                     {% if can_create and line.linked|length > 1 %}
-                                                        <select class="form-select form-select-sm" name="lines[{{ line.id }}][supplier]" data-bo-replenishment-group-target="supplier" data-action="change->bo-replenishment-group#refresh" aria-label="{{ 'Supplier of %ref%'|trans({'%ref%': line.ref}) }}" data-testid="replenishment-line-supplier">
+                                                        <select class="form-select form-select-sm" name="lines[{{ line.id }}][supplier]" data-replenishment-supplier data-action="change->bo-replenishment#changeSupplier" aria-label="{{ 'Supplier of %ref%'|trans({'%ref%': line.ref}) }}" data-testid="replenishment-line-supplier">
                                                             {% for linked in line.linked %}
                                                                 <option value="{{ linked.id }}"{% if linked.id == line.supplier_id %} selected{% endif %}>{{ linked.name }}</option>
                                                             {% endfor %}
                                                         </select>
                                                     {% else %}
-                                                        {% if can_create %}<input type="hidden" name="lines[{{ line.id }}][supplier]" value="{{ line.supplier_id }}" data-bo-replenishment-group-target="supplier">{% endif %}
+                                                        {% if can_create %}<input type="hidden" name="lines[{{ line.id }}][supplier]" value="{{ line.supplier_id }}" data-replenishment-supplier>{% endif %}
                                                         <span class="small">{{ group.name }}</span>
                                                     {% endif %}
                                                 </td>
                                             {% endif %}
                                             {% if with_supplier and show_prices %}
-                                                <td class="text-end" dir="ltr">{{ line.unit_price is null ? '-' : line.unit_price|format_currency(group.currency_code ?? 'EUR') }}</td>
+                                                <td class="text-end" dir="ltr" data-replenishment-unit-price data-testid="replenishment-line-unit-price">{{ line.unit_price is null ? '-' : line.unit_price|format_currency(group.currency_code ?? 'EUR') }}</td>
                                             {% endif %}
                                             {% if not with_supplier and can_link %}
                                                 <td class="text-end">

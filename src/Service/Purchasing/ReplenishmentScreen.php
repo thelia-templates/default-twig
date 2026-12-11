@@ -25,6 +25,7 @@ use Thelia\Domain\Purchasing\Replenishment\ReplenishmentItem;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentPlan;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentPlanCache;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
+use Thelia\Domain\Purchasing\SupplierOrder\ExpectedQuantityReader;
 use Thelia\Model\CurrencyQuery;
 
 /**
@@ -101,9 +102,10 @@ final readonly class ReplenishmentScreen
         }
 
         $labels = $this->repository->labels($ids, $locale);
+        $terms = $this->repository->linkTerms($ids);
 
         foreach ($shownGroups as $group) {
-            $groups[] = $this->group($group, $labels, $currencies, $showPrices);
+            $groups[] = $this->group($group, $labels, $terms, $currencies, $showPrices);
         }
 
         return [
@@ -199,16 +201,17 @@ final readonly class ReplenishmentScreen
 
     /**
      * @param array<int, array{product_title: string, label: string, quantity_decimals: int, unit_code: string|null}> $labels
+     * @param array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null}>>                $terms
      * @param array<int, string>                                                                                      $currencies
      *
      * @return array<string, mixed>
      */
-    private function group(ReplenishmentGroup $group, array $labels, array $currencies, bool $showPrices): array
+    private function group(ReplenishmentGroup $group, array $labels, array $terms, array $currencies, bool $showPrices): array
     {
         $lines = [];
 
         foreach ($group->items as $item) {
-            $lines[] = $this->line($item, $labels[$item->productSaleElementsId] ?? null, $group->supplierId, $showPrices);
+            $lines[] = $this->line($item, $labels[$item->productSaleElementsId] ?? null, $terms[$item->productSaleElementsId] ?? [], $group->supplierId, $showPrices);
         }
 
         return [
@@ -227,10 +230,11 @@ final readonly class ReplenishmentScreen
 
     /**
      * @param array{product_title: string, label: string, quantity_decimals: int, unit_code: string|null}|null $label
+     * @param array<int, array{price: float|null, minimum: float|null, pack: float|null}>                       $terms the terms of each supplier it may be ordered from
      *
      * @return array<string, mixed>
      */
-    private function line(ReplenishmentItem $item, ?array $label, ?int $supplierId, bool $showPrices): array
+    private function line(ReplenishmentItem $item, ?array $label, array $terms, ?int $supplierId, bool $showPrices): array
     {
         $decimals = $label['quantity_decimals'] ?? 0;
         $linked = [];
@@ -262,8 +266,22 @@ final readonly class ReplenishmentScreen
             'unit_price' => $showPrices && null !== $item->unitPrice ? (float) $item->unitPrice : null,
             'supplier_id' => $supplierId,
             'linked' => $linked,
+            'terms' => array_map(static fn (array $term): array => ['price' => $showPrices ? $term['price'] : null, 'minimum' => $term['minimum'], 'pack' => $term['pack']], $terms),
+            'needed_quantity' => self::neededQuantity($item, $decimals),
             'checked' => null !== $supplierId && $item->proposedQuantity > 0,
         ];
+    }
+
+    /**
+     * What the line needs before the minimum and the pack of a supplier apply, as the core reckons it:
+     * the screen raises it to the terms of the supplier chosen on the line, without a request.
+     */
+    private static function neededQuantity(ReplenishmentItem $item, int $decimals): float
+    {
+        $available = $item->stock + $item->expected->total;
+        $quantity = max($item->need - $available, $item->threshold - $available + 10 ** -$decimals);
+
+        return $quantity <= ExpectedQuantityReader::NOTHING ? 0.0 : round($quantity, 6);
     }
 
     /**

@@ -63,4 +63,41 @@ final readonly class ReplenishmentRepository
 
         return $labels;
     }
+
+    /**
+     * What each active supplier still ordered from asks for each combination: the price of its
+     * link, its minimum and its pack. The screen carries them so a change of supplier on a line is
+     * priced and rounded without a request.
+     *
+     * @param list<int> $combinationIds
+     *
+     * @return array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null}>> by combination id then supplier id, in one query
+     */
+    public function linkTerms(array $combinationIds): array
+    {
+        if ([] === $combinationIds) {
+            return [];
+        }
+
+        $statement = Propel::getServiceContainer()->getReadConnection(ProductSaleElementsTableMap::DATABASE_NAME)->prepare(\sprintf(
+            'SELECT link.product_sale_elements_id, link.supplier_id, link.price, link.minimum_quantity, link.pack_quantity
+             FROM product_sale_elements_supplier link
+             INNER JOIN supplier ON supplier.id = link.supplier_id AND supplier.active = 1
+             WHERE link.do_not_reorder = 0 AND link.product_sale_elements_id IN (%s)',
+            implode(', ', array_map(intval(...), $combinationIds)),
+        ));
+        $statement->execute();
+
+        $terms = [];
+
+        foreach ($statement->fetchAll(\PDO::FETCH_NUM) as $row) {
+            $terms[(int) $row[0]][(int) $row[1]] = [
+                'price' => null === $row[2] ? null : (float) $row[2],
+                'minimum' => null === $row[3] ? null : (float) $row[3],
+                'pack' => null === $row[4] ? null : (float) $row[4],
+            ];
+        }
+
+        return $terms;
+    }
 }
