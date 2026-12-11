@@ -20,6 +20,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormErrorRenderer;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormToken;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminLogger;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\ReplenishmentScreen;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderWriteGate;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,6 +52,7 @@ final class ReplenishmentController
         private readonly AdminFlash $flash,
         private readonly ReplenishmentScreen $screen,
         private readonly ReplenishmentDraftCreator $drafts,
+        private readonly SupplierOrderWriteGate $gate,
         private readonly Environment $twig,
         private readonly RouterInterface $router,
         private readonly TranslatorInterface $translator,
@@ -97,7 +99,7 @@ final class ReplenishmentController
         try {
             $drafts = $this->drafts->createDrafts($quantities, $request->getLocale());
         } catch (SupplierOrderRefusedException $refusal) {
-            $this->errorRenderer->refuse($this->translator->trans('Supplier orders creation'), $this->translator->trans('The orders could not be created: %reason%', ['%reason%' => $refusal->getMessage()]));
+            $this->errorRenderer->refuse($this->translator->trans('Supplier orders creation'), $this->translator->trans('The orders could not be created: %reason%', ['%reason%' => $this->gate->refusalMessage($refusal)]));
 
             return $back;
         } catch (\Throwable $failure) {

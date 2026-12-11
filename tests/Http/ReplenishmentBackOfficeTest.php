@@ -127,6 +127,26 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $after->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-in-draft"]', $alone->getId())), 'still listed, its draft shown');
     }
 
+    public function testAnArticleOrderedFromASupplierItIsNotLinkedToIsRefusedWithAReadableReason(): void
+    {
+        $linked = $this->supplier('Replenishment linked');
+        $other = $this->supplier('Replenishment other');
+        $article = $this->stocked(1.0);
+        $this->link($linked, $article);
+
+        $crawler = $this->client->request('GET', self::LIST_URL);
+        $this->client->request('POST', self::LIST_URL.'/create-orders', [
+            '_token' => $this->token($crawler),
+            'lines' => [$article->getId() => ['selected' => '1', 'quantity' => '3', 'supplier' => (string) $other->getId()]],
+        ]);
+
+        $page = $this->client->request('GET', self::LIST_URL);
+        $alert = $page->filter('.alert-danger')->text();
+        self::assertStringContainsString('This article cannot be ordered from this supplier.', $alert);
+        self::assertStringNotContainsString('is not replenished from supplier', $alert, 'the reason, not the technical message');
+        self::assertCount(0, SupplierOrderQuery::create()->filterBySupplierId($other->getId())->find(), 'nothing created');
+    }
+
     public function testTheSettingsRefuseADurationOutOfOneToTenYears(): void
     {
         $this->supplier('Replenishment settings');

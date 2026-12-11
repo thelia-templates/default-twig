@@ -5040,4 +5040,5 @@ return [
     'threshold %threshold%' => 'seuil %threshold%',
     'unknown lead time' => 'délai inconnu',
     'Without supplier' => 'Sans fournisseur',
+    'This article cannot be ordered from this supplier.' => 'Cet article ne se commande pas chez ce fournisseur.',
 ];
