@@ -164,6 +164,22 @@ final class ConfigurationIndexScreenTest extends WebIntegrationTestCase
         self::assertSame(1, $crawler->filter('a[href="#bo-settings-group-modules"]')->count());
     }
 
+    public function testTheDeliveryScreensCarryTheSameNameInTheTabAndInTheHeading(): void
+    {
+        $this->actAsSuperAdministrator();
+
+        foreach ([
+            '/admin/configuration/shipping_configuration' => 'Shipping zones',
+            '/admin/configuration/shipping_zones' => 'Delivery modes per zone',
+        ] as $url => $name) {
+            $crawler = $this->client->request('GET', $url.'?lang=en');
+
+            self::assertSame(200, $this->client->getResponse()->getStatusCode(), $url);
+            self::assertSame($name.' - Thelia', trim($crawler->filter('title')->text()), $url);
+            self::assertSame($name, trim($crawler->filter('h1')->text()), $url);
+        }
+    }
+
     private function actAsSuperAdministrator(): void
     {
         $admin = $this->factory->admin();

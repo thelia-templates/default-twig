@@ -1,6 +1,6 @@
 {% extends '@BackOfficeDefaultTwig/base.html.twig' %}
 
-{% block title %}{{ 'Thelia Shipping zones'|trans }}{% endblock %}
+{% block title %}{{ 'Delivery modes per zone'|trans }}{% endblock %}
 {% block body_testid %}shipping-zones-list{% endblock %}
 
 {% block breadcrumb %}
@@ -8,7 +8,7 @@
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
             <li class="breadcrumb-item"><a href="/admin/configuration">{{ 'Configuration'|trans }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ 'Shipping configuration'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Delivery modes per zone'|trans }}</li>
         </ol>
     </nav>
 {% endblock %}
@@ -17,7 +17,7 @@
     {{ safe_hook('shipping-zones.top', { location: 'shipping_zones_top' }) }}
 
     <div class="container-fluid" data-testid="shipping-zones-page">
-        <h1 class="h3 mb-3">{{ 'Shipping configuration'|trans }}</h1>
+        <h1 class="h3 mb-3">{{ 'Delivery modes per zone'|trans }}</h1>
 
         {% if unattached_areas|length > 0 %}
             <div class="alert alert-warning" role="alert">

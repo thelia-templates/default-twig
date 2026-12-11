@@ -1,6 +1,6 @@
 {% extends '@BackOfficeDefaultTwig/base.html.twig' %}
 
-{% block title %}{{ 'Edit a shipping zone'|trans }}{% endblock %}
+{% block title %}{{ 'Shipping configuration of delivery module "%title"'|trans({ '%title': module.title }) }}{% endblock %}
 {% block body_testid %}shipping-zones-edit{% endblock %}
 
 {% block breadcrumb %}
@@ -8,7 +8,7 @@
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
             <li class="breadcrumb-item"><a href="/admin/configuration">{{ 'Configuration'|trans }}</a></li>
-            <li class="breadcrumb-item"><a href="{{ path('admin.configuration.shipping-zones.default') }}">{{ 'Shipping configuration'|trans }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin.configuration.shipping-zones.default') }}">{{ 'Delivery modes per zone'|trans }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ 'Editing shipping configuration for module "%name"'|trans({ '%name': module.code ~ ' - ' ~ module.title }) }}</li>
         </ol>
     </nav>
