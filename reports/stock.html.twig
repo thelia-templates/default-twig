@@ -173,6 +173,14 @@
                             <tr><td colspan="5" class="text-muted" data-testid="report-empty">{{ 'No combination to list.'|trans }}</td></tr>
                         {% endfor %}
                     </tbody>
+                    {% if current_tab == 'valuation' and report.rows is not empty %}
+                        <tfoot>
+                            <tr class="fw-semibold">
+                                <th scope="row" colspan="4" class="text-end">{{ 'Total stock value'|trans }} <span class="text-muted small fw-normal">({{ 'all pages'|trans }})</span></th>
+                                <td class="text-end" data-testid="report-stock-total-footer">{{ report.totalValue|format_currency(currency) }}</td>
+                            </tr>
+                        </tfoot>
+                    {% endif %}
                 </table>
             </div>
         </div>

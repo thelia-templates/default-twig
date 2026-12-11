@@ -79,6 +79,18 @@ final class StockValuationReportTest extends WebIntegrationTestCase
         self::assertCount(0, $this->client->getCrawler()->filter('[data-testid="report-method-options"]'), 'the URL does not open the cost either');
     }
 
+    public function testTheTotalIsAlsoAtTheFootOfTheTable(): void
+    {
+        $this->product('TOTAL-FOOT', 10.0, 3);
+
+        $this->client->request('GET', self::VALUATION_URL);
+        $crawler = $this->client->getCrawler();
+
+        $footer = $crawler->filter('[data-testid="report-stock-table"] tfoot [data-testid="report-stock-total-footer"]');
+        self::assertCount(1, $footer);
+        self::assertSame($crawler->filter('[data-testid="report-stock-total"]')->text(), $footer->text());
+    }
+
     public function testWithoutPurchasePriceTheMainSupplierGivesTheCost(): void
     {
         $pse = $this->pse($this->product('PRICE-SUPPLIED', 90.0, 2));
