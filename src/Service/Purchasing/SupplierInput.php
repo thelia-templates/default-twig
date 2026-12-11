@@ -119,6 +119,10 @@ final class SupplierInput
             return null;
         }
 
+        if (1 === preg_match('/^-\d+$/', $text)) {
+            throw new InvalidSupplierDataException('A lead time cannot be negative.', $field);
+        }
+
         if (!ctype_digit($text)) {
             throw new InvalidSupplierDataException('A number of days is a whole number.', $field);
         }

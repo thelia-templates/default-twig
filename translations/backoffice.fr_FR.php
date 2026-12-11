@@ -4743,7 +4743,7 @@ return [
     '%days% day(s)' => '%days% jour(s)',
     'A closure cannot end before it starts.' => 'Une fermeture ne peut pas finir avant de commencer.',
     'A closure needs a first and a last day.' => 'Une fermeture a besoin d\'un premier et d\'un dernier jour.',
-    'A lead time cannot be negative.' => 'Un délai ne peut pas être négatif.',
+    'A lead time cannot be negative.' => 'Le délai doit être un nombre de jours positif ou nul.',
     'A minimum quantity cannot be negative.' => 'Une quantité minimum ne peut pas être négative.',
     'A name is required.' => 'Le nom est obligatoire.',
     'A number of days is a whole number.' => 'Un nombre de jours est un nombre entier.',
@@ -4851,5 +4851,8 @@ return [
     'An inactive supplier cannot be linked to a combination.' => 'Un fournisseur inactif ne peut pas être rattaché à une déclinaison.',
     'An amount must be under 10,000,000,000.' => 'Un montant doit rester sous 10 000 000 000.',
     'This supplier is already linked to this combination: change its line instead.' => 'Ce fournisseur est déjà rattaché à cette déclinaison : modifiez plutôt sa ligne.',
+    'The value is longer than %count% characters.' => 'La valeur dépasse %count% caractères.',
     'disabled, no longer ordered' => 'désactivé, n\'est plus commandé',
+    'Supplier status' => 'Statut',
+    'Supplier combinations' => 'Déclinaisons',
 ];

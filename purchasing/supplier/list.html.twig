@@ -46,7 +46,7 @@
                     <input type="search" name="q" id="supplier-filter-q" class="form-control" value="{{ filters.q }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label" for="supplier-filter-active">{{ 'State'|trans }}</label>
+                    <label class="form-label" for="supplier-filter-active">{{ 'Supplier status'|trans }}</label>
                     <select name="active" id="supplier-filter-active" class="form-select">
                         <option value="">{{ 'All'|trans }}</option>
                         <option value="1"{% if filters.active is same as(true) %} selected{% endif %}>{{ 'Active'|trans }}</option>
@@ -68,8 +68,8 @@
                     column('city', 'City'|trans, 'start', 'city', hideBelow: 'md'),
                     column('currency', 'Currency'|trans, 'start'),
                     column('lead_time_days', 'Lead time'|trans, 'start', 'lead_time_days'),
-                    column('combinations', 'Combinations'|trans, 'end'),
-                    column_badge('active', 'State'|trans, { active: 'success', inactive: 'secondary' }, 'center', 'active_label'),
+                    column('combinations', 'Supplier combinations'|trans, 'end'),
+                    column_badge('active', 'Supplier status'|trans, { active: 'success', inactive: 'secondary' }, 'center', 'active_label'),
                     column_actions('_actions', 'Actions'|trans),
                 ],
                 rows: rows,

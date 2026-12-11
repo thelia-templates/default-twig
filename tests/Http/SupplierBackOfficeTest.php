@@ -420,6 +420,28 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $crawler->filter('[data-testid="product-supplier-main-disabled"]'));
     }
 
+    public function testTheListAndTheMessagesOfTheSheetAreInFrench(): void
+    {
+        $supplier = $this->supplier('Textiles');
+        $body = $this->client->request('GET', self::LIST_URL.'?lang=fr_FR')->filter('body')->text();
+
+        self::assertStringContainsString('Statut', $body);
+        self::assertStringContainsString('Déclinaisons', $body);
+        self::assertStringNotContainsString('État/région', $body);
+        self::assertStringNotContainsString('Combinaisons', $body);
+
+        $token = $this->sessionToken();
+        $save = self::LIST_URL.'/'.$supplier->getId().'/save';
+
+        $this->client->request('POST', $save, ['_token' => $token, 'name' => 'Textiles', 'phone' => str_repeat('1', 21)]);
+        $message = $this->client->followRedirect()->filter('body')->text();
+        self::assertStringContainsString('La valeur dépasse 20 caractères.', $message);
+        self::assertStringNotContainsString('The value is longer', $message);
+
+        $this->client->request('POST', $save, ['_token' => $token, 'name' => 'Textiles', 'lead_time_days' => '-3']);
+        self::assertStringContainsString('Le délai doit être un nombre de jours positif ou nul', $this->client->followRedirect()->filter('body')->text());
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name));

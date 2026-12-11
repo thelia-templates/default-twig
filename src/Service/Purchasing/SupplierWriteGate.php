@@ -93,6 +93,7 @@ final readonly class SupplierWriteGate
             $refusal instanceof SupplierLinkNotFoundException => $this->translator->trans('This supplier link or combination does not exist.'),
             $refusal instanceof SupplierAlreadyLinkedException => $this->translator->trans('This supplier is already linked to this combination: change its line instead.'),
             $refusal instanceof SupplierHasOrdersException => $this->translator->trans('This supplier has orders and cannot be deleted. Deactivate it instead.'),
+            1 === preg_match('/^The value is longer than (\d+) characters\.$/', $refusal->getMessage(), $length) => $this->translator->trans('The value is longer than %count% characters.', ['%count%' => $length[1]]),
             default => $this->translator->trans($refusal->getMessage()),
         };
     }

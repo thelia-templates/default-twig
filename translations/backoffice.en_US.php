@@ -1635,5 +1635,8 @@ return [
     'An inactive supplier cannot be linked to a combination.' => 'An inactive supplier cannot be linked to a combination.',
     'An amount must be under 10,000,000,000.' => 'An amount must be under 10,000,000,000.',
     'This supplier is already linked to this combination: change its line instead.' => 'This supplier is already linked to this combination: change its line instead.',
+    'The value is longer than %count% characters.' => 'The value is longer than %count% characters.',
     'disabled, no longer ordered' => 'disabled, no longer ordered',
+    'Supplier status' => 'Status',
+    'Supplier combinations' => 'Combinations',
 ];
