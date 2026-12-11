@@ -20,7 +20,6 @@ use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationGroup;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationMatch;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSection;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
-use BackOfficeDefaultTwigBundle\Twig\ContrastColorExtension;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -91,7 +90,6 @@ final readonly class NavigationBuilder
         private UrlGeneratorInterface $urls,
         private NavigationFacts $facts,
         private NavigationHooks $hooks,
-        private ContrastColorExtension $contrast,
     ) {
     }
 
@@ -206,7 +204,6 @@ final readonly class NavigationBuilder
                         $this->ordersSaid($status['count']),
                         'bo-nav-order-count-'.$status['code'],
                         $color,
-                        null === $color ? null : $this->contrast->textColor($color),
                     ),
                 );
             }

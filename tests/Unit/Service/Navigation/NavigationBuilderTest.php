@@ -21,7 +21,6 @@ use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationBuilder;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationFacts;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationHooks;
-use BackOfficeDefaultTwigBundle\Twig\ContrastColorExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
@@ -167,7 +166,7 @@ final class NavigationBuilderTest extends TestCase
     {
         $groups = $this->build(granted: ['admin.order'], statuses: [['id' => 9, 'code' => 'odd', 'title' => 'Odd', 'color' => 'red;"onmouseover="x', 'count' => 1]]);
 
-        self::assertNull($this->section($groups, 'order')->entries[1]->badge?->backgroundColor);
+        self::assertNull($this->section($groups, 'order')->entries[1]->badge?->accentColor);
     }
 
     public function testTheSlotOfTheModulesSitsAfterTheContentAndBeforeTheStatistics(): void
@@ -186,11 +185,11 @@ final class NavigationBuilderTest extends TestCase
     }
 
     /**
-     * @param list<string>                                                                    $granted
-     * @param array<string, list<array{url: string, title: string, id: string|null}>>         $fragments
-     * @param array<string, string>                                                           $query
+     * @param list<string>                                                                      $granted
+     * @param array<string, list<array{url: string, title: string, id: string|null}>>           $fragments
+     * @param array<string, string>                                                             $query
      * @param list<array{id: int, code: string, title: string, color: string, count: int}>|null $statuses
-     * @param list<string>                                                                    $hiddenSections
+     * @param list<string>                                                                      $hiddenSections
      *
      * @return list<NavigationGroup>
      */
@@ -323,7 +322,7 @@ final class NavigationBuilderTest extends TestCase
             }
         };
 
-        return (new NavigationBuilder($authorization, $translator, $urls, $facts, $hooks, new ContrastColorExtension()))->groups($path, $query, 'en_US');
+        return (new NavigationBuilder($authorization, $translator, $urls, $facts, $hooks))->groups($path, $query, 'en_US');
     }
 
     /**

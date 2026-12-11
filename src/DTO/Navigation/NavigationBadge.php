@@ -16,7 +16,8 @@ namespace BackOfficeDefaultTwigBundle\DTO\Navigation;
 
 /**
  * A figure shown at the end of an entry. The figure is drawn for the eye; the sentence read to
- * a screen reader is the same figure said in words, because a bare number says nothing.
+ * a screen reader is the same figure said in words, because a bare number says nothing. The
+ * accent colour (an order status) is a small dot: the figure itself keeps one readable pair of colours.
  */
 final readonly class NavigationBadge
 {
@@ -24,8 +25,7 @@ final readonly class NavigationBadge
         public int $count,
         public string $spokenText,
         public string $testId,
-        public ?string $backgroundColor = null,
-        public ?string $textColor = null,
+        public ?string $accentColor = null,
     ) {
     }
 }
