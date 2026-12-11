@@ -124,7 +124,7 @@
                                             <td>
                                                 <a href="{{ path('admin.products.update', {product_id: line.product_id}) }}" class="text-decoration-none">{{ line.title }}</a>
                                                 {% if line.label %}<span class="text-body-secondary"> · {{ line.label }}</span>{% endif %}
-                                                <div class="small text-body-secondary">{{ line.ref }}{% if line.supplier_ref %} · {{ 'Supplier ref.'|trans }} {{ line.supplier_ref }}{% endif %}</div>
+                                                <div class="small text-body-secondary">{{ line.ref }}<span data-replenishment-supplier-ref data-label="{{ 'Supplier ref.'|trans }}" data-testid="replenishment-line-supplier-ref">{% if line.supplier_ref %} · {{ 'Supplier ref.'|trans }} {{ line.supplier_ref }}{% endif %}</span></div>
                                             </td>
                                             <td class="text-end" dir="ltr">
                                                 {{ line.stock|format_quantity(line.decimals, line.unit_code) }}
@@ -137,7 +137,7 @@
                                                 {% endif %}
                                             </td>
                                             <td class="text-end" dir="ltr">{{ line.per_day|format_number({fraction_digit: 2}) }}</td>
-                                            <td class="text-end" data-testid="replenishment-line-lead-time">
+                                            <td class="text-end" data-replenishment-lead-time data-count-template="{{ '%count% day(s)'|trans }}" data-unknown-text="{{ 'unknown lead time'|trans }}" data-testid="replenishment-line-lead-time">
                                                 {% if line.lead_days is null %}
                                                     <span class="text-body-secondary">{{ 'unknown lead time'|trans }}</span>
                                                 {% else %}

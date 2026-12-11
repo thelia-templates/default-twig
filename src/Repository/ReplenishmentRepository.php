@@ -66,12 +66,12 @@ final readonly class ReplenishmentRepository
 
     /**
      * What each active supplier still ordered from asks for each combination: the price of its
-     * link, its minimum and its pack. The screen carries them so a change of supplier on a line is
+     * link, its minimum, its pack, its reference for the article and its lead time. The screen carries them so a change of supplier on a line is
      * priced and rounded without a request.
      *
      * @param list<int> $combinationIds
      *
-     * @return array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null}>> by combination id then supplier id, in one query
+     * @return array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null}>> by combination id then supplier id, in one query
      */
     public function linkTerms(array $combinationIds): array
     {
@@ -80,7 +80,8 @@ final readonly class ReplenishmentRepository
         }
 
         $statement = Propel::getServiceContainer()->getReadConnection(ProductSaleElementsTableMap::DATABASE_NAME)->prepare(\sprintf(
-            'SELECT link.product_sale_elements_id, link.supplier_id, link.price, link.minimum_quantity, link.pack_quantity
+            'SELECT link.product_sale_elements_id, link.supplier_id, link.price, link.minimum_quantity, link.pack_quantity,
+                    link.supplier_ref, COALESCE(link.lead_time_days, supplier.lead_time_days)
              FROM product_sale_elements_supplier link
              INNER JOIN supplier ON supplier.id = link.supplier_id AND supplier.active = 1
              WHERE link.do_not_reorder = 0 AND link.product_sale_elements_id IN (%s)',
@@ -95,6 +96,8 @@ final readonly class ReplenishmentRepository
                 'price' => null === $row[2] ? null : (float) $row[2],
                 'minimum' => null === $row[3] ? null : (float) $row[3],
                 'pack' => null === $row[4] ? null : (float) $row[4],
+                'supplier_ref' => null === $row[5] || '' === $row[5] ? null : (string) $row[5],
+                'lead_days' => null === $row[6] ? null : max(0, (int) $row[6]),
             ];
         }
 

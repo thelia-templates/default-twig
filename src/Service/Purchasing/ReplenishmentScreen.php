@@ -205,7 +205,7 @@ final readonly class ReplenishmentScreen
 
     /**
      * @param array<int, array{product_title: string, label: string, quantity_decimals: int, unit_code: string|null}> $labels
-     * @param array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null}>>                $terms
+     * @param array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null}>> $terms
      * @param array<int, string>                                                                                      $currencies
      *
      * @return array<string, mixed>
@@ -234,7 +234,7 @@ final readonly class ReplenishmentScreen
 
     /**
      * @param array{product_title: string, label: string, quantity_decimals: int, unit_code: string|null}|null $label
-     * @param array<int, array{price: float|null, minimum: float|null, pack: float|null}>                       $terms the terms of each supplier it may be ordered from
+     * @param array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null}> $terms the terms of each supplier it may be ordered from
      *
      * @return array<string, mixed>
      */
@@ -270,7 +270,7 @@ final readonly class ReplenishmentScreen
             'unit_price' => $showPrices && null !== $item->unitPrice ? (float) $item->unitPrice : null,
             'supplier_id' => $supplierId,
             'linked' => $linked,
-            'terms' => array_map(static fn (array $term): array => ['price' => $showPrices ? $term['price'] : null, 'minimum' => $term['minimum'], 'pack' => $term['pack']], $terms),
+            'terms' => array_map(static fn (array $term): array => ['price' => $showPrices ? $term['price'] : null, 'minimum' => $term['minimum'], 'pack' => $term['pack'], 'supplierRef' => $term['supplier_ref'], 'leadDays' => $term['lead_days']], $terms),
             'needed_quantity' => self::neededQuantity($item, $decimals),
             'checked' => null !== $supplierId && $item->proposedQuantity > 0,
         ];

@@ -2,8 +2,8 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * The "To order" form. A supplier card holds the lines the core proposed to order from it; the
- * supplier of a line can be changed in place. The line then takes the price, the minimum and the
- * pack of the supplier chosen (carried by the line, no request), and its amount leaves the total
+ * supplier of a line can be changed in place. The line then takes the price, the minimum, the
+ * pack, the reference and the lead time of the supplier chosen (carried by the line, no request), and its amount leaves the total
  * and the free shipping left of the first supplier for those of the chosen one. The server
  * computes the orders again on submit: these figures are only a preview.
  *
@@ -19,6 +19,8 @@ import { Controller } from '@hotwired/stimulus';
  *               <select data-replenishment-supplier data-action="change->bo-replenishment#changeSupplier">...</select>
  *               <td data-replenishment-terms data-minimum-template="min. %quantity%" data-pack-template="by %quantity%"></td>
  *               <td data-replenishment-unit-price></td>
+ *               <span data-replenishment-supplier-ref data-label="Supplier ref."></span>
+ *               <td data-replenishment-lead-time data-count-template="%count% day(s)" data-unknown-text="unknown lead time"></td>
  *           </tr>
  *       </div>
  *   </form>
@@ -144,6 +146,8 @@ export default class extends Controller {
     showTerms(line, terms) {
         const hint = line.querySelector('[data-replenishment-terms]');
         const price = line.querySelector('[data-replenishment-unit-price]');
+        const supplierRef = line.querySelector('[data-replenishment-supplier-ref]');
+        const leadTime = line.querySelector('[data-replenishment-lead-time]');
         const currency = this.currencyOf(line);
 
         if (hint) {
@@ -158,6 +162,21 @@ export default class extends Controller {
             }
 
             hint.textContent = parts.join(' ');
+        }
+
+        if (supplierRef) {
+            supplierRef.textContent = terms.supplierRef ? ` · ${supplierRef.dataset.label || 'Supplier ref.'} ${terms.supplierRef}` : '';
+        }
+
+        if (leadTime) {
+            if (null === terms.leadDays || undefined === terms.leadDays) {
+                const unknown = document.createElement('span');
+                unknown.className = 'text-body-secondary';
+                unknown.textContent = leadTime.dataset.unknownText || 'unknown lead time';
+                leadTime.replaceChildren(unknown);
+            } else {
+                leadTime.textContent = (leadTime.dataset.countTemplate || '%count% day(s)').replace('%count%', terms.leadDays);
+            }
         }
 
         if (price) {

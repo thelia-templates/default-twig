@@ -133,8 +133,8 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         $first = $this->supplier('Replenishment terms first', ['freeShippingAmount' => '100']);
         $second = $this->supplier('Replenishment terms second', ['freeShippingAmount' => '50']);
         $article = $this->stocked(0.0);
-        $this->link($first, $article, ['price' => '4.5']);
-        $this->link($second, $article, ['price' => '10', 'minimumQuantity' => 8.0, 'packQuantity' => 5.0, 'position' => 1]);
+        $this->link($first, $article, ['price' => '4.5', 'supplierRef' => 'REF-A', 'leadTimeDays' => 3]);
+        $this->link($second, $article, ['price' => '10', 'minimumQuantity' => 8.0, 'packQuantity' => 5.0, 'position' => 1, 'supplierRef' => 'REF-B', 'leadTimeDays' => 12]);
         $this->link($second, $this->stocked(0.0), ['price' => '2']);
 
         $crawler = $this->client->request('GET', self::LIST_URL);
@@ -143,8 +143,8 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $line);
         self::assertEquals(6.0, (float) $line->attr('data-needed'), 'the need before any minimum or pack: back over the threshold of 5');
         self::assertEquals([
-            (string) $first->getId() => ['price' => 4.5, 'minimum' => null, 'pack' => null],
-            (string) $second->getId() => ['price' => 10.0, 'minimum' => 8.0, 'pack' => 5.0],
+            (string) $first->getId() => ['price' => 4.5, 'minimum' => null, 'pack' => null, 'supplierRef' => 'REF-A', 'leadDays' => 3],
+            (string) $second->getId() => ['price' => 10.0, 'minimum' => 8.0, 'pack' => 5.0, 'supplierRef' => 'REF-B', 'leadDays' => 12],
         ], json_decode((string) $line->attr('data-terms'), true, 512, \JSON_THROW_ON_ERROR));
         $secondCard = $crawler->filter(\sprintf('[data-replenishment-group][data-supplier-id="%d"]', $second->getId()));
         self::assertCount(1, $secondCard, 'the card of the supplier chosen holds its own free shipping amount');
@@ -253,6 +253,7 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
             ->setPackQuantity($values['packQuantity'] ?? null)
             ->setMinimumQuantity($values['minimumQuantity'] ?? null)
             ->setLeadTimeDays($values['leadTimeDays'] ?? null)
+            ->setSupplierRef($values['supplierRef'] ?? null)
             ->setIsMain(isset($values['position']) ? 0 : 1)
             ->setPosition($values['position'] ?? 0)
             ->save($this->getPropelConnection());
