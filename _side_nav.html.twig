@@ -1,23 +1,16 @@
-{# Back-office sidebar - mirrors the Smarty `includes/main-menu.html`:
-   one static entry per section, gated by an ACL check, with hook_block
-   children so modules can append their own links. Section names, hooks
-   and ACL resources are kept iso with the Smarty template. #}
+{# Back-office sidebar. The sections, their entries and the links the modules add through the
+   `main.top-menu-*` hooks come from the NavigationBuilder service (rights, conditions and the
+   current page are settled there): this template only draws them. The classes of the markup
+   (`nav-item`, `nav-link`, `bo-side-nav__toggle`, `bo-side-nav__chevron`, `nav flex-column collapse`)
+   are the ones the modules copy in the `main.in-top-menu-items` hook: keep them. #}
 
 {% set current_route = app.request.attributes.get('_route')|default('') %}
-{% set current_path = app.request.pathInfo|default('') %}
 {% set store_logo_filename = thelia_config('logo_file') %}
 {% set store_name = thelia_config('store_name', 'Your Logo') %}
 
-{% macro is_section(current_path, prefixes) %}
-    {%- for prefix in prefixes -%}
-        {%- if current_path starts with prefix -%}1{%- endif -%}
-    {%- endfor -%}
-{% endmacro %}
-{% import _self as nav %}
-
 {# Off-canvas up to `lg`: a 240px static sidebar would eat a third of a 768px
    tablet in portrait, so the nav only docks once there is room for it. #}
-<aside class="bo-side-nav offcanvas-lg offcanvas-start d-lg-flex flex-column" id="bo-side-nav-offcanvas" tabindex="-1" data-testid="bo-main-nav" aria-label="{{ 'Main navigation'|trans }}">
+<aside class="bo-side-nav offcanvas-lg offcanvas-start d-lg-flex flex-column" id="bo-side-nav-offcanvas" tabindex="-1" data-testid="bo-main-nav" aria-label="{{ 'Menu'|trans }}">
     <div class="offcanvas-header d-lg-none">
         <h2 class="h5 offcanvas-title text-white mb-0">{{ 'Menu'|trans }}</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="{{ 'Close'|trans }}"></button>
@@ -35,332 +28,52 @@
 
     {{ safe_hook('main.before-top-menu', { location: 'before_top_menu' }) }}
 
-    <nav class="bo-side-nav__sections flex-grow-1">
-        <ul class="nav nav-pills flex-column mb-auto">
-            <li class="nav-item">
-                <a href="{{ path('admin.home') }}" class="nav-link {{ current_path == '/admin' or current_path == '/admin/home' ? 'active' : '' }}" data-testid="bo-nav-home">
-                    <i class="bi bi-house-door me-2" aria-hidden="true"></i>
-                    {{ 'Home'|trans }}
-                </a>
-            </li>
-
-            {% set canViewCustomers = is_granted('VIEW', 'admin.customer') %}
-            {% set canViewCompanies = is_granted('VIEW', 'admin.company') %}
-            {% set canViewCredit = is_granted('VIEW', 'admin.customer.credit') %}
-            {% if canViewCustomers or canViewCompanies or canViewCredit %}
-                {% set active = nav.is_section(current_path, ['/admin/customer', '/admin/companies', '/admin/credit']) %}
-                {% set hookFragments = canViewCustomers ? hook_block('main.top-menu-customer', { fields: 'id,class,url,title' }) : [] %}
-                <li class="nav-item" data-testid="bo-nav-customer">
-                    {% if hookFragments is empty and not canViewCompanies and not canViewCredit %}
-                        <a class="nav-link {{ active ? 'active' : '' }}" href="{{ path('admin.customers') }}">
-                            <i class="bi bi-people me-2" aria-hidden="true"></i>
-                            {{ 'Customers'|trans }}
-                        </a>
+    <nav class="bo-side-nav__sections flex-grow-1" aria-label="{{ 'Main navigation'|trans }}">
+        {% for group in backoffice_menu() %}
+            {% set title_id = 'bo-side-nav-' ~ group.key ~ '-title' %}
+            {% if group.title %}
+                <h2 class="bo-side-nav__group-title" id="{{ title_id }}">{{ group.title }}</h2>
+            {% endif %}
+            <ul class="nav nav-pills flex-column bo-side-nav__list" data-testid="bo-nav-group-{{ group.key }}"{% if group.title %} aria-labelledby="{{ title_id }}"{% endif %}>
+                {% for item in group.items %}
+                    {% if item.kind == 'hook' %}
+                        {{ safe_hook(item.hookName, item.parameters|merge({ admin_current_location: current_route })) }}
+                    {% elseif item.isDirectLink %}
+                        <li class="nav-item">
+                            <a href="{{ item.url }}" class="nav-link{{ item.current ? ' active' : '' }}"{% if item.current %} aria-current="page"{% endif %}{% if item.testId %} data-testid="{{ item.testId }}"{% endif %}>
+                                <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                                <span class="bo-side-nav__label">{{ item.label }}</span>
+                            </a>
+                        </li>
                     {% else %}
-                        <a href="#bo-nav-customer-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                            <i class="bi bi-people me-2" aria-hidden="true"></i>
-                            {{ 'Customers'|trans }}
-                            <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                        </a>
-                        <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-customer-collapse">
-                            {% if canViewCustomers %}
-                                <li><a class="nav-link" href="{{ path('admin.customers') }}">{{ 'Customers'|trans }}</a></li>
-                            {% endif %}
-                            {% if canViewCompanies %}
-                                <li><a class="nav-link" href="{{ path('admin.company.list') }}" data-testid="bo-nav-customer-companies">{{ 'Companies'|trans }}</a></li>
-                            {% endif %}
-                            {% if canViewCredit %}
-                                <li><a class="nav-link" href="{{ path('admin.credit.due_payments.list') }}" data-testid="bo-nav-customer-due-payments">{{ 'Due payments'|trans }}</a></li>
-                            {% endif %}
-                            {% for fragment in hookFragments %}
-                                <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                            {% endfor %}
-                        </ul>
+                        {% set collapse_id = 'bo-nav-' ~ item.key ~ '-collapse' %}
+                        <li class="nav-item"{% if item.testId %} data-testid="{{ item.testId }}"{% endif %}>
+                            <button type="button" class="nav-link bo-side-nav__toggle{{ item.expanded ? ' active' : '' }}" data-bs-toggle="collapse" data-bs-target="#{{ collapse_id }}" aria-expanded="{{ item.expanded ? 'true' : 'false' }}" aria-controls="{{ collapse_id }}">
+                                <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                                <span class="bo-side-nav__label">{{ item.label }}</span>
+                                <i class="bi bi-chevron-right bo-side-nav__chevron" aria-hidden="true"></i>
+                            </button>
+                            <ul class="nav flex-column collapse{{ item.expanded ? ' show' : '' }}" id="{{ collapse_id }}">
+                                {% for entry in item.entries %}
+                                    <li{% if entry.separatorBefore %} class="bo-side-nav__separated"{% endif %}>
+                                        <a class="nav-link{{ entry.current ? ' active' : '' }}" href="{{ entry.url }}"{% if entry.htmlId %} id="{{ entry.htmlId }}"{% endif %}{% if entry.testId %} data-testid="{{ entry.testId }}"{% endif %}{% if entry.current %} aria-current="page"{% endif %}>
+                                            <span class="bo-side-nav__label">{{ entry.label }}</span>
+                                            {% if entry.badge %}
+                                                <span class="bo-side-nav__badge"{% if entry.badge.accentColor %} style="--bo-badge-accent: {{ entry.badge.accentColor }};"{% endif %} data-testid="{{ entry.badge.testId }}" aria-hidden="true">{{ entry.badge.count }}</span>
+                                                <span class="visually-hidden">, {{ entry.badge.spokenText }}</span>
+                                            {% endif %}
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </li>
                     {% endif %}
-                </li>
-            {% endif %}
-
-            {#- The quotes sit under the orders, and an administrator who reads quotes without reading
-                orders still gets the section, with the quotes alone. -#}
-            {% set canViewOrders = is_granted('VIEW', 'admin.order') %}
-            {% set canViewQuotes = is_granted('VIEW', 'admin.quote') %}
-            {% if canViewOrders or canViewQuotes %}
-                {% set active = nav.is_section(current_path, ['/admin/order', '/admin/quotes']) %}
-                {% set counts = canViewOrders ? sidebar_order_counts(app.request.locale|default('en_US')) : null %}
-                <li class="nav-item" data-testid="bo-nav-order">
-                    <a href="#bo-nav-order-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                        <i class="bi bi-cart3 me-2" aria-hidden="true"></i>
-                        {{ 'Orders'|trans }}
-                        <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                    </a>
-                    <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-order-collapse">
-                        {% if canViewOrders %}
-                            <li>
-                                <a class="nav-link" href="{{ path('admin.order.list') }}">
-                                    {{ 'All orders'|trans }}
-                                    <span class="bo-side-nav__badge bo-side-nav__badge--neutral" data-testid="bo-nav-order-count-total">{{ counts.total }}</span>
-                                </a>
-                            </li>
-                            {% for status in counts.statuses %}
-                                <li>
-                                    <a class="nav-link" href="{{ path('admin.order.list') }}?status_id={{ status.id }}">
-                                        {{ status.title }}
-                                        <span class="bo-side-nav__badge" style="background-color: {{ status.color }}; color: {{ contrast_text_color(status.color) }};" data-testid="bo-nav-order-count-{{ status.code }}">{{ status.count }}</span>
-                                    </a>
-                                </li>
-                            {% endfor %}
-                            <li>
-                                <a class="nav-link" href="{{ path('admin.order-approval.list') }}" data-testid="bo-nav-order-approvals">
-                                    {{ 'Order approvals'|trans }}
-                                    <span class="bo-side-nav__badge bo-side-nav__badge--neutral" data-testid="bo-nav-order-approvals-count">{{ order_approval_pending_count() }}</span>
-                                </a>
-                            </li>
-                        {% endif %}
-                        {% if canViewQuotes %}
-                            <li><a class="nav-link" href="{{ path('admin.quote.list') }}" data-testid="bo-nav-order-quotes">{{ 'Quotes'|trans }}</a></li>
-                        {% endif %}
-                        {% for fragment in hook_block('main.top-menu-order', { fields: 'id,class,url,title' }) %}
-                            <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            {% endif %}
-
-            {#- The sales by customer are read with the customer permission alone: an administrator
-                without the order one sees that report, and nothing else of the section. -#}
-            {% set reads_orders = is_granted('VIEW', 'admin.order') %}
-            {% set reads_sales_by_customer = sales_reports_available() and is_granted('VIEW', 'admin.customer') %}
-            {% set reads_customer_reports = customer_reports_available() and is_granted('VIEW', 'admin.customer') %}
-            {% set reads_search_log = search_log_available() and is_granted('VIEW', 'admin.search.log') %}
-            {% if reads_orders or reads_sales_by_customer or reads_customer_reports or reads_search_log %}
-                {% set active = nav.is_section(current_path, ['/admin/reports']) %}
-                <li class="nav-item" data-testid="bo-nav-reports">
-                    <a href="#bo-nav-reports-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                        <i class="bi bi-graph-up me-2" aria-hidden="true"></i>
-                        {{ 'Reports'|trans }}
-                        <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                    </a>
-                    <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-reports-collapse">
-                        {% if reads_orders %}
-                            <li><a class="nav-link" href="{{ path('admin.reports.conversion') }}">{{ 'Conversion'|trans }}</a></li>
-                        {% endif %}
-                        {% if sales_reports_available() and (reads_orders or reads_sales_by_customer) %}
-                            <li><a class="nav-link" href="{{ path(reads_orders ? 'admin.reports.sales.category' : 'admin.reports.sales.customer') }}" data-testid="bo-nav-sales-report">{{ 'Sales report'|trans }}</a></li>
-                        {% endif %}
-                        {% if reads_customer_reports %}
-                            <li><a class="nav-link" href="{{ path('admin.reports.customers.cohorts') }}" data-testid="bo-nav-customer-report">{{ 'Customer loyalty'|trans }}</a></li>
-                        {% endif %}
-                        {% if reads_search_log %}
-                            <li><a class="nav-link" href="{{ path('admin.reports.search.terms') }}" data-testid="bo-nav-search-terms">{{ 'Searched terms'|trans }}</a></li>
-                            <li><a class="nav-link" href="{{ path('admin.reports.search.without_results') }}" data-testid="bo-nav-search-without-results">{{ 'Searches without results'|trans }}</a></li>
-                        {% endif %}
-                        {% if reads_orders %}
-                            {% for fragment in hook_block('main.top-menu-reports', { fields: 'id,class,url,title' }) %}
-                                <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                            {% endfor %}
-                        {% endif %}
-                    </ul>
-                </li>
-            {% endif %}
-
-            {% if subscriptions_available() and is_granted('VIEW', 'admin.subscription') %}
-                {% set active = nav.is_section(current_path, ['/admin/subscription']) %}
-                <li class="nav-item" data-testid="bo-nav-subscription">
-                    <a href="{{ path('admin.subscription.list') }}" class="nav-link {{ active ? 'active' : '' }}">
-                        <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>
-                        {{ 'Subscriptions'|trans }}
-                    </a>
-                </li>
-            {% endif %}
-
-            {#- The returns entry only exists once the shop has turned the feature on,
-                exactly as the return screens and the return API do. -#}
-            {% if is_granted('VIEW', 'admin.order-return') and thelia_config('order_return_enabled', '0') == '1' %}
-                {% set active = nav.is_section(current_path, ['/admin/returns', '/admin/return/']) %}
-                <li class="nav-item" data-testid="bo-nav-order-return">
-                    <a href="{{ path('admin.order-return.list') }}" class="nav-link {{ active ? 'active' : '' }}">
-                        <i class="bi bi-arrow-return-left me-2" aria-hidden="true"></i>
-                        {{ 'Returns'|trans }}
-                    </a>
-                </li>
-            {% endif %}
-
-            {% if is_granted('VIEW', 'admin.category') or is_granted('VIEW', 'admin.product') %}
-                {% set active = nav.is_section(current_path, ['/admin/catalog', '/admin/categories', '/admin/products', '/admin/preorders']) %}
-                {% set hookFragments = hook_block('main.top-menu-catalog', { fields: 'id,class,url,title' }) %}
-                <li class="nav-item" data-testid="bo-nav-catalog">
-                    <a href="#bo-nav-catalog-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                        <i class="bi bi-collection me-2" aria-hidden="true"></i>
-                        {{ 'Catalog'|trans }}
-                        <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                    </a>
-                    <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-catalog-collapse">
-                        {% if is_granted('VIEW', 'admin.category') %}
-                            <li><a class="nav-link" href="{{ path('admin.categories.default') }}">{{ 'Categories'|trans }}</a></li>
-                        {% endif %}
-                        <li><a class="nav-link" href="{{ path('admin.products.default') }}">{{ 'Products'|trans }}</a></li>
-                        {% if is_granted('VIEW', 'admin.product') %}
-                            <li><a class="nav-link" href="{{ path('admin.preorders.list') }}" data-testid="bo-nav-catalog-preorders">{{ 'Preorder follow-up'|trans }}</a></li>
-                        {% endif %}
-                        {% for fragment in hookFragments %}
-                            <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            {% endif %}
-
-            {% if is_granted('VIEW', 'admin.pricing') %}
-                {% set active = nav.is_section(current_path, ['/admin/pricing']) %}
-                <li class="nav-item" data-testid="bo-nav-pricing">
-                    <a href="#bo-nav-pricing-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                        <i class="bi bi-tags me-2" aria-hidden="true"></i>
-                        {{ 'Prices and assortments'|trans }}
-                        <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                    </a>
-                    <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-pricing-collapse">
-                        <li><a class="nav-link" href="{{ path('admin.pricing.price_list.list') }}" data-testid="bo-nav-pricing-price-lists">{{ 'Price lists'|trans }}</a></li>
-                        <li><a class="nav-link" href="{{ path('admin.pricing.catalog_restriction.list') }}" data-testid="bo-nav-pricing-catalog-restrictions">{{ 'Assortments'|trans }}</a></li>
-                    </ul>
-                </li>
-            {% endif %}
-
-            {% if is_granted('VIEW', 'admin.folder') and backoffice_section_visible('folder') %}
-                {% set active = nav.is_section(current_path, ['/admin/folder', '/admin/content']) %}
-                {% set hookFragments = hook_block('main.top-menu-content', { fields: 'id,class,url,title' }) %}
-                <li class="nav-item" data-testid="bo-nav-folder">
-                    {% if hookFragments|length > 0 %}
-                        <a href="#bo-nav-folder-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                            <i class="bi bi-folder2-open me-2" aria-hidden="true"></i>
-                            {{ 'Folders'|trans }}
-                            <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                        </a>
-                        <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-folder-collapse">
-                            <li><a class="nav-link" href="{{ path('admin.folders.default') }}">{{ 'Folders'|trans }}</a></li>
-                            {% for fragment in hookFragments %}
-                                <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <a href="{{ path('admin.folders.default') }}" class="nav-link {{ active ? 'active' : '' }}">
-                            <i class="bi bi-folder2-open me-2" aria-hidden="true"></i>
-                            {{ 'Folders'|trans }}
-                        </a>
-                    {% endif %}
-                </li>
-            {% endif %}
-
-            {% if is_granted('VIEW', 'admin.tools') %}
-                {% set active = nav.is_section(current_path, ['/admin/tools', '/admin/coupon', '/admin/sale', '/admin/catalog-price-rule', '/admin/newsletter', '/admin/export', '/admin/scheduled-reports', '/admin/import', '/admin/brand']) %}
-                <li class="nav-item" data-testid="bo-nav-tools">
-                    <a href="#bo-nav-tools-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                        <i class="bi bi-wrench-adjustable me-2" aria-hidden="true"></i>
-                        {{ 'Tools'|trans }}
-                        <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                    </a>
-                    <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-tools-collapse">
-                        {% if is_granted('VIEW', 'admin.brand') %}
-                            {% set item_active = nav.is_section(current_path, ['/admin/brand']) %}
-                            <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('admin.brand.default') }}">{{ 'Brands'|trans }}</a></li>
-                        {% endif %}
-                        {% if is_granted('VIEW', 'admin.coupon') %}
-                            {% set item_active = nav.is_section(current_path, ['/admin/coupon']) %}
-                            <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('admin.coupon.default') }}">{{ 'Coupons'|trans }}</a></li>
-                        {% endif %}
-                        {% if is_granted('VIEW', 'admin.sales') %}
-                            {# Route names are singular (admin.sale.*) but the list URL is plural
-                               (/admin/sales); the shared prefix below matches both that and the
-                               edit screen (/admin/sale/update/{id}). #}
-                            {% set item_active = nav.is_section(current_path, ['/admin/sale']) %}
-                            <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('admin.sale.default') }}" data-testid="bo-nav-tools-sales">{{ 'Sales'|trans }}</a></li>
-                        {% endif %}
-                        {% if is_granted('VIEW', 'admin.catalog-price-rule') %}
-                            {% set item_active = nav.is_section(current_path, ['/admin/catalog-price-rule']) %}
-                            <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('admin.catalog-price-rule.list') }}" data-testid="bo-nav-tools-catalog-price-rules">{{ 'Catalog price rules'|trans }}</a></li>
-                        {% endif %}
-                        {% set item_active = nav.is_section(current_path, ['/admin/newsletter']) %}
-                        <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('admin.newsletter.default') }}">{{ 'Newsletter'|trans }}</a></li>
-                        {% if is_granted('VIEW', 'admin.export') %}
-                            {% set item_active = nav.is_section(current_path, ['/admin/export']) %}
-                            <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('export.list') }}">{{ 'Export'|trans }}</a></li>
-                        {% endif %}
-                        {% if is_granted('VIEW', 'admin.export') and scheduled_reports_available() %}
-                            {% set item_active = nav.is_section(current_path, ['/admin/scheduled-reports']) %}
-                            <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('admin.scheduled-report.default') }}" data-testid="bo-nav-scheduled-reports">{{ 'Scheduled reports'|trans }}</a></li>
-                        {% endif %}
-                        {% if is_granted('VIEW', 'admin.import') %}
-                            {% set item_active = nav.is_section(current_path, ['/admin/import']) %}
-                            <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('import.list') }}">{{ 'Import'|trans }}</a></li>
-                        {% endif %}
-                        {% for fragment in hook_block('main.top-menu-tools', { fields: 'id,class,url,title' }) %}
-                            <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            {% endif %}
-
-            {% if is_granted('VIEW', 'admin.module') %}
-                {# Only the module management pages activate this section. Every module's own
-                   admin pages live under /admin/module/<Code>/… — matching that broad prefix
-                   would highlight “Modules” on top of the module's own menu entry (Dealer,
-                   product hubs, …). A module's configuration page, reached from the modules
-                   list, stays in scope. #}
-                {% set active = nav.is_section(current_path, ['/admin/modules', '/admin/module-hook'])
-                    or current_path matches '#^/admin/module/[^/]+/configure$#' %}
-                {% set hookFragments = hook_block('main.top-menu-modules', { fields: 'id,class,url,title' }) %}
-                <li class="nav-item" data-testid="bo-nav-modules">
-                    <a href="#bo-nav-modules-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                        <i class="bi bi-puzzle me-2" aria-hidden="true"></i>
-                        {{ 'Modules'|trans }}
-                        <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                    </a>
-                    <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-modules-collapse">
-                        <li><a class="nav-link" href="/admin/modules">{{ 'Modules'|trans }}</a></li>
-                        <li><a class="nav-link" href="/admin/module-hooks">{{ 'Hooks'|trans }}</a></li>
-                        {% for fragment in hookFragments %}
-                            <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            {% endif %}
-
-            {% if is_granted('VIEW', 'admin.configuration') %}
-                {% set active = nav.is_section(current_path, ['/admin/configuration', '/admin/order-status']) %}
-                {% set hookFragments = hook_block('main.top-menu-configuration', { fields: 'id,class,url,title' }) %}
-                <li class="nav-item" data-testid="bo-nav-configuration">
-                    {% if hookFragments|length > 0 %}
-                        <a href="#bo-nav-config-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
-                            <i class="bi bi-gear me-2" aria-hidden="true"></i>
-                            {{ 'Configuration'|trans }}
-                            <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
-                        </a>
-                        <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-config-collapse">
-                            <li><a class="nav-link" href="{{ path('admin.configuration.languages.default') }}">{{ 'Languages'|trans }}</a></li>
-                            <li><a class="nav-link" href="{{ path('admin.configuration.currencies.default') }}">{{ 'Currencies'|trans }}</a></li>
-                            <li><a class="nav-link" href="{{ path('admin.configuration.countries.default') }}">{{ 'Countries'|trans }}</a></li>
-                            <li><a class="nav-link" href="{{ path('admin.configuration.states.default') }}">{{ 'States'|trans }}</a></li>
-                            <li><a class="nav-link" href="{{ path('admin.configuration.customer-titles.default') }}">{{ 'Customer titles'|trans }}</a></li>
-                            {% if is_granted('VIEW', 'admin.customer.group') %}
-                                <li><a class="nav-link" href="{{ path('admin.configuration.customer-groups.default') }}">{{ 'Customer groups'|trans }}</a></li>
-                            {% endif %}
-                            <li><a class="nav-link" href="{{ path('admin.configuration.messages.default') }}">{{ 'Messages'|trans }}</a></li>
-                            <li><a class="nav-link" href="{{ path('admin.mailingSystem.default') }}">{{ 'Mailing system'|trans }}</a></li>
-                            <li><a class="nav-link" href="{{ path('admin.configuration.variables.default') }}">{{ 'Variables'|trans }}</a></li>
-                            {% for fragment in hookFragments %}
-                                <li><a class="nav-link" href="{{ fragment.url }}"{% if fragment.id %} id="{{ fragment.id }}"{% endif %}>{{ fragment.title }}</a></li>
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <a href="/admin/configuration" class="nav-link {{ active ? 'active' : '' }}">
-                            <i class="bi bi-gear me-2" aria-hidden="true"></i>
-                            {{ 'Configuration'|trans }}
-                        </a>
-                    {% endif %}
-                </li>
-            {% endif %}
-
-            {{ safe_hook('main.in-top-menu-items', { admin_current_location: current_route }) }}
-            {{ safe_hook('main.inside-topbar', { location: 'inside_topbar' }) }}
-        </ul>
+                {% endfor %}
+                {% if loop.last %}
+                    {{ safe_hook('main.inside-topbar', { location: 'inside_topbar' }) }}
+                {% endif %}
+            </ul>
+        {% endfor %}
     </nav>
 
     {{ safe_hook('main.topbar-bottom') }}
