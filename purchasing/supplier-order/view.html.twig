@@ -309,7 +309,7 @@
                                             {% if line.deleted %}
                                                 <span class="text-muted small" data-testid="receive-deleted">{{ 'Article deleted: close the order to give it up.'|trans }}</span>
                                             {% else %}
-                                                <input type="number" min="0" step="any" class="form-control form-control-sm text-end ms-auto" style="max-width: 7rem;" name="received[{{ line.id }}]" value="{{ line.still_expected_label }}" data-so-received data-line-id="{{ line.id }}" data-expected="{{ line.still_expected }}" data-action="input->bo-supplier-order#checkSurplus" data-testid="receive-quantity" aria-label="{{ 'Received now'|trans }}">
+                                                <input type="number" min="0" step="any" class="form-control form-control-sm text-end ms-auto" style="max-width: 7rem;" name="received[{{ line.id }}]" value="" data-so-received data-line-id="{{ line.id }}" data-expected="{{ line.still_expected }}" data-action="input->bo-supplier-order#checkSurplus" data-testid="receive-quantity" aria-label="{{ 'Received now'|trans }}">
                                                 <input type="hidden" name="received_seen[{{ line.id }}]" value="{{ line.received }}" data-testid="receive-seen">
                                                 <div class="text-warning small d-none" data-so-surplus data-testid="receive-surplus"></div>
                                             {% endif %}

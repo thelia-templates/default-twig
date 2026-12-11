@@ -188,6 +188,23 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(2, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->count());
     }
 
+    public function testTheReceptionStartsEmptyAndRefusesToReceiveNothing(): void
+    {
+        $supplier = $this->supplier('Blank');
+        [$article] = $this->article($supplier, 'BLANK-A', price: '1', stock: 0);
+        $order = $this->sentOrder($supplier, [$article]);
+        $url = self::LIST_URL.'/'.$order->getId();
+        $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne();
+
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame('', $crawler->filter('[data-testid="receive-quantity"]')->attr('value'), 'Nothing is pre-filled: what arrived is typed, or taken whole by the other button.');
+
+        $this->client->request('POST', $url.'/receive', ['_token' => $this->sessionToken(), 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => ''], 'received_seen' => [(string) $line?->getId() => '0']]);
+        self::assertSame('sent', $this->reload($order)->getState());
+        self::assertSame(0, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->count());
+        self::assertStringContainsString('Nothing to receive', (string) $this->client->followRedirect()->text());
+    }
+
     public function testAPartiallyReceivedOrderIsClosedAndTheRestIsGivenUp(): void
     {
         $supplier = $this->supplier('Closing');
