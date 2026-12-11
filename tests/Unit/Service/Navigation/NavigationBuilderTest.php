@@ -21,6 +21,7 @@ use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationBuilder;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationFacts;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationHooks;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
@@ -40,6 +41,26 @@ final class NavigationBuilderTest extends TestCase
         // The customer right also opens the sales by customer and the loyalty report: the statistics follow it.
         self::assertSame(['home', 'customer', 'reports'], $this->sectionKeys($groups));
         self::assertSame(['Customers', 'Companies'], $this->labels($this->section($groups, 'customer')));
+    }
+
+    public function testThePurchasingSectionFollowsTheRightOnTheSuppliersAndSitsAfterTheCatalog(): void
+    {
+        foreach ([false, true] as $hasSuppliers) {
+            $groups = $this->build(granted: ['admin.category', 'admin.supplier', 'admin.sales'], hasSuppliers: $hasSuppliers);
+
+            self::assertSame(['home', 'catalog', 'purchasing', 'pricing'], $this->sectionKeys($groups));
+            self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Only the suppliers for now, with or without a first supplier.');
+        }
+
+        self::assertNotContains('purchasing', $this->sectionKeys($this->build(granted: ['admin.category'])), 'Without the right on the suppliers.');
+        self::assertNotContains('purchasing', $this->sectionKeys($this->build(granted: ['admin.supplier'], purchasingAvailable: false)), 'On a core without the suppliers.');
+    }
+
+    public function testThePurchasingSectionIsCurrentOnTheSupplierScreens(): void
+    {
+        $purchasing = $this->section($this->build(granted: ['admin.supplier'], path: '/admin/suppliers/12'), 'purchasing');
+
+        self::assertTrue($purchasing->expanded);
     }
 
     public function testASectionLeftWithoutAnyEntryIsNotReturned(): void
@@ -202,6 +223,8 @@ final class NavigationBuilderTest extends TestCase
         int $pendingApprovals = 0,
         ?array $statuses = null,
         array $hiddenSections = [],
+        bool $purchasingAvailable = true,
+        bool $hasSuppliers = false,
     ): array {
         $authorization = new class($granted) implements AuthorizationCheckerInterface {
             /** @param list<string> $granted */
@@ -322,7 +345,23 @@ final class NavigationBuilderTest extends TestCase
             }
         };
 
-        return (new NavigationBuilder($authorization, $translator, $urls, $facts, $hooks))->groups($path, $query, 'en_US');
+        $purchasing = new class($purchasingAvailable, $hasSuppliers) extends PurchasingSupport {
+            public function __construct(private readonly bool $available, private readonly bool $suppliers)
+            {
+            }
+
+            public function isAvailable(): bool
+            {
+                return $this->available;
+            }
+
+            public function hasSuppliers(): bool
+            {
+                return $this->suppliers;
+            }
+        };
+
+        return (new NavigationBuilder($authorization, $translator, $urls, $facts, $hooks, $purchasing))->groups($path, $query, 'en_US');
     }
 
     /**

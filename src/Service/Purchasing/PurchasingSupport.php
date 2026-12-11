@@ -23,7 +23,7 @@ use Thelia\Model\SupplierQuery;
  * (supplier orders, what to reorder) only show once a first supplier exists: one query per
  * request, forgotten between two requests of a long-running worker.
  */
-final class PurchasingSupport implements ResetInterface
+class PurchasingSupport implements ResetInterface
 {
     private ?bool $hasSuppliers = null;
 

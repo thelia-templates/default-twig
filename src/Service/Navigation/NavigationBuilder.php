@@ -20,6 +20,7 @@ use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationGroup;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationMatch;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSection;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -34,7 +35,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class NavigationBuilder
 {
-    public const SECTIONS = ['home', 'order', 'customer', 'catalog', 'pricing', 'content', 'reports', 'tools', 'modules', 'configuration'];
+    public const SECTIONS = ['home', 'order', 'customer', 'catalog', 'purchasing', 'pricing', 'content', 'reports', 'tools', 'modules', 'configuration'];
 
     public const EXTENSIONS_HOOK = 'main.in-top-menu-items';
 
@@ -84,12 +85,15 @@ final readonly class NavigationBuilder
 
     private const ORDER_RETURN = 'admin.order-return';
 
+    private const SUPPLIER = 'admin.supplier';
+
     public function __construct(
         private AuthorizationCheckerInterface $authorization,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urls,
         private NavigationFacts $facts,
         private NavigationHooks $hooks,
+        private PurchasingSupport $purchasing,
     ) {
     }
 
@@ -116,6 +120,7 @@ final readonly class NavigationBuilder
                 $sections['order'] ?? null,
                 $sections['customer'] ?? null,
                 $sections['catalog'] ?? null,
+                $sections['purchasing'] ?? null,
                 $sections['pricing'] ?? null,
                 $sections['content'] ?? null,
                 new NavigationSlot(self::EXTENSIONS_HOOK),
@@ -150,6 +155,7 @@ final readonly class NavigationBuilder
             'order' => $this->orders($locale),
             'customer' => $this->customers(),
             'catalog' => $this->catalog(),
+            'purchasing' => $this->purchasing(),
             'pricing' => $this->pricing(),
             'content' => $this->content(),
             'reports' => $this->reports(),
@@ -294,6 +300,26 @@ final readonly class NavigationBuilder
         $fragments = $this->granted(self::CATEGORY) || $this->granted(self::PRODUCT) ? $this->fragments('main.top-menu-catalog') : [];
 
         return $this->group('catalog', 'Catalog', 'bi-box-seam', [...$entries, ...$fragments], 'bo-nav-catalog');
+    }
+
+    /**
+     * The purchasing screens, on a core that carries the suppliers. The suppliers come first; the
+     * screens that need a supplier to work on (supplier orders, what to order) will only show
+     * once a first one exists (PurchasingSupport::hasSuppliers()).
+     */
+    private function purchasing(): ?NavigationSection
+    {
+        if (!$this->purchasing->isAvailable()) {
+            return null;
+        }
+
+        $entries = [];
+
+        if ($this->granted(self::SUPPLIER)) {
+            $entries[] = $this->entry('Suppliers', 'admin.supplier.list', new NavigationMatch(pathPrefixes: ['/admin/suppliers']), 'bo-nav-purchasing-suppliers');
+        }
+
+        return $this->group('purchasing', 'Purchasing', 'bi-truck', $entries, 'bo-nav-purchasing');
     }
 
     private function pricing(): ?NavigationSection
