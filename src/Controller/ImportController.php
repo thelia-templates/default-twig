@@ -18,6 +18,7 @@ use BackOfficeDefaultTwigBundle\Repository\DataTransferRepository;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFlash;
 use BackOfficeDefaultTwigBundle\Service\Admin\DataTransferFormOptions;
+use BackOfficeDefaultTwigBundle\Service\Admin\ImportAccess;
 use BackOfficeDefaultTwigBundle\Service\Admin\ImportLaunchAction;
 use BackOfficeDefaultTwigBundle\Service\Admin\ImportTemplateBuilder;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -29,9 +30,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
-use Thelia\Domain\DataTransfer\Import\ResourceRestrictedImportInterface;
 use Thelia\Domain\DataTransfer\ImportHandler;
-use Thelia\Model\Import;
 use Twig\Environment;
 
 /**
@@ -51,6 +50,7 @@ final readonly class ImportController
         private DataTransferFormOptions $formOptions,
         private ImportLaunchAction $launchAction,
         private AdminFlash $flash,
+        private ImportAccess $importAccess,
     ) {
     }
 
@@ -66,6 +66,10 @@ final readonly class ImportController
             return new RedirectResponse($this->urls->generate('import.list'));
         }
 
+        if ($denied = $this->importAccess->check($import)) {
+            return $denied;
+        }
+
         $import->setLocale($this->repository->defaultLocale());
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/import/edit.html.twig', [
@@ -77,8 +81,7 @@ final readonly class ImportController
             'allowed_mime_types' => implode(', ', $this->importHandler->getAcceptedMimeTypes()),
             'has_template' => $this->importTemplateBuilder->columnsFor($import) !== [],
             // Running an import needs the right to change the imports, and the one on what it writes.
-            'can_import' => $this->access->can(AdminResources::IMPORT, AccessManager::UPDATE)
-                && (null === ($resource = self::restrictedResourceOf($import)) || $this->access->can($resource, AccessManager::UPDATE)),
+            'can_import' => $this->access->can(AdminResources::IMPORT, AccessManager::UPDATE) && $this->importAccess->mayRun($import),
         ]));
     }
 
@@ -96,8 +99,7 @@ final readonly class ImportController
         }
 
         // An import that writes data the right on the imports does not cover needs the update right on it.
-        $resource = self::restrictedResourceOf($import);
-        if (null !== $resource && $denied = $this->access->check($resource, [], AccessManager::UPDATE)) {
+        if ($denied = $this->importAccess->check($import, AccessManager::UPDATE)) {
             return $denied;
         }
 
@@ -114,6 +116,10 @@ final readonly class ImportController
         $import = $this->importHandler->getImport($id);
         if ($import === null) {
             return new RedirectResponse($this->urls->generate('import.list'));
+        }
+
+        if ($denied = $this->importAccess->check($import)) {
+            return $denied;
         }
 
         if (!$this->importTemplateBuilder->isCsvAvailable()) {
@@ -141,23 +147,5 @@ final readonly class ImportController
                 'Cache-Control' => 'no-store, private',
             ],
         );
-    }
-
-    /**
-     * The resource an import also needs the update right on, read from its class without building
-     * it; null for an import the right on the imports covers, or on a core without the interface.
-     */
-    private static function restrictedResourceOf(Import $import): ?string
-    {
-        $class = ltrim((string) $import->getHandleClass(), '\\');
-
-        if (!interface_exists(ResourceRestrictedImportInterface::class) || !is_subclass_of($class, ResourceRestrictedImportInterface::class)) {
-            return null;
-        }
-
-        /** @var ResourceRestrictedImportInterface $handler */
-        $handler = new $class();
-
-        return $handler->requiredResource();
     }
 }

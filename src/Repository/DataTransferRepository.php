@@ -20,6 +20,7 @@ use Thelia\Model\ExportCategoryQuery;
 use Thelia\Model\ExportJob;
 use Thelia\Model\ExportJobQuery;
 use Thelia\Model\ExportQuery;
+use Thelia\Model\Import;
 use Thelia\Model\ImportCategoryQuery;
 use Thelia\Model\ImportJob;
 use Thelia\Model\ImportJobQuery;
@@ -83,15 +84,21 @@ final readonly class DataTransferRepository
     }
 
     /**
+     * @param (callable(Import): bool)|null $mayView keeps the imports the administrator may open; every import when null
+     *
      * @return list<array{id: int, title: string, imports: list<array{id: int, ref: string, title: string, description: string, position: int, has_template: bool}>}>
      */
-    public function findImportCatalogue(string $locale): array
+    public function findImportCatalogue(string $locale, ?callable $mayView = null): array
     {
         $categories = [];
         foreach (ImportCategoryQuery::create()->orderByPosition()->find() as $category) {
             $category->setLocale($locale);
             $imports = [];
             foreach (ImportQuery::create()->filterByImportCategoryId($category->getId())->orderByPosition()->find() as $import) {
+                // An import of a resource the administrator does not hold is not listed.
+                if (null !== $mayView && !$mayView($import)) {
+                    continue;
+                }
                 $import->setLocale($locale);
                 $imports[] = [
                     'id' => (int) $import->getId(),

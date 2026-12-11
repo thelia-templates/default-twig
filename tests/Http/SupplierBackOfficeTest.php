@@ -381,6 +381,26 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertNotSame(403, $this->client->getResponse()->getStatusCode(), 'With the update right on the suppliers it goes on to the file checks.');
     }
 
+    public function testWithoutTheSupplierRightTheSupplierLinksImportIsNeitherListedNorOpened(): void
+    {
+        $import = ImportQuery::create()->findOneByRef('thelia.import.supplier_links');
+        self::assertNotNull($import);
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::IMPORT => self::ALL]));
+
+        $crawler = $this->client->request('GET', '/admin/import');
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('a[href$="/admin/import/'.$import->getId().'"]'), 'The import is not listed.');
+
+        $this->client->request('GET', '/admin/import/'.$import->getId());
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        $this->client->request('GET', '/admin/import/'.$import->getId().'/template');
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::IMPORT => self::ALL, AdminResources::SUPPLIER => [AccessManager::VIEW]]));
+        $crawler = $this->client->request('GET', '/admin/import');
+        self::assertCount(1, $crawler->filter('a[href$="/admin/import/'.$import->getId().'"]'), 'With the right on the suppliers it is listed.');
+    }
+
     public function testASupplierAlreadyLinkedToACombinationIsNotOfferedAgainAndKeepsItsLine(): void
     {
         [$product, $sizes] = $this->product(2);
