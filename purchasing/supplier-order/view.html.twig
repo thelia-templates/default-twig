@@ -107,7 +107,7 @@
                 {% if next_closure %}
                     <p class="text-muted small mt-3 mb-0" data-testid="supplier-order-next-closure">
                         <i class="bi bi-calendar-x" aria-hidden="true"></i>
-                        {{ 'Next closure of the supplier: from %from% to %to%.'|trans({ '%from%': next_closure.startsOn|date('Y-m-d'), '%to%': next_closure.endsOn|date('Y-m-d') }) }}
+                        {{ 'Next closure of the supplier: from %from% to %to%.'|trans({ '%from%': next_closure_start_label, '%to%': next_closure_end_label }) }}
                     </p>
                 {% endif %}
             </div>
@@ -225,7 +225,7 @@
                 <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
                     <h2 class="h6 mb-0">{{ 'Confirmation of the supplier'|trans }}
                         {% if acknowledged_on or acknowledgement_ref %}
-                            <span class="text-muted fw-normal" data-testid="supplier-order-ack-summary">&middot; {{ acknowledgement_ref }} {{ acknowledged_on }}</span>
+                            <span class="text-muted fw-normal" data-testid="supplier-order-ack-summary">&middot; {{ acknowledgement_ref }} {{ acknowledged_on_label }}</span>
                         {% endif %}
                     </h2>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#supplier-order-confirmation" aria-expanded="false" aria-controls="supplier-order-confirmation" data-testid="supplier-order-confirmation-toggle">{{ 'Show'|trans }}</button>
@@ -260,7 +260,7 @@
                                             <td>{{ line.ref }}</td>
                                             <td class="text-end">{{ line.quantity_label }}</td>
                                             <td class="text-end"><input type="number" min="0" step="any" class="form-control form-control-sm text-end ms-auto" style="max-width: 7rem;" name="lines[{{ line.id }}][quantity]" value="{{ line.confirmed_quantity_label }}" data-testid="confirm-quantity"{% if not awaits_goods or not can_update %} disabled{% endif %}></td>
-                                            <td>{{ line.expected_on ?: '-' }}</td>
+                                            <td>{{ line.planned_on_label }}</td>
                                             <td><input type="date" class="form-control form-control-sm" style="max-width: 11rem;" name="lines[{{ line.id }}][date]" value="{{ line.confirmed_on }}" data-testid="confirm-date"{% if not awaits_goods or not can_update %} disabled{% endif %}></td>
                                         </tr>
                                     {% endfor %}

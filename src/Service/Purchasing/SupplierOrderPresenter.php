@@ -136,6 +136,7 @@ final readonly class SupplierOrderPresenter
 
         $minimum = null !== $supplier->getMinimumOrderAmount() ? (float) $supplier->getMinimumOrderAmount() : null;
         $freeShipping = null !== $supplier->getFreeShippingAmount() ? (float) $supplier->getFreeShippingAmount() : null;
+        $nextClosure = $this->calendar->nextClosure((int) $order->getSupplierId(), new \DateTimeImmutable());
         $receptions = $this->receptions($id, $locale);
         $hasReception = [] !== array_filter($receptions, static fn (array $reception): bool => !$reception['cancelled']);
         $labels = $this->stateLabels();
@@ -167,12 +168,15 @@ final readonly class SupplierOrderPresenter
             'below_minimum' => null !== $minimum && $total < $minimum,
             'left_for_free_shipping' => null === $freeShipping ? null : max(0.0, $freeShipping - $total),
             'left_for_free_shipping_label' => null === $freeShipping ? null : $this->money(max(0.0, $freeShipping - $total), $currencyCode, $locale),
-            'next_closure' => $this->calendar->nextClosure((int) $supplier->getId(), new \DateTimeImmutable()),
+            'next_closure' => $nextClosure,
+            'next_closure_start_label' => null === $nextClosure ? '' : $this->date($nextClosure->startsOn, $locale),
+            'next_closure_end_label' => null === $nextClosure ? '' : $this->date($nextClosure->endsOn, $locale),
             'receptions' => $receptions,
             'last_reception_warnings' => $hasReception ? $this->lastReceptionWarnings($lines, $receptions) : [],
             'sent_at' => $this->date($order->getSentAt(), $locale),
             'expected_on' => $order->getExpectedOn('Y-m-d'),
             'acknowledged_on' => $order->getAcknowledgedOn('Y-m-d'),
+            'acknowledged_on_label' => null === $order->getAcknowledgedOn() ? '' : $this->date($order->getAcknowledgedOn(), $locale),
             'acknowledgement_ref' => (string) $order->getAcknowledgementRef(),
             'has_confirmation' => null !== $order->getAcknowledgedOn() || null !== $order->getAcknowledgementRef() || [] !== array_filter($lines, static fn (array $line): bool => null !== $line['confirmed_quantity'] || null !== $line['confirmed_on']),
             'alert' => (string) $order->getAlert(),
@@ -222,6 +226,7 @@ final readonly class SupplierOrderPresenter
                 'confirmed_quantity_label' => null === $confirmed ? '' : self::number($confirmed),
                 'confirmed_on' => $line->getConfirmedOn('Y-m-d'),
                 'expected_on' => $line->getExpectedOn('Y-m-d'),
+                'planned_on_label' => $this->date($line->getExpectedOn(), $locale),
                 'expected_on_label' => $this->date($line->getConfirmedOn() ?? $line->getExpectedOn(), $locale),
                 'gap' => (null !== $confirmed && abs($confirmed - $quantity) > ExpectedQuantityReader::NOTHING)
                     || (null !== $line->getConfirmedOn() && null !== $line->getExpectedOn() && $line->getConfirmedOn('Y-m-d') !== $line->getExpectedOn('Y-m-d')),

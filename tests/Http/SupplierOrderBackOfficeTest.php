@@ -159,6 +159,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame($later, $confirmed?->getConfirmedOn('Y-m-d'));
         $crawler = $this->client->request('GET', $url);
         self::assertCount(1, $crawler->filter('[data-testid="line-gap"]'), 'The gap between ordered and confirmed shows.');
+        self::assertDoesNotMatchRegularExpression('/\d{4}-\d{2}-\d{2}/', $crawler->filter('[data-testid="supplier-order-ack-summary"]')->text(), 'The date of the acknowledgement is written like the other dates of the screen.');
         self::assertCount(
             ProductSaleElementsTableMap::getTableMap()->hasColumn('purchase_price') ? 1 : 0,
             $crawler->filter('[data-testid="receive-update-price"]'),
