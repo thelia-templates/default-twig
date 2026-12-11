@@ -132,7 +132,10 @@ final class OrderRepository
 
     public function findByReference(string $reference): ?Order
     {
-        return OrderQuery::create()->findOneByRef($reference);
+        $order = OrderQuery::create()->findOneByRef($reference);
+
+        // An order out of reach is a missing one: the reference tells nothing about it.
+        return null !== $order && $this->access->reaches($order) ? $order : null;
     }
 
     /**
@@ -143,7 +146,10 @@ final class OrderRepository
      */
     public function findLatestForPicking(int $limit): array
     {
-        $rows = OrderQuery::create()
+        $query = OrderQuery::create();
+        $this->access->restrict($query);
+
+        $rows = $query
             ->leftJoinCustomer()
             ->withColumn(CustomerTableMap::COL_FIRSTNAME, 'customerFirstname')
             ->withColumn(CustomerTableMap::COL_LASTNAME, 'customerLastname')

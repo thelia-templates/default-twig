@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Repository;
 
+use BackOfficeDefaultTwigBundle\Service\Sales\PortfolioAccess;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Thelia\Model\CountryQuery;
 use Thelia\Model\Map\OrderApprovalRequestTableMap;
@@ -27,12 +28,20 @@ final readonly class OrderApprovalRepository
 {
     public const CHOICE_LIMIT = 200;
 
+    public function __construct(
+        private ?PortfolioAccess $portfolio = null,
+    ) {
+    }
+
     /**
      * @return list<array{id: int, name: string}> the companies that have at least one request, by name
      */
     public function companyChoices(): array
     {
-        $rows = OrderApprovalRequestQuery::create()
+        $query = OrderApprovalRequestQuery::create();
+        $this->portfolio?->restrict($query, OrderApprovalRequestTableMap::COL_CUSTOMER_ID);
+
+        $rows = $query
             ->joinCompany()
             ->withColumn('company.name', 'CompanyName')
             ->groupBy(OrderApprovalRequestTableMap::COL_COMPANY_ID)
@@ -62,6 +71,7 @@ final readonly class OrderApprovalRepository
             ->select(['CustomerId', 'RequesterName'])
             ->orderBy('RequesterName')
             ->limit(self::CHOICE_LIMIT);
+        $this->portfolio?->restrict($query, OrderApprovalRequestTableMap::COL_CUSTOMER_ID);
 
         if (null !== $companyId) {
             $query->filterByCompanyId($companyId);
