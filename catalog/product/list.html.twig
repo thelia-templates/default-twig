@@ -253,6 +253,9 @@
                             <option value="edit">{{ 'Edit'|trans }}</option>
                             <option value="online">{{ 'Put online'|trans }}</option>
                             <option value="offline">{{ 'Take offline'|trans }}</option>
+                            {% if can_price_from_cost|default(false) %}
+                                <option value="price-from-cost" data-testid="product-bulk-price-from-cost-option">{{ 'Set the price from the cost'|trans }}</option>
+                            {% endif %}
                         {% endif %}
                         {% if is_granted('DELETE', 'admin.product') %}
                             <option value="delete">{{ 'Delete'|trans }}</option>
@@ -459,6 +462,46 @@
                     </form>
                 </div>
             </div>
+
+            {% if can_price_from_cost|default(false) %}
+                <div class="modal fade" id="product-bulk-price-from-cost-modal" tabindex="-1" aria-hidden="true"
+                     data-bulk-modal="price-from-cost" data-testid="product-bulk-price-from-cost-modal">
+                    <div class="modal-dialog">
+                        <form method="post" action="{{ path('admin.product.price-from-cost.preview') }}" class="modal-content"
+                              data-bo-bulk-select-target="form" data-testid="product-bulk-price-from-cost-form">
+                            <input type="hidden" name="_token" value="{{ assignToken() }}">
+                            <div class="modal-header">
+                                <h2 class="modal-title h5">{{ 'Set the price from the cost'|trans }}</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted small">
+                                    {{ 'Products concerned'|trans }} (<span data-bo-bulk-select-target="count">0</span>) :
+                                    <span class="fw-semibold" data-bo-bulk-select-target="summary"></span>
+                                </p>
+                                <p class="text-muted small">{{ 'The price excluding taxes is computed from the cost, in the default currency. A preview comes first: nothing is written before you confirm it. Combinations without a cost are left as they are.'|trans }}</p>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="bulk-price-mode">{{ 'Target'|trans }}</label>
+                                        <select id="bulk-price-mode" name="mode" class="form-select" data-testid="product-bulk-price-mode">
+                                            <option value="coefficient">{{ 'Coefficient'|trans }}</option>
+                                            <option value="markup_rate">{{ 'Markup rate (%)'|trans }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="bulk-price-value">{{ 'Value'|trans }}</label>
+                                        <input type="text" id="bulk-price-value" name="value" class="form-control" inputmode="decimal" required autocomplete="off" data-testid="product-bulk-price-value">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'Cancel'|trans }}</button>
+                                <button type="submit" class="btn btn-primary" data-testid="product-bulk-price-from-cost-submit">{{ 'Preview the prices'|trans }}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
         {% endif %}
     </div>
 

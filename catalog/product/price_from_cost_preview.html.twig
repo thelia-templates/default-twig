@@ -1,0 +1,97 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Set the price from the cost'|trans }}{% endblock %}
+{% block body_testid %}catalog-products-price-from-cost{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ list_url }}">{{ 'Products'|trans }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Set the price from the cost'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% set changes = preview.changes %}
+    <div class="container-fluid" data-testid="price-from-cost-preview">
+        <h1 class="h3 mb-2">{{ 'Set the price from the cost'|trans }}</h1>
+        <p class="text-muted" data-testid="price-from-cost-target">
+            {% if mode == 'coefficient' %}
+                {{ 'Coefficient %value%: the price excluding taxes is the cost multiplied by the coefficient.'|trans({ '%value%': value }) }}
+            {% else %}
+                {{ 'Markup rate %value% %: the margin is that share of the price excluding taxes.'|trans({ '%value%': value }) }}
+            {% endif %}
+            {{ 'Default currency only; sale prices are not changed. Nothing is written before you confirm.'|trans }}
+        </p>
+
+        {% if preview.lines is empty %}
+            <div class="alert alert-info" data-testid="price-from-cost-empty">{{ 'None of the selected products has a known cost: no price can be computed.'|trans }}</div>
+        {% else %}
+            <div class="card mb-3">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" data-testid="price-from-cost-table">
+                        <thead>
+                            <tr>
+                                <th>{{ 'Product'|trans }}</th>
+                                <th>{{ 'Combination'|trans }}</th>
+                                <th class="text-end">{{ 'Cost excl. tax'|trans }}</th>
+                                <th class="text-end">{{ 'Current price'|trans }}</th>
+                                <th class="text-end">{{ 'New price'|trans }}</th>
+                                <th>{{ 'Warning'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for line in preview.lines %}
+                                <tr data-testid="price-from-cost-line-{{ line.saleElementsId }}"{% if not line.changes %} class="text-muted"{% endif %}>
+                                    <td>{{ line.productRef }}</td>
+                                    <td>{{ line.reference }}</td>
+                                    <td class="text-end">{{ line.cost|format_currency(currency) }}</td>
+                                    <td class="text-end">{{ line.oldPrice is null ? '-' : line.oldPrice|format_currency(currency) }}</td>
+                                    <td class="text-end fw-semibold">{{ line.newPrice|format_currency(currency) }}</td>
+                                    <td>
+                                        {% if line.newPriceBelowCost %}<span class="badge text-bg-warning">{{ 'New price under the cost'|trans }}</span>{% endif %}
+                                        {% if line.salePriceBelowCost %}<span class="badge text-bg-warning">{{ 'Sale price under the cost'|trans }}</span>{% endif %}
+                                        {% if not line.changes %}<span class="text-muted small">{{ 'Unchanged'|trans }}</span>{% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% if preview.lines|filter(line => line.newPriceBelowCost or line.salePriceBelowCost) is not empty %}
+                <p class="text-warning-emphasis small" data-testid="price-from-cost-loss-notice">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    {{ 'Selling at a loss is regulated by law in France.'|trans }}
+                    {{ 'This does not block the update.'|trans }}
+                </p>
+            {% endif %}
+        {% endif %}
+
+        {% if preview.skipped is not empty %}
+            <div class="card mb-3" data-testid="price-from-cost-skipped">
+                <div class="card-header">{{ '%count% combinations without cost, left as they are'|trans({ '%count%': preview.skipped|length }) }}</div>
+                <ul class="list-group list-group-flush">
+                    {% for line in preview.skipped %}
+                        <li class="list-group-item" data-testid="price-from-cost-skipped-{{ line.saleElementsId }}">{{ line.productRef }} · {{ line.reference }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ apply_url }}" class="d-flex gap-2" data-testid="price-from-cost-apply-form">
+            <input type="hidden" name="_token" value="{{ assignToken() }}">
+            <input type="hidden" name="mode" value="{{ mode }}">
+            <input type="hidden" name="value" value="{{ value }}">
+            {% for id in product_ids %}<input type="hidden" name="product_ids[]" value="{{ id }}">{% endfor %}
+            <a href="{{ list_url }}" class="btn btn-outline-secondary" data-testid="price-from-cost-cancel">{{ 'Cancel'|trans }}</a>
+            {% if changes is not empty %}
+                <button type="submit" class="btn btn-primary" data-testid="price-from-cost-apply">
+                    <i class="bi bi-check2" aria-hidden="true"></i> {{ 'Apply %count% prices'|trans({ '%count%': changes|length }) }}
+                </button>
+            {% endif %}
+        </form>
+    </div>
+{% endblock %}

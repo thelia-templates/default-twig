@@ -3,8 +3,8 @@ import { Modal } from 'bootstrap';
 
 /**
  * Turns the "bulk actions" dropdown into an action trigger: direct actions
- * submit their hidden form (after a confirm for the destructive one), and "edit"
- * opens the bulk edit modal. The select resets itself so the same action can be
+ * submit their hidden form (after a confirm for the destructive one), "edit"
+ * opens the bulk edit modal and an action with a modal of its own (data-bulk-modal) opens it. The select resets itself so the same action can be
  * replayed on a new selection.
  */
 export default class extends Controller {
@@ -26,6 +26,14 @@ export default class extends Controller {
             if (modalEl) {
                 (Modal.getInstance(modalEl) ?? new Modal(modalEl)).show();
             }
+
+            return;
+        }
+
+        // A modal of its own, named by the action (the price from the cost asks for a target first).
+        const actionModal = document.querySelector(`[data-bulk-modal="${action}"]`);
+        if (actionModal) {
+            (Modal.getInstance(actionModal) ?? new Modal(actionModal)).show();
 
             return;
         }

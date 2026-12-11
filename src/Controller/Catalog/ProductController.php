@@ -34,6 +34,7 @@ use BackOfficeDefaultTwigBundle\Service\Catalog\ProductRelationsContext;
 use BackOfficeDefaultTwigBundle\Service\Catalog\ProductShippingContext;
 use BackOfficeDefaultTwigBundle\Service\I18n\EditLocaleResolver;
 use BackOfficeDefaultTwigBundle\Service\Listing\ListingThumbnailPresenter;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
 use BackOfficeDefaultTwigBundle\Service\SaleUnit\RestrictedAdminGuard;
 use BackOfficeDefaultTwigBundle\Service\Subscription\SubscriptionPlansContext;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\RowAction;
@@ -111,6 +112,7 @@ final class ProductController
         private readonly ProductPricingProvider $pricing,
         private readonly ProductPricingPresenter $pricingPresenter,
         private readonly ProductBundleContext $bundle,
+        private readonly MarginScreens $margins,
     ) {
     }
 
@@ -143,6 +145,7 @@ final class ProductController
                 'available_categories' => $categories,
                 'available_currencies' => $this->currencyChoices(),
                 'available_tax_rules' => $this->taxRuleChoices($request->getLocale()),
+                'can_price_from_cost' => $this->margins->mayPriceFromCost(),
                 'bulk_contents' => $this->contentChoices($locale),
                 'bulk_products' => $this->productChoices($locale),
                 'bulk_association_types' => $this->associationTypeChoices($request->getLocale()),
