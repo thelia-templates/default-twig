@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\Catalog\Bundle\BundleCompositionService;
 use Thelia\Domain\Purchasing\Margin\MarginCalculator;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
@@ -28,6 +29,7 @@ use Thelia\Model\ProductSaleElementsSupplier;
 use Thelia\Model\Supplier;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
+use Thelia\Tests\Integration\Domain\Catalog\Bundle\BuildsBundles;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
 /**
@@ -37,6 +39,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class MarginBackOfficeTest extends WebIntegrationTestCase
 {
+    use BuildsBundles;
+
     private const ALL = [AccessManager::VIEW, AccessManager::CREATE, AccessManager::UPDATE, AccessManager::DELETE];
 
     private AdminSessionInjector $injector;
@@ -87,6 +91,24 @@ final class MarginBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('2.50', $priceLine->text());
         self::assertCount(1, $row->filter(\sprintf('[data-testid="combinations-margin-sale-price-%d"]', $saleElements->getId())));
         self::assertCount(0, $priceLine->filter('input'), 'The margin is shown, never a field that would be submitted.');
+    }
+
+    public function testABundleShowsTheSumOfTheCostsOfItsComponentsAndNothingWhenOneHasNone(): void
+    {
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $example = $this->exampleBundle($this->factory, $this->getService(BundleCompositionService::class));
+        $this->costOf($example['bikeProduct']->getDefaultSaleElements(), '100.000000');
+        $bundleSaleElements = $example['bundle']->getDefaultSaleElements();
+        $rowSelector = \sprintf('tbody[data-testid="combinations-row-%d"]', $bundleSaleElements->getId());
+
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$example['bundle']->getId());
+        self::assertCount(0, $crawler->filter($rowSelector.'[data-bo-pse-margin-cost-value]'), 'A component without cost: the bundle has no cost, never a partial sum.');
+
+        $this->costOf($example['helmetProduct']->getDefaultSaleElements(), '5.000000');
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$example['bundle']->getId());
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertSame('110.000000', $crawler->filter($rowSelector)->attr('data-bo-pse-margin-cost-value'), '1 bike at 100 and 2 helmets at 5: the default composition.');
     }
 
     public function testWithoutTheRightOrWithoutCostNoMarginIsShown(): void
@@ -172,6 +194,18 @@ final class MarginBackOfficeTest extends WebIntegrationTestCase
         }
 
         return $saleElements;
+    }
+
+    private function costOf(ProductSaleElements $saleElements, string $cost): void
+    {
+        $supplier = (new Supplier())->setName('Margin supplier')->setCurrencyId(Currency::getDefaultCurrency()->getId());
+        $supplier->save($this->getPropelConnection());
+        (new ProductSaleElementsSupplier())
+            ->setSupplierId($supplier->getId())
+            ->setProductSaleElementsId($saleElements->getId())
+            ->setPrice($cost)
+            ->setIsMain(1)
+            ->save($this->getPropelConnection());
     }
 
     private function orderWithACost(): Order

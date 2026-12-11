@@ -1005,6 +1005,7 @@ final class ProductAdvancedController
         $context['combination_margins'] = $this->margins->ofCombinations(
             [...$context['pse_rows'], ...(null !== $context['default_pse'] ? [$context['default_pse']] : [])],
             $context['currency']['is_default'],
+            1 === $product->getIsBundle() ? (int) $product->getId() : null,
         );
         // The grid prices every sale unit at once: it is read-only for a restricted administrator.
         $context['other_prices_tab'] = (string) ($request->query->get('other_prices_tab') ?? $this->requestStack->getMainRequest()?->query->get('other_prices_tab', ''));

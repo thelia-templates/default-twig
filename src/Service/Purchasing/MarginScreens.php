@@ -16,9 +16,11 @@ namespace BackOfficeDefaultTwigBundle\Service\Purchasing;
 
 use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
+use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use BackOfficeDefaultTwigBundle\Service\Dashboard\PeriodOptions;
 use BackOfficeDefaultTwigBundle\Service\Report\ReportScreen;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Thelia\Domain\Catalog\Bundle\Exception\InvalidBundleCompositionException;
 use Thelia\Domain\Pricing\CurrencyConverter;
 use Thelia\Domain\Purchasing\Cost\ReferenceCostProvider;
 use Thelia\Domain\Purchasing\Enum\MarginGrouping;
@@ -53,6 +55,7 @@ final readonly class MarginScreens
         private PeriodOptions $periodOptions,
         private ReportScreen $screen,
         private UrlGeneratorInterface $urls,
+        private BundleCore $bundles,
     ) {
     }
 
@@ -110,19 +113,23 @@ final readonly class MarginScreens
      * The cost of each combination of the grid and the margin of its price and of its sale price,
      * by sale element id, for the combinations that have a cost. The prices are excluding taxes,
      * in the default currency: null for another currency, whose prices are not the ones the
-     * cost is in, and for an administrator without the right.
+     * cost is in, and for an administrator without the right. A bundle has no cost of its own:
+     * its combinations show the sum of the costs of its default composition, as an order of it
+     * would freeze it.
      *
      * @param list<array{id: int, price: float|string|null, sale_price: float|string|null}> $rows
      *
      * @return array<int, array{cost: string, price: Margin|null, salePrice: Margin|null}>|null
      */
-    public function ofCombinations(array $rows, bool $defaultCurrency): ?array
+    public function ofCombinations(array $rows, bool $defaultCurrency, ?int $bundleProductId = null): ?array
     {
         if (!$defaultCurrency) {
             return null;
         }
 
-        $costs = $this->costsOf(array_map(static fn (array $row): int => (int) $row['id'], $rows));
+        $costs = null === $bundleProductId
+            ? $this->costsOf(array_map(static fn (array $row): int => (int) $row['id'], $rows))
+            : $this->bundleCostsOf($bundleProductId, array_map(static fn (array $row): int => (int) $row['id'], $rows));
 
         if (null === $costs) {
             return null;
@@ -150,6 +157,46 @@ final readonly class MarginScreens
     private static function ofPrice(float|string|null $price, string $cost): ?Margin
     {
         return null === $price || '' === $price ? null : MarginCalculator::ofPrice(number_format((float) $price, 6, '.', ''), $cost);
+    }
+
+    /**
+     * The cost of a bundle, the same for each of its combinations: the sum of the costs of the
+     * components of its default composition, null as soon as one of them has none.
+     *
+     * @param list<int> $saleElementsIds
+     *
+     * @return array<int, string|null>|null
+     */
+    private function bundleCostsOf(int $bundleProductId, array $saleElementsIds): ?array
+    {
+        if (!$this->mayView()) {
+            return null;
+        }
+
+        $cost = null;
+
+        if ($this->bundles->isAvailable()) {
+            try {
+                $composition = $this->bundles->resolver()->resolve($bundleProductId);
+            } catch (InvalidBundleCompositionException) {
+                $composition = null;
+            }
+
+            $quantities = [];
+
+            foreach ($this->bundles->items()->forBundles([$bundleProductId])[$bundleProductId] ?? [] as $item) {
+                $quantity = (float) ($composition?->quantityOf((int) $item->getId()) ?? 0);
+
+                if ($quantity > 0 && null !== $item->getProductSaleElementsId()) {
+                    $id = (int) $item->getProductSaleElementsId();
+                    $quantities[$id] = ($quantities[$id] ?? 0.0) + $quantity;
+                }
+            }
+
+            $cost = (new ReferenceCostProvider(new CurrencyConverter()))->forComposition($quantities);
+        }
+
+        return array_fill_keys($saleElementsIds, $cost);
     }
 
     /**

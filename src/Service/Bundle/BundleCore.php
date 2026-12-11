@@ -19,6 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Thelia\Domain\Catalog\Bundle\BundleAvailability;
 use Thelia\Domain\Catalog\Bundle\BundleCatalogState;
 use Thelia\Domain\Catalog\Bundle\BundleComponentReader;
+use Thelia\Domain\Catalog\Bundle\BundleCompositionResolver;
 use Thelia\Domain\Catalog\Bundle\BundleItemRepository;
 use Thelia\Domain\Catalog\Bundle\BundlePriceCalculator;
 
@@ -45,6 +46,7 @@ final readonly class BundleCore
             'items' => '?'.BundleItemRepository::class,
             'components' => '?'.BundleComponentReader::class,
             'catalogState' => '?'.BundleCatalogState::class,
+            'resolver' => '?'.BundleCompositionResolver::class,
         ])]
         private ContainerInterface $services,
         private string $markerClass = self::MARKER_CLASS,
@@ -82,6 +84,11 @@ final readonly class BundleCore
     public function catalogState(): BundleCatalogState
     {
         return $this->services->get('catalogState');
+    }
+
+    public function resolver(): BundleCompositionResolver
+    {
+        return $this->services->get('resolver');
     }
 
     public function components(): BundleComponentReader
