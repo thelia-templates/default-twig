@@ -37,7 +37,7 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label" for="supplier-order-filter-state">{{ 'State'|trans }}</label>
+                <label class="form-label" for="supplier-order-filter-state">{{ 'Status'|trans }}</label>
                 <select name="state" id="supplier-order-filter-state" class="form-select">
                     <option value="">{{ 'All'|trans }}</option>
                     {% for key, label in states %}
@@ -63,7 +63,7 @@
             columns: [
                 column('ref', 'Reference'|trans, 'start', 'ref'),
                 column('supplier', 'Supplier'|trans, 'start'),
-                column_badge('state', 'State'|trans, { draft: 'secondary', sent: 'primary', partially_received: 'info', received: 'success', closed: 'dark', cancelled: 'secondary', late: 'danger' }, 'center', 'state_label', sortKey: 'state'),
+                column_badge('state', 'Status'|trans, { draft: 'secondary', sent: 'primary', partially_received: 'info', received: 'success', closed: 'dark', cancelled: 'secondary', late: 'danger' }, 'center', 'state_label', sortKey: 'state'),
                 column('lines', 'Lines'|trans, 'end', hideBelow: 'md'),
                 column('total', 'Total excl. tax'|trans, 'end', 'total', leftToRight: true),
                 column('sent_at', 'Sent on'|trans, 'start', 'sent_at', hideBelow: 'lg'),
