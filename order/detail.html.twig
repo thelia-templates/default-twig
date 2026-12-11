@@ -557,6 +557,12 @@
                     </ul>
                 </div>
 
+                {% if order_margin|default(null) %}
+                    <div class="mb-3">
+                        {% include '@BackOfficeDefaultTwig/order/_margin_card.html.twig' with { margin: order_margin, currency: margin_currency } only %}
+                    </div>
+                {% endif %}
+
                 {% if coupons|length > 0 %}
                     <div class="card mb-3" data-testid="order-coupons">
                         <div class="card-header">{{ 'Coupons'|trans }}</div>

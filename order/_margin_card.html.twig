@@ -1,0 +1,33 @@
+{#
+    The margin of the order, for an administrator who holds the right on the purchase prices and
+    margins. Expects `margin`, a Thelia\Domain\Purchasing\Margin\OrderMargin, and `currency`, the
+    code of the default currency. Amounts exclude taxes; the postage is left out.
+#}
+<div class="card" data-testid="order-margin-card">
+    <div class="card-header">{{ 'Margin'|trans }}</div>
+    <div class="card-body small">
+        {% if margin.margin is null %}
+            <p class="mb-0 text-muted" data-testid="order-margin-unknown">{{ 'Unknown cost: no margin can be computed for this order.'|trans }}</p>
+        {% else %}
+            <dl class="row mb-0">
+                <dt class="col-sm-6 fw-normal text-muted">{{ 'Products excl. tax, discounts deducted'|trans }}</dt>
+                <dd class="col-sm-6 mb-1 text-end" data-testid="order-margin-revenue">{{ margin.revenue|format_currency(currency) }}</dd>
+                <dt class="col-sm-6 fw-normal text-muted">{{ 'Cost'|trans }}</dt>
+                <dd class="col-sm-6 mb-1 text-end" data-testid="order-margin-cost">{{ margin.cost|format_currency(currency) }}</dd>
+                <dt class="col-sm-6">{{ 'Margin'|trans }}</dt>
+                <dd class="col-sm-6 mb-1 text-end fw-semibold{% if margin.margin.amount < 0 %} text-danger{% endif %}" data-testid="order-margin-amount">{{ margin.margin.amount|format_currency(currency) }}</dd>
+                <dt class="col-sm-6 fw-normal text-muted">{{ 'Markup rate'|trans }}</dt>
+                <dd class="col-sm-6 mb-1 text-end" data-testid="order-margin-markup-rate">{% if margin.margin.markupRate is null %}-{% else %}{{ margin.margin.markupRate|format_number({fraction_digit: 2}) }} %{% endif %}</dd>
+                <dt class="col-sm-6 fw-normal text-muted">{{ 'Coefficient'|trans }}</dt>
+                <dd class="col-sm-6 mb-0 text-end" data-testid="order-margin-coefficient">{% if margin.margin.coefficient is null %}-{% else %}{{ margin.margin.coefficient|format_number({fraction_digit: 2}) }}{% endif %}</dd>
+            </dl>
+        {% endif %}
+        {% if margin.linesWithoutCost > 0 %}
+            <div class="alert alert-warning py-1 px-2 mt-2 mb-0" data-testid="order-margin-without-cost">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                {{ '%count% line(s) without a known cost, left out of the margin (%amount% excl. tax).'|trans({ '%count%': margin.linesWithoutCost, '%amount%': margin.revenueWithoutCost|format_currency(currency) }) }}
+            </div>
+        {% endif %}
+        <p class="text-muted mb-0 mt-2">{{ 'Excluding taxes and shipping costs, refunds deducted, cost recorded when the order was placed.'|trans }}</p>
+    </div>
+</div>

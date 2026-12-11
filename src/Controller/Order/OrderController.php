@@ -43,6 +43,7 @@ use BackOfficeDefaultTwigBundle\Service\Order\PaymentSettlementRight;
 use BackOfficeDefaultTwigBundle\Service\OrderReturn\OrderReturnContextBuilder;
 use BackOfficeDefaultTwigBundle\Service\Pdf\OrderPdfRenderer;
 use BackOfficeDefaultTwigBundle\Service\Pdf\OrderPickingSlipRenderer;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\OrderSupplierOrdersContext;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -139,6 +140,7 @@ final class OrderController
         private readonly MoneyFormatter $money,
         private readonly OrderSettlementContext $settlementContext,
         private readonly OrderSupplierOrdersContext $supplierOrdersContext,
+        private readonly MarginScreens $margins,
     ) {
     }
 
@@ -203,6 +205,9 @@ final class OrderController
                 'order' => $order,
                 'order_company' => $this->companyLinks->ofOrder($order),
                 'order_settlements' => $this->settlementContext->forOrder($order, $locale),
+                // Only for an administrator who may see the purchase prices: null otherwise, and no block.
+                'order_margin' => $this->margins->ofOrder($order_id),
+                'margin_currency' => (string) Currency::getDefaultCurrency()->getCode(),
                 'sale_unit_title' => $this->orderSaleUnits->titleOf($order, $locale),
                 'active_tab' => 'shipments' === $request->query->get('tab') ? 'shipments' : 'cart',
                 'order_items' => $this->orderItemsPage($order_id, $itemsPage, $itemsPerPage),
