@@ -23,7 +23,6 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Purchasing\Exception\InvalidSupplierDataException;
 use Thelia\Domain\Purchasing\Exception\SupplierHasOrdersException;
 use Thelia\Domain\Purchasing\Exception\SupplierLinkNotFoundException;
@@ -36,7 +35,8 @@ use Thelia\Domain\Purchasing\Exception\SupplierNotFoundException;
  */
 final readonly class SupplierWriteGate
 {
-    public const RESOURCE = AdminResources::SUPPLIER;
+    /** AdminResources::SUPPLIER, spelled out so the theme still boots on a core without the suppliers. */
+    public const RESOURCE = 'admin.supplier';
 
     public const GENERIC_FAILURE = 'The supplier could not be saved. Please try again.';
 

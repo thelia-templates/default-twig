@@ -24,7 +24,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Thelia\Core\Security\AccessManager;
-use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Purchasing\Exception\SupplierLinkNotFoundException;
 use Thelia\Domain\Purchasing\Supplier\LeadTime;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkService;
@@ -41,7 +40,8 @@ use Twig\Environment;
 #[Route('/admin/products/{productId}/suppliers', name: 'admin.product.supplier.', requirements: ['productId' => '\d+'])]
 final readonly class ProductSupplierController
 {
-    public const PRICE_RESOURCE = AdminResources::PURCHASE_PRICE;
+    /** AdminResources::PURCHASE_PRICE, spelled out so the theme still boots on a core without the suppliers. */
+    public const PRICE_RESOURCE = 'admin.purchase-price';
 
     public function __construct(
         private AdminAccessChecker $access,

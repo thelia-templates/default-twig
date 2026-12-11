@@ -20,7 +20,6 @@ use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
-use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Purchasing\Enum\SupplierSendingMode;
 use Thelia\Domain\Purchasing\Supplier\SupplierCalendar;
 use Thelia\Model\CountryQuery;
@@ -70,7 +69,7 @@ final readonly class SupplierPresenter
                         label: $this->translator->trans('Edit'),
                         href: $this->urls->generate('admin.supplier.view', ['id' => $id]),
                         grantedAttribute: AccessManager::VIEW,
-                        grantedSubject: AdminResources::SUPPLIER,
+                        grantedSubject: SupplierWriteGate::RESOURCE,
                     ),
                 ],
             ];

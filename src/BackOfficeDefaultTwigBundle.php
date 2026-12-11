@@ -73,6 +73,8 @@ final class BackOfficeDefaultTwigBundle extends AbstractBundle
                 $resourcePath.'/Hook/Attribute/',
                 $resourcePath.'/DependencyInjection/',
                 $resourcePath.'/Form/Legacy/MirroredLegacyForm.php',
+                // The purchasing screens need the suppliers of the core: a core without them leaves them out.
+                ...(class_exists(\Thelia\Domain\Purchasing\Supplier\SupplierService::class) ? [] : [$resourcePath.'/Controller/Purchasing/', $resourcePath.'/Service/Purchasing/SupplierPresenter.php']),
             ])
             ->autowire()
             ->autoconfigure();
