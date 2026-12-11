@@ -16,6 +16,8 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Tests\Support\CombinationGridFields;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Model\Admin;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\CurrencyQuery;
 use Thelia\Model\Map\ProductSaleElementsTableMap;
@@ -97,6 +99,38 @@ final class PurchasePriceFormTest extends WebIntegrationTestCase
         self::assertSame('0', $this->shown($product, $pse));
     }
 
+    public function testWithoutTheRightOnThePurchasePricesTheFieldIsNotShownAndAPostedPriceIsNotWritten(): void
+    {
+        [$product, $pse] = $this->productWithACombination();
+        $this->save($product, $pse, '4.00');
+        $catalogOnly = $this->factory->restrictedAdmin(['admin.product' => [AccessManager::VIEW, AccessManager::CREATE, AccessManager::UPDATE, AccessManager::DELETE]]);
+
+        $this->save($product, $pse, '9.00', $catalogOnly);
+
+        self::assertSame(4.0, (float) $this->stored($pse), 'the purchase price is written only with the right on the purchase prices');
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId());
+        self::assertCount(0, $crawler->filter('[data-testid="combinations-purchase-price-'.$pse->getId().'"]'));
+    }
+
+    public function testWithTheViewRightOnlyTheFieldIsShownReadOnly(): void
+    {
+        [$product, $pse] = $this->productWithACombination();
+        $this->save($product, $pse, '4.00');
+        $reader = $this->factory->restrictedAdmin([
+            'admin.product' => [AccessManager::VIEW, AccessManager::CREATE, AccessManager::UPDATE, AccessManager::DELETE],
+            'admin.purchase-price' => [AccessManager::VIEW],
+        ]);
+
+        $this->save($product, $pse, '9.00', $reader);
+
+        self::assertSame(4.0, (float) $this->stored($pse));
+        $field = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId())->filter('[data-testid="combinations-purchase-price-'.$pse->getId().'"]');
+        self::assertCount(1, $field);
+        self::assertSame('4', $field->attr('value'));
+        self::assertNotNull($field->attr('readonly'));
+        self::assertNull($field->attr('name'), 'a read-only field posts nothing');
+    }
+
     public function testTheFieldShowsTheSymbolOfTheDefaultCurrencyOfTheShop(): void
     {
         [$product, $pse] = $this->productWithACombination();
@@ -125,7 +159,7 @@ final class PurchasePriceFormTest extends WebIntegrationTestCase
         $this->save($product, $pse, '4');
 
         $after = $this->valuationRow((string) $pse->getRef());
-        self::assertStringContainsString('Purchase price', $after['text']);
+        self::assertStringContainsString('Cost', $after['text']);
         self::assertStringNotContainsString('Selling price excl. tax', $after['text']);
         self::assertEqualsWithDelta(28.0, $after['value'], 0.01, '7 in stock at the purchase price of 4.');
     }
@@ -154,9 +188,9 @@ final class PurchasePriceFormTest extends WebIntegrationTestCase
         self::fail($ref.' is not listed in the valuation.');
     }
 
-    private function save(Product $product, ProductSaleElements $pse, string $purchasePrice): void
+    private function save(Product $product, ProductSaleElements $pse, string $purchasePrice, ?Admin $admin = null): void
     {
-        $admin = $this->factory->admin();
+        $admin ??= $this->factory->admin();
         $admin->eraseCredentials();
         $this->injector->setAdmin($admin);
 

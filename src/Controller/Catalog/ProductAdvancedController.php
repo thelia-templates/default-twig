@@ -861,7 +861,8 @@ final class ProductAdvancedController
         $preorderLimits = $form->all('preorder_limit');
         $restockDates = $form->all('restock_date');
         $lowStockThresholds = $form->all('low_stock_threshold');
-        $purchasePrices = $form->all('purchase_price');
+        // The purchase price is written only by an administrator with the update right on the purchase prices.
+        $purchasePrices = $this->access->canUpdate(MarginScreens::RESOURCE) ? $form->all('purchase_price') : [];
         $combinationIds = $this->combinationIdsOf($product);
         $saved = [];
 
@@ -1004,6 +1005,10 @@ final class ProductAdvancedController
         $context['group_prices'] = $this->access->canView(AdminResources::CUSTOMER_GROUP)
             ? $this->groupPricesContextBuilder->build($context['pse_rows'], $context['currency']['id'], $request->getLocale())
             : null;
+        // The purchase price of each combination, in the fold of its line: shown with the right on the
+        // purchase prices, written with its update right, as on the suppliers tab.
+        $context['purchase_price_supported'] = $context['purchase_price_supported'] && $this->access->canView(MarginScreens::RESOURCE);
+        $context['purchase_price_editable'] = $context['purchase_price_supported'] && $this->access->canUpdate(MarginScreens::RESOURCE);
         // Shown beside the prices for an administrator who may see the purchase prices, null otherwise.
         $context['combination_margins'] = $this->margins->ofCombinations(
             [...$context['pse_rows'], ...(null !== $context['default_pse'] ? [$context['default_pse']] : [])],

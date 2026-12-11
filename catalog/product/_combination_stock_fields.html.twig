@@ -4,7 +4,7 @@
    A copy that leaves them out leaves the stock settings and the purchase price of the combinations as they are.
    A copy keeps data-bulk-field on the four stock fields, which the bulk edit fills.
    Expects: row (row.id, row.out_of_stock_policy, row.preorder_limit, row.restock_date, row.low_stock_threshold, row.purchase_price), field_id (prefix of the field ids),
-   stock_policies (value, label), limited_policy (value of the preorder mode), default_low_stock_threshold, purchase_price_supported (the core knows the purchase price), purchase_price_currency_symbol (symbol of the default currency of the shop, the one the purchase price is kept in). #}
+   stock_policies (value, label), limited_policy (value of the preorder mode), default_low_stock_threshold, purchase_price_supported (the core knows the purchase price and the administrator may see it), purchase_price_editable (may write it), purchase_price_currency_symbol (symbol of the default currency of the shop, the one the purchase price is kept in). #}
 <div class="bo-combinations-grid__more-fields" data-testid="combinations-stock-fields-{{ row.id }}">
     <div class="bo-combinations-grid__stock-policy" data-controller="bo-stock-policy" data-bo-stock-policy-limited-value="{{ limited_policy }}">
         <label class="form-label small" for="{{ field_id }}-policy" title="{{ 'What happens when the stock is at zero'|trans }}">{{ 'At zero stock'|trans }}</label>
@@ -30,9 +30,9 @@
     </div>
     {% if purchase_price_supported %}
     <div>
-        <label class="form-label small" for="{{ field_id }}-purchase-price" title="{{ 'Unit cost, never shown on the shop. Empty: not entered'|trans }}">{{ 'Purchase price'|trans }}</label>
+        <label class="form-label small" for="{{ field_id }}-purchase-price" title="{{ 'The purchase price of the combination, never shown on the shop. Empty: the price of its main supplier is the cost'|trans }}">{{ 'Own cost excl. tax'|trans }}</label>
         <div class="input-group input-group-sm">
-            <input type="number" step="any" min="0" id="{{ field_id }}-purchase-price" name="purchase_price[{{ row.id }}]" value="{{ row.purchase_price }}" class="form-control text-end bo-combinations-grid__number" data-testid="combinations-purchase-price-{{ row.id }}">
+            <input type="number" step="any" min="0" id="{{ field_id }}-purchase-price"{% if purchase_price_editable|default(false) %} name="purchase_price[{{ row.id }}]"{% else %} readonly{% endif %} value="{{ row.purchase_price }}" class="form-control text-end bo-combinations-grid__number" data-testid="combinations-purchase-price-{{ row.id }}">
             <span class="input-group-text" data-testid="combinations-purchase-price-currency-{{ row.id }}">{{ purchase_price_currency_symbol }}</span>
         </div>
     </div>
