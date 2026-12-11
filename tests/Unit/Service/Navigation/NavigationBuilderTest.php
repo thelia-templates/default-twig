@@ -1,0 +1,390 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Thelia package.
+ * http://www.thelia.net
+ *
+ * (c) OpenStudio <info@thelia.net>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace BackOfficeDefaultTwigBundle\Tests\Unit\Service\Navigation;
+
+use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationEntry;
+use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationGroup;
+use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSection;
+use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
+use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationBuilder;
+use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationFacts;
+use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationHooks;
+use BackOfficeDefaultTwigBundle\Twig\ContrastColorExtension;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The side menu is data: the rights filter it, the page being shown marks its entry and opens its
+ * section, the links of the modules join their section, a section left empty disappears.
+ */
+final class NavigationBuilderTest extends TestCase
+{
+    public function testAnAdministratorSeesOnlyTheEntriesHisRightsOpen(): void
+    {
+        $groups = $this->build(granted: ['admin.customer', 'admin.company']);
+
+        // The customer right also opens the sales by customer and the loyalty report: the statistics follow it.
+        self::assertSame(['home', 'customer', 'reports'], $this->sectionKeys($groups));
+        self::assertSame(['Customers', 'Customer companies'], $this->labels($this->section($groups, 'customer')));
+    }
+
+    public function testASectionLeftWithoutAnyEntryIsNotReturned(): void
+    {
+        $groups = $this->build(granted: []);
+
+        self::assertSame(['home'], $this->sectionKeys($groups), 'Pricing, tools, modules and the rest vanish with their rights.');
+        self::assertSame(['main'], array_map(static fn (NavigationGroup $group): string => $group->key, $groups), 'The Administration group has nothing to show: no title, no list.');
+    }
+
+    public function testTheLinksOfTheModulesJoinTheirSectionAndKeepTheirId(): void
+    {
+        $groups = $this->build(
+            granted: ['admin.sales'],
+            fragments: ['main.top-menu-pricing' => [['url' => '/admin/module/Bonus/list', 'title' => 'Bonus points', 'id' => 'bonus-link']]],
+        );
+
+        $pricing = $this->section($groups, 'pricing');
+        self::assertSame(['Sales', 'Bonus points'], $this->labels($pricing));
+        self::assertSame('bonus-link', $pricing->entries[1]->htmlId);
+    }
+
+    public function testASectionThatHoldsOnlyALinkOfAModuleIsShown(): void
+    {
+        $groups = $this->build(
+            granted: [],
+            fragments: ['main.top-menu-content' => [['url' => '/admin/module/RewriteUrl/rules', 'title' => 'URL rewriting', 'id' => null]]],
+        );
+
+        self::assertSame(['URL rewriting'], $this->labels($this->section($groups, 'content')));
+    }
+
+    public function testTheLinksOfTheToolsHookAreOfferedToWhoCanSeeTheTools(): void
+    {
+        $fragments = ['main.top-menu-tools' => [['url' => '/admin/module/Sync/run', 'title' => 'Synchronize', 'id' => null]]];
+
+        self::assertSame(['Import', 'Synchronize'], $this->labels($this->section($this->build(granted: ['admin.import', 'admin.tools'], fragments: $fragments), 'tools')));
+        self::assertSame(['Import'], $this->labels($this->section($this->build(granted: ['admin.import'], fragments: $fragments), 'tools')));
+    }
+
+    public function testTheStatusFilterOfTheOrderListIsTheCurrentEntryNotAllOrders(): void
+    {
+        $groups = $this->build(granted: ['admin.order'], path: '/admin/orders', query: ['status_id' => '2']);
+
+        $order = $this->section($groups, 'order');
+        self::assertSame(['Paid'], $this->currentLabels($order));
+        self::assertTrue($order->expanded);
+    }
+
+    public function testAllOrdersIsCurrentOnTheListWithoutFilter(): void
+    {
+        $order = $this->section($this->build(granted: ['admin.order'], path: '/admin/orders'), 'order');
+
+        self::assertSame(['All orders'], $this->currentLabels($order));
+    }
+
+    public function testOnlyTheSectionOfThePageIsOpen(): void
+    {
+        $groups = $this->build(granted: ['admin.order', 'admin.customer'], path: '/admin/customer/update');
+
+        self::assertTrue($this->section($groups, 'customer')->expanded);
+        self::assertFalse($this->section($groups, 'order')->expanded);
+        self::assertSame(['Customers'], $this->currentLabels($this->section($groups, 'customer')));
+    }
+
+    public function testAPathThatStartsLikeAnotherEntryStaysWithItsOwnEntry(): void
+    {
+        $order = $this->section($this->build(granted: ['admin.order'], path: '/admin/order-approvals/7', pendingApprovals: 3), 'order');
+
+        self::assertSame(['Orders to approve'], $this->currentLabels($order), '/admin/order-approvals begins with /admin/order but is not the order list.');
+    }
+
+    public function testTheLandingPageOfTheToolsOpensTheSectionWithoutMarkingAnEntry(): void
+    {
+        $tools = $this->section($this->build(granted: ['admin.import', 'admin.export'], path: '/admin/tools'), 'tools');
+
+        self::assertTrue($tools->expanded);
+        self::assertSame([], $this->currentLabels($tools));
+    }
+
+    public function testADirectSectionIsCurrentOnItsOwnPages(): void
+    {
+        $configuration = $this->section($this->build(granted: ['admin.configuration'], path: '/admin/configuration/currencies'), 'configuration');
+
+        self::assertTrue($configuration->isDirectLink());
+        self::assertTrue($configuration->current);
+        self::assertSame([], $configuration->entries, 'The fragments of the old hook now go to the page, not to the menu.');
+    }
+
+    public function testTheApprovalsAreOfferedOnceTheShopHasACompanyOrARequestWaiting(): void
+    {
+        self::assertNotContains('Orders to approve', $this->labels($this->section($this->build(granted: ['admin.order']), 'order')));
+        self::assertContains('Orders to approve', $this->labels($this->section($this->build(granted: ['admin.order'], hasCompanies: true), 'order')));
+        self::assertContains('Orders to approve', $this->labels($this->section($this->build(granted: ['admin.order'], pendingApprovals: 2), 'order')));
+    }
+
+    public function testAFineRuleSeparatesTheStatusFiltersFromTheOtherScreens(): void
+    {
+        $order = $this->section($this->build(granted: ['admin.order', 'admin.quote', 'admin.product']), 'order');
+
+        $separated = array_values(array_map(static fn (NavigationEntry $entry): string => $entry->label, array_filter($order->entries, static fn (NavigationEntry $entry): bool => $entry->separatorBefore)));
+        self::assertSame(['Quotes'], $separated);
+    }
+
+    public function testQuotesAloneGiveTheOrdersSectionWithoutAFilterNorARule(): void
+    {
+        $order = $this->section($this->build(granted: ['admin.quote']), 'order');
+
+        self::assertSame(['Quotes'], $this->labels($order));
+        self::assertFalse($order->entries[0]->separatorBefore);
+    }
+
+    public function testTheCountersCarryTheSentenceSaidToAScreenReader(): void
+    {
+        $order = $this->section($this->build(granted: ['admin.order']), 'order');
+
+        self::assertSame(65, $order->entries[0]->badge?->count);
+        self::assertSame('{0} No orders|{1} One order|]1,Inf[ %count% orders#65', $order->entries[0]->badge->spokenText);
+        self::assertSame('bo-nav-order-count-total', $order->entries[0]->badge->testId);
+        self::assertSame('bo-nav-order-count-paid', $order->entries[1]->badge?->testId);
+    }
+
+    public function testAColourThatIsNotAHexColourNeverReachesTheStyleAttribute(): void
+    {
+        $groups = $this->build(granted: ['admin.order'], statuses: [['id' => 9, 'code' => 'odd', 'title' => 'Odd', 'color' => 'red;"onmouseover="x', 'count' => 1]]);
+
+        self::assertNull($this->section($groups, 'order')->entries[1]->badge?->backgroundColor);
+    }
+
+    public function testTheSlotOfTheModulesSitsAfterTheContentAndBeforeTheStatistics(): void
+    {
+        $main = $this->build(granted: ['admin.folder', 'admin.order'])[0];
+
+        $order = array_map(static fn (NavigationSection|NavigationSlot $item): string => $item instanceof NavigationSlot ? $item->hookName : $item->key, $main->items);
+        self::assertSame(['home', 'order', 'content', 'main.in-top-menu-items', 'reports'], $order);
+    }
+
+    public function testASectionAModuleHidesDoesNotShowItsEntry(): void
+    {
+        $groups = $this->build(granted: ['admin.folder'], hiddenSections: ['folder']);
+
+        self::assertNull($this->findSection($groups, 'content'));
+    }
+
+    /**
+     * @param list<string>                                                                    $granted
+     * @param array<string, list<array{url: string, title: string, id: string|null}>>         $fragments
+     * @param array<string, string>                                                           $query
+     * @param list<array{id: int, code: string, title: string, color: string, count: int}>|null $statuses
+     * @param list<string>                                                                    $hiddenSections
+     *
+     * @return list<NavigationGroup>
+     */
+    private function build(
+        array $granted,
+        array $fragments = [],
+        string $path = '/admin/home',
+        array $query = [],
+        bool $hasCompanies = false,
+        int $pendingApprovals = 0,
+        ?array $statuses = null,
+        array $hiddenSections = [],
+    ): array {
+        $authorization = new class($granted) implements AuthorizationCheckerInterface {
+            /** @param list<string> $granted */
+            public function __construct(private readonly array $granted)
+            {
+            }
+
+            public function isGranted(mixed $attribute, mixed $subject = null): bool
+            {
+                return 'VIEW' === $attribute && \in_array($subject, $this->granted, true);
+            }
+        };
+
+        $translator = new class implements TranslatorInterface {
+            public function trans(string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string
+            {
+                return isset($parameters['%count%']) ? $id.'#'.$parameters['%count%'] : $id;
+            }
+
+            public function getLocale(): string
+            {
+                return 'en_US';
+            }
+        };
+
+        $urls = new class implements UrlGeneratorInterface {
+            private RequestContext $context;
+
+            public function setContext(RequestContext $context): void
+            {
+                $this->context = $context;
+            }
+
+            public function getContext(): RequestContext
+            {
+                return $this->context ??= new RequestContext();
+            }
+
+            public function generate(string $name, array $parameters = [], int $referenceType = self::ABSOLUTE_PATH): string
+            {
+                return '/route/'.$name.([] === $parameters ? '' : '?'.http_build_query($parameters));
+            }
+        };
+
+        $facts = new class($hasCompanies, $pendingApprovals, $statuses ?? [['id' => 2, 'code' => 'paid', 'title' => 'Paid', 'color' => '#5cb85c', 'count' => 8]], $hiddenSections) implements NavigationFacts {
+            /**
+             * @param list<array{id: int, code: string, title: string, color: string, count: int}> $statuses
+             * @param list<string>                                                                 $hiddenSections
+             */
+            public function __construct(
+                private readonly bool $hasCompanies,
+                private readonly int $pendingApprovals,
+                private readonly array $statuses,
+                private readonly array $hiddenSections,
+            ) {
+            }
+
+            public function salesReportsAvailable(): bool
+            {
+                return true;
+            }
+
+            public function customerReportsAvailable(): bool
+            {
+                return true;
+            }
+
+            public function searchLogAvailable(): bool
+            {
+                return true;
+            }
+
+            public function subscriptionsAvailable(): bool
+            {
+                return false;
+            }
+
+            public function scheduledReportsAvailable(): bool
+            {
+                return true;
+            }
+
+            public function returnsEnabled(): bool
+            {
+                return false;
+            }
+
+            public function hasCompanies(): bool
+            {
+                return $this->hasCompanies;
+            }
+
+            public function pendingApprovals(): int
+            {
+                return $this->pendingApprovals;
+            }
+
+            public function sectionVisible(string $section): bool
+            {
+                return !\in_array($section, $this->hiddenSections, true);
+            }
+
+            public function orderCounts(string $locale): array
+            {
+                return ['total' => 65, 'statuses' => $this->statuses];
+            }
+        };
+
+        $hooks = new class($fragments) implements NavigationHooks {
+            /** @param array<string, list<array{url: string, title: string, id: string|null}>> $fragments */
+            public function __construct(private readonly array $fragments)
+            {
+            }
+
+            public function fragments(string $hookName): array
+            {
+                return $this->fragments[$hookName] ?? [];
+            }
+        };
+
+        return (new NavigationBuilder($authorization, $translator, $urls, $facts, $hooks, new ContrastColorExtension()))->groups($path, $query, 'en_US');
+    }
+
+    /**
+     * @param list<NavigationGroup> $groups
+     *
+     * @return list<string>
+     */
+    private function sectionKeys(array $groups): array
+    {
+        $keys = [];
+        foreach ($groups as $group) {
+            foreach ($group->items as $item) {
+                if ($item instanceof NavigationSection) {
+                    $keys[] = $item->key;
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @param list<NavigationGroup> $groups
+     */
+    private function findSection(array $groups, string $key): ?NavigationSection
+    {
+        foreach ($groups as $group) {
+            foreach ($group->items as $item) {
+                if ($item instanceof NavigationSection && $key === $item->key) {
+                    return $item;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<NavigationGroup> $groups
+     */
+    private function section(array $groups, string $key): NavigationSection
+    {
+        $section = $this->findSection($groups, $key);
+        self::assertNotNull($section, \sprintf('The section "%s" is expected in the menu.', $key));
+
+        return $section;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function labels(NavigationSection $section): array
+    {
+        return array_map(static fn (NavigationEntry $entry): string => $entry->label, $section->entries);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function currentLabels(NavigationSection $section): array
+    {
+        return array_values(array_map(static fn (NavigationEntry $entry): string => $entry->label, array_filter($section->entries, static fn (NavigationEntry $entry): bool => $entry->current)));
+    }
+}
