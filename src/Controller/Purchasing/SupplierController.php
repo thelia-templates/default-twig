@@ -14,12 +14,14 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Controller\Purchasing;
 
+use BackOfficeDefaultTwigBundle\Repository\SupplierOrderRepository;
 use BackOfficeDefaultTwigBundle\Repository\SupplierRepository;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFlash;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormToken;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminLogger;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierInput;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderWriteGate;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierPresenter;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierWriteGate;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\ListSort;
@@ -64,6 +66,7 @@ final class SupplierController
         private readonly Environment $twig,
         private readonly UrlGeneratorInterface $urls,
         private readonly TranslatorInterface $translator,
+        private readonly SupplierOrderRepository $orders,
     ) {
     }
 
@@ -161,6 +164,8 @@ final class SupplierController
             'can_update' => $this->access->can(SupplierWriteGate::RESOURCE, AccessManager::UPDATE),
             'can_delete' => $this->access->can(SupplierWriteGate::RESOURCE, AccessManager::DELETE),
             'can_see_prices' => $this->access->can(ProductSupplierController::PRICE_RESOURCE, AccessManager::VIEW),
+            // Its orders, on a core that carries them, to who may see them.
+            'order_count' => $this->access->can(SupplierOrderWriteGate::RESOURCE, AccessManager::VIEW) ? $this->orders->countOfSupplier($id) : null,
         ]));
     }
 

@@ -227,6 +227,37 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('received meanwhile', $crawler->filter('[data-testid="bo-flash-danger"]')->text());
     }
 
+    public function testTheSupplierAndProductSheetsLeadToTheirOrders(): void
+    {
+        $supplier = $this->supplier('Sheets');
+        [$first, $product] = $this->article($supplier, 'SHEETS-A', price: '1');
+        $sent = $this->sentOrder($supplier, [$first], 4.0);
+        $draft = $this->draft($supplier, [$first], 2.0);
+        $received = $this->sentOrder($supplier, [$first], 1.0);
+        $this->client->request('POST', self::LIST_URL.'/'.$received->getId().'/receive-all', ['_token' => $this->sessionToken(), 'update_purchase_price' => '0']);
+        self::assertSame('received', $this->reload($received)->getState());
+
+        $crawler = $this->client->request('GET', '/admin/suppliers/'.$supplier->getId());
+        $link = $crawler->filter('[data-testid="supplier-orders-link"]');
+        self::assertSame(self::LIST_URL.'?supplier_id='.$supplier->getId(), $link->attr('href'));
+        self::assertStringContainsString('(3)', $link->text());
+
+        $tab = $this->client->request('GET', '/admin/products/'.$product->getId().'/suppliers');
+        self::assertResponseIsSuccessful();
+        $rows = $tab->filter('[data-testid="product-supplier-orders"] tbody tr');
+        self::assertCount(2, $rows, 'the open orders, the draft included, not the received one');
+        self::assertSame(self::LIST_URL.'/'.$sent->getId(), $rows->eq(0)->filter('a')->attr('href'), 'the dated one first');
+        self::assertSame('4', trim($rows->eq(0)->filter('td')->eq(3)->text()));
+        self::assertNotSame('-', trim($rows->eq(0)->filter('td')->eq(4)->text()));
+        self::assertSame(self::LIST_URL.'/'.$draft->getId(), $rows->eq(1)->filter('a')->attr('href'));
+        self::assertCount(1, $rows->eq(1)->filter('.badge'), 'the draft says so');
+
+        // Without the right on the supplier orders, neither shows.
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => [AccessManager::VIEW]]));
+        self::assertCount(0, $this->client->request('GET', '/admin/suppliers/'.$supplier->getId())->filter('[data-testid="supplier-orders-link"]'));
+        self::assertCount(0, $this->client->request('GET', '/admin/products/'.$product->getId().'/suppliers')->filter('[data-testid="product-supplier-orders"]'));
+    }
+
     public function testTheListFiltersBySupplierStateAndLateAndSumsTheTotalsInSql(): void
     {
         $martin = $this->supplier('Filter Martin');

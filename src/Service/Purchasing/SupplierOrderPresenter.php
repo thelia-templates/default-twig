@@ -56,6 +56,28 @@ final readonly class SupplierOrderPresenter
     }
 
     /**
+     * What the open orders bring of a product, for its sheet.
+     *
+     * @param list<array{order_id: int, ref: string, state: string, product_sale_elements_ref: string, still_expected: float, expected_on: ?string}> $lines
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function productLines(array $lines, string $locale): array
+    {
+        $states = $this->stateLabels();
+
+        return array_map(fn (array $line): array => [
+            'order_id' => $line['order_id'],
+            'ref' => $line['ref'],
+            'draft' => 'draft' === $line['state'],
+            'state_label' => $states[$line['state']] ?? $line['state'],
+            'product_sale_elements_ref' => $line['product_sale_elements_ref'],
+            'still_expected_label' => self::number($line['still_expected']),
+            'expected_on_label' => $this->date($line['expected_on'], $locale),
+        ], $lines);
+    }
+
+    /**
      * @param list<array<string, mixed>> $orders the rows of SupplierOrderRepository::search()
      *
      * @return list<array<string, mixed>>
