@@ -50,13 +50,16 @@
 
     <body class="bg-body-secondary" data-testid="{% block body_testid %}bo-page{% endblock %}" data-controller="bootstrap-bridge bo-post-link">
         {% block body %}
+            {# First stop of the keyboard: jump over the menu and the top bar to the page. #}
+            <a class="bo-skip-link visually-hidden-focusable" href="#bo-main-content" data-testid="bo-skip-link">{{ 'Skip to main content'|trans }}</a>
+
             <div class="bo-layout">
                 {% block side_nav %}{% include '@BackOfficeDefaultTwig/_side_nav.html.twig' %}{% endblock %}
 
                 <div class="bo-main flex-grow-1 d-flex flex-column">
                     {% block top_nav %}{% include '@BackOfficeDefaultTwig/_top_nav.html.twig' %}{% endblock %}
 
-                    <main class="p-3 p-md-4 flex-grow-1" data-testid="bo-main">
+                    <main class="p-3 p-md-4 flex-grow-1" id="bo-main-content" tabindex="-1" data-testid="bo-main">
                         {% block breadcrumb %}{% endblock %}
                         {% block flash %}
                             {% for type, messages in bo_flashes() %}
