@@ -68,6 +68,20 @@
             <div id="bo-product-advanced" class="bo-order-filters__panel collapse {{ filters.advanced_count > 0 ? 'show' : '' }}"
                  data-testid="product-advanced-panel">
                 <div class="row g-2 pt-2">
+                    {% if filters.supplier_options|default([]) is not empty and is_granted('VIEW', 'admin.supplier') %}
+                    <div class="col-md-6 col-lg-4">
+                        <fieldset>
+                            <legend class="form-label">{{ 'Supplier'|trans }}</legend>
+                            <select name="supplier_id" class="form-select form-select-sm" data-testid="product-filter-supplier">
+                                <option value="">{{ 'All'|trans }}</option>
+                                {% for option in filters.supplier_options %}
+                                    <option value="{{ option.id }}" {{ option.id == filters.selected_supplier_id ? 'selected' : '' }}>{{ option.title }}</option>
+                                {% endfor %}
+                            </select>
+                        </fieldset>
+                    </div>
+                    {% endif %}
+
                     <div class="col-md-6 col-lg-4">
                         <fieldset>
                             <legend class="form-label">{{ 'Brand / Supplier'|trans }}</legend>

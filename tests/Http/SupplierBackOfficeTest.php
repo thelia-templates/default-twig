@@ -1,0 +1,338 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Thelia package.
+ * http://www.thelia.net
+ *
+ * (c) OpenStudio <info@thelia.net>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace BackOfficeDefaultTwigBundle\Tests\Http;
+
+use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\Purchasing\Supplier\SupplierData;
+use Thelia\Domain\Purchasing\Supplier\SupplierLinkData;
+use Thelia\Domain\Purchasing\Supplier\SupplierLinkService;
+use Thelia\Domain\Purchasing\Supplier\SupplierService;
+use Thelia\Model\Admin;
+use Thelia\Model\ConfigQuery;
+use Thelia\Model\Currency;
+use Thelia\Model\Map\ProductSaleElementsSupplierTableMap;
+use Thelia\Model\Map\SupplierTableMap;
+use Thelia\Model\Product;
+use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsSupplierQuery;
+use Thelia\Model\Supplier;
+use Thelia\Model\SupplierClosureQuery;
+use Thelia\Model\SupplierQuery;
+use Thelia\Test\FixtureFactory;
+use Thelia\Test\WebIntegrationTestCase;
+use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
+
+/**
+ * The supplier screens of the back office: the purchasing menu, the list and the sheet of a
+ * supplier, the suppliers tab of the product sheet, and the filter of the product list.
+ */
+final class SupplierBackOfficeTest extends WebIntegrationTestCase
+{
+    private const LIST_URL = '/admin/suppliers';
+
+    private const ALL = [AccessManager::VIEW, AccessManager::CREATE, AccessManager::UPDATE, AccessManager::DELETE];
+
+    private AdminSessionInjector $injector;
+
+    private FixtureFactory $factory;
+
+    private SupplierService $suppliers;
+
+    private SupplierLinkService $links;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (ConfigQuery::read('active-admin-template') !== 'default-twig') {
+            self::markTestSkipped('The Twig back-office is not the active admin template of the test shop: its routes are not registered.');
+        }
+
+        if (!class_exists(SupplierQuery::class)) {
+            self::markTestSkipped('The core does not carry the suppliers yet.');
+        }
+
+        $this->injector = new AdminSessionInjector();
+        $this->getService(EventDispatcherInterface::class)->addSubscriber($this->injector);
+
+        $this->factory = new FixtureFactory($this->getPropelConnection());
+        $admin = $this->factory->admin();
+        $admin->eraseCredentials();
+        $this->injector->setAdmin($admin);
+
+        $this->suppliers = new SupplierService($this->getService(EventDispatcherInterface::class));
+        $this->links = new SupplierLinkService($this->getService(EventDispatcherInterface::class));
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->injector)) {
+            $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
+            $this->injector->clear();
+        }
+
+        parent::tearDown();
+    }
+
+    public function testBeforeAnySupplierTheMenuOnlyOffersTheSuppliers(): void
+    {
+        SupplierQuery::create()->deleteAll($this->getPropelConnection());
+
+        $crawler = $this->client->request('GET', self::LIST_URL);
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(1, $crawler->filter('[data-testid="suppliers-empty"]'));
+        $menu = $crawler->filter('[data-testid="bo-nav-purchasing"]');
+        self::assertCount(1, $menu);
+        self::assertCount(1, $menu->filter('a.nav-link[href]')->reduce(static fn ($link): bool => str_ends_with((string) $link->attr('href'), self::LIST_URL)));
+        self::assertCount(1, $menu->filter('ul a'), 'Only the suppliers entry before a first supplier.');
+    }
+
+    public function testTheOtherPurchasingEntriesWaitForAFirstSupplier(): void
+    {
+        SupplierQuery::create()->deleteAll($this->getPropelConnection());
+        $support = new PurchasingSupport();
+
+        self::assertTrue($support->isAvailable());
+        self::assertFalse($support->hasSuppliers());
+
+        $this->supplier('First of all');
+        self::assertFalse($support->hasSuppliers(), 'Read once per request.');
+
+        $support->reset();
+        self::assertTrue($support->hasSuppliers());
+    }
+
+    public function testASupplierIsCreatedWithItsNameAloneAndItsSheetSaved(): void
+    {
+        $token = $this->sessionToken();
+
+        $this->client->request('POST', self::LIST_URL.'/create', ['_token' => $token, 'name' => 'Textiles Martin']);
+        $supplier = SupplierQuery::create()->findOneByName('Textiles Martin');
+        self::assertNotNull($supplier);
+        self::assertTrue($this->client->getResponse()->isRedirect(self::LIST_URL.'/'.$supplier->getId()));
+
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/save', [
+            '_token' => $token,
+            'name' => 'Textiles Martin',
+            'order_email' => 'achats@martin.example',
+            'lead_time_days' => '10',
+            'minimum_order_amount' => '150,5',
+            'currency_id' => (string) Currency::getDefaultCurrency()->getId(),
+            'sending_mode' => 'automatic',
+        ]);
+        SupplierTableMap::clearInstancePool();
+        $stored = SupplierQuery::create()->findPk($supplier->getId());
+        self::assertSame('achats@martin.example', $stored?->getOrderEmail());
+        self::assertSame(10, (int) $stored?->getLeadTimeDays());
+        self::assertSame('150.500000', $stored?->getMinimumOrderAmount());
+        self::assertSame('automatic', $stored?->getSendingMode());
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$supplier->getId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertSame('Textiles Martin', $crawler->filter('[data-testid="supplier-name"]')->attr('value'));
+    }
+
+    public function testAClosureShowsAsTheNextOneAndAWrongOneIsRefused(): void
+    {
+        $supplier = $this->supplier('Closed');
+        $token = $this->sessionToken();
+        $start = (new \DateTimeImmutable('+10 days'))->format('Y-m-d');
+        $end = (new \DateTimeImmutable('+30 days'))->format('Y-m-d');
+
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/closures', ['_token' => $token, 'starts_on' => $start, 'ends_on' => $end, 'label' => 'Summer']);
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/closures', ['_token' => $token, 'starts_on' => $end, 'ends_on' => $start]);
+
+        self::assertSame(1, SupplierClosureQuery::create()->filterBySupplierId($supplier->getId())->count(), 'A closure that ends before it starts is refused.');
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$supplier->getId());
+        self::assertCount(1, $crawler->filter('[data-testid="supplier-next-closure"]'));
+    }
+
+    public function testADeactivatedSupplierIsNoLongerOfferedOnTheProductButKeepsItsLinks(): void
+    {
+        [$product, $saleElements] = $this->product(1);
+        $supplier = $this->supplier('Sleeping');
+        $this->links->attach((int) $supplier->getId(), (int) $saleElements[0]->getId(), new SupplierLinkData());
+
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/toggle-active', ['_token' => $this->sessionToken()]);
+
+        SupplierTableMap::clearInstancePool();
+        self::assertSame(0, (int) SupplierQuery::create()->findPk($supplier->getId())?->getActive());
+        self::assertSame(1, ProductSaleElementsSupplierQuery::create()->filterBySupplierId($supplier->getId())->count());
+        $crawler = $this->client->request('GET', '/admin/products/'.$product->getId().'/suppliers');
+        self::assertCount(0, $crawler->filter('select[name="supplier_id"] option[value="'.$supplier->getId().'"]'), 'An inactive supplier is not offered.');
+        self::assertStringContainsString('Sleeping', $crawler->filter('[data-testid="product-suppliers-table"]')->text(), 'Its link stays.');
+    }
+
+    public function testTheProductTabLinksCopiesAndKeepsOneMain(): void
+    {
+        [$product, $sizes] = $this->product(8);
+        $first = $this->supplier('First');
+        $second = $this->supplier('Second');
+        $token = $this->sessionToken();
+        $tab = '/admin/products/'.$product->getId().'/suppliers';
+
+        $this->client->request('POST', $tab, ['_token' => $token, 'supplier_id' => $first->getId(), 'product_sale_elements_id' => $sizes[0]->getId(), 'supplier_ref' => ['new' => 'TS'], 'price' => ['new' => '4,5'], 'pack_quantity' => ['new' => '6']]);
+        $link = ProductSaleElementsSupplierQuery::create()->filterBySupplierId($first->getId())->findOneByProductSaleElementsId($sizes[0]->getId());
+        self::assertNotNull($link);
+        self::assertSame(1, (int) $link->getIsMain());
+        self::assertSame('4.500000', $link->getPrice());
+
+        $this->client->request('POST', $tab.'/'.$link->getId().'/copy', ['_token' => $token]);
+        self::assertSame(8, ProductSaleElementsSupplierQuery::create()->filterBySupplierId($first->getId())->count(), 'The eight combinations are filled.');
+
+        $this->client->request('POST', $tab, ['_token' => $token, 'supplier_id' => $second->getId(), 'product_sale_elements_id' => $sizes[0]->getId()]);
+        $secondLink = ProductSaleElementsSupplierQuery::create()->filterBySupplierId($second->getId())->findOneByProductSaleElementsId($sizes[0]->getId());
+        $this->client->request('POST', $tab.'/'.$secondLink?->getId().'/main', ['_token' => $token]);
+
+        ProductSaleElementsSupplierTableMap::clearInstancePool();
+        self::assertSame(1, ProductSaleElementsSupplierQuery::create()->filterByProductSaleElementsId($sizes[0]->getId())->filterByIsMain(1)->count(), 'One main supplier stays.');
+        self::assertSame(1, (int) ProductSaleElementsSupplierQuery::create()->findPk($secondLink?->getId())?->getIsMain());
+
+        $crawler = $this->client->request('GET', '/admin/products/update?product_id='.$product->getId().'&current_tab=suppliers');
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(1, $crawler->filter('[data-testid="product-tab-suppliers"]'));
+        self::assertCount(8, $crawler->filter('[data-testid^="product-suppliers-combination-"]'));
+    }
+
+    public function testALinkOfAnotherProductIsRefused(): void
+    {
+        [$product] = $this->product(1);
+        [, $otherSaleElements] = $this->product(1);
+        $link = $this->links->attach((int) $this->supplier('Other')->getId(), (int) $otherSaleElements[0]->getId(), new SupplierLinkData());
+
+        $this->client->request('POST', '/admin/products/'.$product->getId().'/suppliers/'.$link->getId().'/delete', ['_token' => $this->sessionToken()]);
+
+        self::assertNotNull(ProductSaleElementsSupplierQuery::create()->findPk($link->getId()));
+    }
+
+    public function testAProductQuickCreatesASupplierLinkedToItsCombination(): void
+    {
+        [$product, $saleElements] = $this->product(1);
+
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $this->sessionToken(), 'name' => 'Quick One', 'product_id' => $product->getId(), 'product_sale_elements_id' => $saleElements[0]->getId()]);
+
+        self::assertTrue($this->client->getResponse()->isRedirect(), 'Back on the product sheet.');
+        self::assertStringContainsString('current_tab=suppliers', (string) $this->client->getResponse()->headers->get('Location'));
+        $supplier = SupplierQuery::create()->findOneByName('Quick One');
+        self::assertNotNull($supplier);
+        self::assertSame(1, (int) ProductSaleElementsSupplierQuery::create()->filterBySupplierId($supplier->getId())->findOne()?->getIsMain());
+    }
+
+    public function testAQuickCreationAskedInJsonAnswersTheNewSupplier(): void
+    {
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $this->sessionToken(), 'name' => 'Json One'], [], ['HTTP_ACCEPT' => 'application/json']);
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertSame('Json One', $data['name']);
+    }
+
+    public function testWithoutThePurchasePriceRightTheTabShowsNoPriceAndKeepsTheStoredOne(): void
+    {
+        [$product, $saleElements] = $this->product(1);
+        $link = $this->links->attach((int) $this->supplier('Priced')->getId(), (int) $saleElements[0]->getId(), new SupplierLinkData(price: '12.34'));
+        $token = $this->sessionToken();
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => self::ALL, AdminResources::PRODUCT => self::ALL]));
+
+        $crawler = $this->client->request('GET', '/admin/products/'.$product->getId().'/suppliers');
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid="product-supplier-price"]'));
+        self::assertStringNotContainsString('12.34', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('POST', '/admin/products/'.$product->getId().'/suppliers', ['_token' => $token, 'link_id' => $link->getId(), 'supplier_ref' => [(string) $link->getId() => 'NEW'], 'price' => [(string) $link->getId() => '1']]);
+
+        ProductSaleElementsSupplierTableMap::clearInstancePool();
+        $stored = ProductSaleElementsSupplierQuery::create()->findPk($link->getId());
+        self::assertSame('NEW', $stored?->getSupplierRef());
+        self::assertSame('12.340000', $stored?->getPrice(), 'A price sent without the right is ignored, even when the field is not shown.');
+    }
+
+    public function testWithoutTheSupplierRightNeitherMenuNorTabNorScreen(): void
+    {
+        [$product] = $this->product(1);
+        $token = $this->sessionToken();
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::PRODUCT => self::ALL]));
+
+        $this->client->request('GET', self::LIST_URL);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        $this->client->request('POST', self::LIST_URL.'/create', ['_token' => $token, 'name' => 'Nope']);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        self::assertNull(SupplierQuery::create()->findOneByName('Nope'));
+
+        $crawler = $this->client->request('GET', '/admin/products/update?product_id='.$product->getId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid="product-tab-suppliers"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="bo-nav-purchasing"]'));
+    }
+
+    public function testTheProductListFiltersBySupplier(): void
+    {
+        [$linked, $saleElements] = $this->product(1);
+        [$other] = $this->product(1);
+        $supplier = $this->supplier('Filter Supplier');
+        $this->links->attach((int) $supplier->getId(), (int) $saleElements[0]->getId(), new SupplierLinkData());
+
+        $crawler = $this->client->request('GET', '/admin/products?supplier_id='.$supplier->getId());
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $table = $crawler->filter('table tbody')->text('');
+        self::assertStringContainsString((string) $linked->getRef(), $table);
+        self::assertStringNotContainsString((string) $other->getRef(), $table);
+        self::assertCount(1, $crawler->filter('[data-testid="product-filter-supplier"]'));
+    }
+
+    private function supplier(string $name): Supplier
+    {
+        return $this->suppliers->create(new SupplierData(name: $name));
+    }
+
+    /**
+     * @return array{Product, list<ProductSaleElements>}
+     */
+    private function product(int $combinations): array
+    {
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency(), ['ref' => 'SUPPLIER-TEST-'.uniqid('', false)]);
+        $saleElements = [$product->getDefaultSaleElements()];
+
+        for ($i = 1; $i < $combinations; ++$i) {
+            $saleElements[] = $this->factory->productSaleElement($product);
+        }
+
+        return [$product, $saleElements];
+    }
+
+    /**
+     * @param array<string, list<string>> $grants
+     */
+    private function restrictedAdmin(array $grants): Admin
+    {
+        $admin = $this->factory->restrictedAdmin($grants);
+        $admin->eraseCredentials();
+
+        return $admin;
+    }
+
+    private function sessionToken(): string
+    {
+        $html = (string) $this->client->request('GET', self::LIST_URL)->html();
+        self::assertSame(1, preg_match('/<meta name="bo-token" content="([^"]+)"/', $html, $matches), 'The page renders the back-office token.');
+
+        return $matches[1];
+    }
+}

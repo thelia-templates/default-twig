@@ -21,6 +21,7 @@ use Thelia\Domain\Catalog\Product\Identifier\Gtin;
 use Thelia\Model\Map\ProductTableMap;
 use Thelia\Model\ProductI18nQuery;
 use Thelia\Model\ProductQuery;
+use Thelia\Model\SupplierQuery;
 
 /**
  * Single source of truth for the catalog list filters: parsing, URL
@@ -51,6 +52,7 @@ final readonly class ProductFilters
     public const KEY_PRICE = 'price';
     public const KEY_FEATURES = 'feature_ids';
     public const KEY_ATTRIBUTES = 'attribute_ids';
+    public const KEY_SUPPLIER = 'supplier_id';
 
     /**
      * @param list<int> $featureIds
@@ -73,6 +75,7 @@ final readonly class ProductFilters
         public array $attributeIds = [],
         public string $sort = self::DEFAULT_SORT,
         public string $direction = self::DEFAULT_DIRECTION,
+        public ?int $supplierId = null,
     ) {
     }
 
@@ -120,6 +123,8 @@ final readonly class ProductFilters
             attributeIds: self::parseIntArray($query->all('attribute_ids')),
             sort: $sort,
             direction: $direction,
+            // Only a core that carries the suppliers has them to filter on.
+            supplierId: class_exists(SupplierQuery::class) ? self::parsePositiveInt((string) $query->get('supplier_id', '')) : null,
         );
     }
 
@@ -138,7 +143,8 @@ final readonly class ProductFilters
             && $this->minPrice === null
             && $this->maxPrice === null
             && $this->featureIds === []
-            && $this->attributeIds === [];
+            && $this->attributeIds === []
+            && $this->supplierId === null;
     }
 
     /**
@@ -168,6 +174,9 @@ final readonly class ProductFilters
         }
         if ($this->templateId !== null) {
             $params['template_id'] = $this->templateId;
+        }
+        if ($this->supplierId !== null) {
+            $params['supplier_id'] = $this->supplierId;
         }
         foreach (['visible' => $this->visible, 'promo' => $this->promo, 'new' => $this->new, 'bundle' => $this->bundle] as $key => $value) {
             if ($value !== null) {
@@ -217,6 +226,7 @@ final readonly class ProductFilters
             self::KEY_PRICE => ['minPrice' => null, 'maxPrice' => null],
             self::KEY_FEATURES => ['featureIds' => []],
             self::KEY_ATTRIBUTES => ['attributeIds' => []],
+            self::KEY_SUPPLIER => ['supplierId' => null],
             default => [],
         });
     }
@@ -233,6 +243,13 @@ final readonly class ProductFilters
         }
         if ($this->templateId !== null) {
             $query->filterByTemplateId($this->templateId);
+        }
+        if ($this->supplierId !== null) {
+            // One join per product: a combination of the product linked to the supplier.
+            $query->where('EXISTS (SELECT 1 FROM product_sale_elements pse_supplier'
+                .' INNER JOIN product_sale_elements_supplier pse_supplier_link ON pse_supplier_link.product_sale_elements_id = pse_supplier.id'
+                .' WHERE pse_supplier.product_id = '.ProductTableMap::COL_ID
+                .' AND pse_supplier_link.supplier_id = '.$this->supplierId.')');
         }
         if ($this->visible !== null) {
             $query->filterByVisible($this->visible ? 1 : 0);
@@ -422,6 +439,7 @@ final readonly class ProductFilters
             attributeIds: $overrides['attributeIds'] ?? $this->attributeIds,
             sort: $overrides['sort'] ?? $this->sort,
             direction: $overrides['direction'] ?? $this->direction,
+            supplierId: \array_key_exists('supplierId', $overrides) ? $overrides['supplierId'] : $this->supplierId,
         );
     }
 
