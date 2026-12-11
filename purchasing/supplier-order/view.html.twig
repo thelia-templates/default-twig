@@ -276,7 +276,7 @@
         {% endif %}
 
         {% if awaits_goods and can_update %}
-            <form method="post" action="{{ path('admin.supplier_order.receive', { id: order_id }) }}" class="card mb-3" data-testid="supplier-order-receive">
+            <form method="post" action="{{ path('admin.supplier_order.receive', { id: order_id }) }}" class="card mb-3" data-testid="supplier-order-receive" data-controller="bo-submit-once" data-action="submit->bo-submit-once#lock pageshow@window->bo-submit-once#unlock">
                 {{ ui.token() }}
                 <div class="card-header"><h2 class="h6 mb-0">{{ 'Reception'|trans }}</h2></div>
                 <div class="card-body">
@@ -310,6 +310,7 @@
                                                 <span class="text-muted small" data-testid="receive-deleted">{{ 'Article deleted: close the order to give it up.'|trans }}</span>
                                             {% else %}
                                                 <input type="number" min="0" step="any" class="form-control form-control-sm text-end ms-auto" style="max-width: 7rem;" name="received[{{ line.id }}]" value="{{ line.still_expected_label }}" data-so-received data-line-id="{{ line.id }}" data-expected="{{ line.still_expected }}" data-action="input->bo-supplier-order#checkSurplus" data-testid="receive-quantity" aria-label="{{ 'Received now'|trans }}">
+                                                <input type="hidden" name="received_seen[{{ line.id }}]" value="{{ line.received }}" data-testid="receive-seen">
                                                 <div class="text-warning small d-none" data-so-surplus data-testid="receive-surplus"></div>
                                             {% endif %}
                                         </td>
@@ -361,7 +362,7 @@
     {% if can_update and (is_draft or resend_needed) %}
         <div class="modal fade" id="supplier-order-send-modal" tabindex="-1" aria-labelledby="supplier-order-send-title" aria-hidden="true" data-testid="supplier-order-send-modal">
             <div class="modal-dialog">
-                <form method="post" action="{{ path('admin.supplier_order.send', { id: order_id }) }}" class="modal-content">
+                <form method="post" action="{{ path('admin.supplier_order.send', { id: order_id }) }}" class="modal-content" data-controller="bo-submit-once" data-action="submit->bo-submit-once#lock pageshow@window->bo-submit-once#unlock">
                     {{ ui.token() }}
                     <div class="modal-header">
                         <h2 class="modal-title h5" id="supplier-order-send-title">{{ 'Send the purchase order'|trans }}</h2>

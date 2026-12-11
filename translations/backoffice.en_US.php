@@ -1747,4 +1747,6 @@ return [
     'The order is cancelled.' => 'The order is cancelled.',
     'Quantity (optional)' => 'Quantity (optional)',
     'The quantity is raised to the minimum of the supplier, then rounded up to its pack.' => 'The quantity is raised to the minimum of the supplier, then rounded up to its pack.',
+    'Goods of this order were received meanwhile: nothing was received. Check what is still expected and enter it again.' => 'Goods of this order were received meanwhile: nothing was received. Check what is still expected and enter it again.',
+    'This order was already sent and has not changed since: it was not sent again.' => 'This order was already sent and has not changed since: it was not sent again.',
 ];
