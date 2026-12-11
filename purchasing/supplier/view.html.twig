@@ -30,6 +30,9 @@
                 {% endif %}
             </h1>
             <div class="d-flex gap-2">
+                {% if order_count is not null %}
+                    <a class="btn btn-outline-primary" href="{{ path('admin.supplier_order.list', { supplier_id: supplier.id }) }}" data-testid="supplier-orders-link"><i class="bi bi-truck" aria-hidden="true"></i> {{ 'Its orders (%count%)'|trans({ '%count%': order_count }) }}</a>
+                {% endif %}
                 {% if can_update %}
                     <form method="post" action="{{ path('admin.supplier.toggle-active', { id: supplier.id }) }}" class="m-0">
                         <input type="hidden" name="_token" value="{{ token }}">

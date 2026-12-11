@@ -14,9 +14,12 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Controller\Purchasing;
 
+use BackOfficeDefaultTwigBundle\Repository\SupplierOrderRepository;
 use BackOfficeDefaultTwigBundle\Repository\SupplierRepository;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierInput;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderPresenter;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderWriteGate;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierPresenter;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierWriteGate;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,6 +54,8 @@ final readonly class ProductSupplierController
         private SupplierLinkService $links,
         private Environment $twig,
         private UrlGeneratorInterface $urls,
+        private SupplierOrderRepository $orders,
+        private SupplierOrderPresenter $orderPresenter,
     ) {
     }
 
@@ -79,6 +84,10 @@ final readonly class ProductSupplierController
             'can_create' => $this->access->can(SupplierWriteGate::RESOURCE, AccessManager::CREATE),
             'can_see_prices' => $this->access->can(self::PRICE_RESOURCE, AccessManager::VIEW),
             'can_write_prices' => $this->access->can(self::PRICE_RESOURCE, AccessManager::UPDATE),
+            // What the open orders still bring of the product, to who may see the supplier orders.
+            'open_order_lines' => $this->access->can(SupplierOrderWriteGate::RESOURCE, AccessManager::VIEW)
+                ? $this->orderPresenter->productLines($this->orders->openLinesOfProduct($productId), $locale)
+                : [],
         ]));
     }
 

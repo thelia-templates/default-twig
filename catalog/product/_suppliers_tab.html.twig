@@ -134,6 +134,38 @@
     </div>
 </div>
 
+{% if open_order_lines is not empty %}
+    <div class="card mt-3" data-testid="product-supplier-orders">
+        <div class="card-header">
+            <h2 class="h6 mb-0">{{ 'Expected from the supplier orders'|trans }}</h2>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'Supplier order'|trans }}</th>
+                        <th scope="col">{{ 'State'|trans }}</th>
+                        <th scope="col">{{ 'Combination'|trans }}</th>
+                        <th scope="col" class="text-end">{{ 'Still expected'|trans }}</th>
+                        <th scope="col">{{ 'Expected on'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in open_order_lines %}
+                        <tr data-testid="product-supplier-order-{{ line.order_id }}">
+                            <td><a href="{{ path('admin.supplier_order.view', { id: line.order_id }) }}">{{ line.ref }}</a></td>
+                            <td>{{ line.state_label }}{% if line.draft %} <span class="badge text-bg-secondary">{{ 'In draft'|trans }}</span>{% endif %}</td>
+                            <td>{{ line.product_sale_elements_ref }}</td>
+                            <td class="text-end">{{ line.still_expected_label }}</td>
+                            <td>{{ line.expected_on_label }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
 {% if can_create %}
     <div class="modal fade" id="product-supplier-quick-create" tabindex="-1" aria-labelledby="product-supplier-quick-create-title" aria-hidden="true" data-testid="product-supplier-quick-create">
         <div class="modal-dialog">

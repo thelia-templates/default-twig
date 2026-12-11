@@ -135,6 +135,58 @@ final readonly class SupplierOrderRepository
         return $rows;
     }
 
+    /** The orders passed to a supplier; null on a core without the supplier orders. */
+    public function countOfSupplier(int $supplierId): ?int
+    {
+        if (!class_exists(SupplierOrderQuery::class)) {
+            return null;
+        }
+
+        return SupplierOrderQuery::create()->filterBySupplierId($supplierId)->count();
+    }
+
+    /**
+     * The lines of the open orders (drafts included) that bring in a combination of the product,
+     * in one query, the soonest expected first.
+     *
+     * @return list<array{order_id: int, ref: string, state: string, product_sale_elements_ref: string, still_expected: float, expected_on: ?string}>
+     */
+    public function openLinesOfProduct(int $productId): array
+    {
+        if (!class_exists(SupplierOrderQuery::class)) {
+            return [];
+        }
+
+        $statement = Propel::getConnection(SupplierOrderTableMap::DATABASE_NAME)->prepare(
+            "SELECT o.`id` AS order_id, o.`ref`, o.`state`, l.`product_sale_elements_ref`,
+                    GREATEST(0, COALESCE(l.`confirmed_quantity`, l.`quantity`) - l.`received_quantity`) AS still_expected,
+                    COALESCE(l.`confirmed_on`, l.`expected_on`) AS due_on
+             FROM `supplier_order_line` l
+             INNER JOIN `supplier_order` o ON o.`id` = l.`supplier_order_id`
+             INNER JOIN `product_sale_elements` pse ON pse.`id` = l.`product_sale_elements_id`
+             WHERE pse.`product_id` = :product_id
+               AND o.`state` IN ('draft', 'sent', 'partially_received')
+               AND COALESCE(l.`confirmed_quantity`, l.`quantity`) - l.`received_quantity` > 0.000001
+             ORDER BY due_on IS NULL, due_on, o.`id`, l.`position`, l.`id`",
+        );
+        $statement->bindValue(':product_id', $productId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        $rows = [];
+        foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $rows[] = [
+                'order_id' => (int) $row['order_id'],
+                'ref' => (string) $row['ref'],
+                'state' => (string) $row['state'],
+                'product_sale_elements_ref' => (string) $row['product_sale_elements_ref'],
+                'still_expected' => (float) $row['still_expected'],
+                'expected_on' => null === $row['due_on'] ? null : (string) $row['due_on'],
+            ];
+        }
+
+        return $rows;
+    }
+
     /** Whether the line belongs to the order, read from the database. */
     public function hasLine(int $orderId, int $lineId): bool
     {
