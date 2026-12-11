@@ -15,10 +15,13 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Service\Catalog;
 
 use BackOfficeDefaultTwigBundle\Repository\SupplierRepository;
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierWriteGate;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Thelia\Core\Security\AccessManager;
 
 /**
  * Flattens a ProductFilters value object into a Twig-friendly array (chips,
@@ -34,6 +37,7 @@ final readonly class ProductFilterPresenter
         private ProductFilterCatalog $catalog,
         private SupplierRepository $suppliers,
         private PurchasingSupport $purchasing,
+        private AdminAccessChecker $access,
     ) {
     }
 
@@ -48,7 +52,8 @@ final readonly class ProductFilterPresenter
         $templates = $this->catalog->templates($locale);
         $features = $this->catalog->features($locale);
         $attributes = $this->catalog->attributes($locale);
-        $suppliers = $this->purchasing->isAvailable()
+        // The suppliers are only offered to who may see them.
+        $suppliers = $this->purchasing->isAvailable() && $this->access->can(SupplierWriteGate::RESOURCE, AccessManager::VIEW)
             ? array_map(static fn (array $supplier): array => ['id' => $supplier['id'], 'title' => $supplier['name']], $this->suppliers->allChoices())
             : [];
 

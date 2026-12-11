@@ -68,7 +68,8 @@
             <div id="bo-product-advanced" class="bo-order-filters__panel collapse {{ filters.advanced_count > 0 ? 'show' : '' }}"
                  data-testid="product-advanced-panel">
                 <div class="row g-2 pt-2">
-                    {% if filters.supplier_options|default([]) is not empty and is_granted('VIEW', 'admin.supplier') %}
+                    {# The presenter only offers the suppliers to who may see them. #}
+                    {% if filters.supplier_options|default([]) is not empty %}
                     <div class="col-md-6 col-lg-4">
                         <fieldset>
                             <legend class="form-label">{{ 'Supplier'|trans }}</legend>

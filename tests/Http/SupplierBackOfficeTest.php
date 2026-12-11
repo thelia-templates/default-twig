@@ -297,6 +297,24 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $crawler->filter('[data-testid="product-filter-supplier"]'));
     }
 
+    public function testWithoutTheSupplierRightTheProductListIgnoresTheSupplierFilter(): void
+    {
+        [$linked, $saleElements] = $this->product(1);
+        [$other] = $this->product(1);
+        $supplier = $this->supplier('Hidden Filter');
+        $this->links->attach((int) $supplier->getId(), (int) $saleElements[0]->getId(), new SupplierLinkData());
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::PRODUCT => self::ALL]));
+
+        $crawler = $this->client->request('GET', '/admin/products?supplier_id='.$supplier->getId().'&q=SUPPLIER-TEST');
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $table = $crawler->filter('table tbody')->text('');
+        self::assertStringContainsString((string) $linked->getRef(), $table);
+        self::assertStringContainsString((string) $other->getRef(), $table, 'The filter is ignored: the products of no supplier are listed too.');
+        self::assertCount(0, $crawler->filter('[data-testid="product-filter-supplier"]'), 'The selector is not rendered.');
+        self::assertStringNotContainsString('Hidden Filter', (string) $this->client->getResponse()->getContent(), 'The name of the supplier is not sent.');
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name));
