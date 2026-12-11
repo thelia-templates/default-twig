@@ -267,7 +267,14 @@ final class SupplierOrderController
                 $quantities[(int) $lineId] = $this->number($quantity) ?? 0.0;
             }
 
-            $this->receiver->receive($id, $quantities, $this->adminId(), $this->updatesPurchasePrice($request));
+            // What the screen showed received on each line: a form sent twice, or after another
+            // reception, is refused instead of bringing the goods in twice.
+            $receivedSeen = [];
+            foreach ($request->request->all('received_seen') as $lineId => $received) {
+                $receivedSeen[(int) $lineId] = $this->number($received) ?? -1.0;
+            }
+
+            $this->receiver->receive($id, $quantities, $this->adminId(), $this->updatesPurchasePrice($request), $receivedSeen);
             $this->warnOfSurplus($request, $id);
 
             return \sprintf('Reception on supplier order %d', $id);

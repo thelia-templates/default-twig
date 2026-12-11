@@ -134,6 +134,8 @@ final readonly class SupplierOrderWriteGate
                 SupplierOrderRefusedException::SALE_ELEMENT_DELETED => $this->translator->trans('The article of this line was deleted: it cannot be received, close the order instead.'),
                 SupplierOrderRefusedException::NO_RECEPTION => $this->translator->trans('There is no reception to cancel.'),
                 SupplierOrderRefusedException::EMPTY_ORDER => $this->translator->trans('The order has no line yet.'),
+                SupplierOrderRefusedException::RECEPTION_CHANGED => $this->translator->trans('Goods of this order were received meanwhile: nothing was received. Check what is still expected and enter it again.'),
+                SupplierOrderRefusedException::ALREADY_SENT => $this->translator->trans('This order was already sent and has not changed since: it was not sent again.'),
                 default => $this->translator->trans($refusal->getMessage()),
             };
         }

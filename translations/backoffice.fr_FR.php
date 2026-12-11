@@ -4961,4 +4961,6 @@ return [
     'The order is cancelled.' => 'La commande est annulée.',
     'Quantity (optional)' => 'Quantité (facultatif)',
     'The quantity is raised to the minimum of the supplier, then rounded up to its pack.' => 'La quantité est portée au minimum du fournisseur, puis arrondie à son conditionnement.',
+    'Goods of this order were received meanwhile: nothing was received. Check what is still expected and enter it again.' => 'Des marchandises de cette commande ont été reçues entre-temps : rien n\'a été réceptionné. Vérifiez ce qui reste attendu et saisissez-le à nouveau.',
+    'This order was already sent and has not changed since: it was not sent again.' => 'Cette commande a déjà été envoyée et n\'a pas changé depuis : elle n\'a pas été renvoyée.',
 ];

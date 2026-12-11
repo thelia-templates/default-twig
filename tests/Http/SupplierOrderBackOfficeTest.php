@@ -155,7 +155,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
 
         // Receive two lines out of three: their stock goes up, the order is partially received.
         $scannedLine = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOneByProductSaleElementsId($scanned->getId());
-        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $packLine?->getId() => '4', (string) $scannedLine?->getId() => '1']]);
+        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $packLine?->getId() => '4', (string) $scannedLine?->getId() => '1'], 'received_seen' => [(string) $packLine?->getId() => '0', (string) $scannedLine?->getId() => '0']]);
         $order = $this->reload($order);
         self::assertSame('partially_received', $order->getState());
         self::assertSame(14.0, $this->stockOf($pack));
@@ -186,7 +186,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         $url = self::LIST_URL.'/'.$order->getId();
         $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOneByProductSaleElementsId($first->getId());
 
-        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '1']]);
+        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '1'], 'received_seen' => [(string) $line?->getId() => '0']]);
         self::assertSame('partially_received', $this->reload($order)->getState());
 
         $this->client->request('POST', $url.'/close', ['_token' => $token]);
@@ -200,11 +200,31 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         $order = $this->sentOrder($supplier, [$article]);
         $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne();
 
-        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/receive', ['_token' => $this->sessionToken(), 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '5']]);
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/receive', ['_token' => $this->sessionToken(), 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '5'], 'received_seen' => [(string) $line?->getId() => '0']]);
 
         self::assertSame(5.0, $this->stockOf($article), 'The surplus is in stock.');
         $crawler = $this->client->request('GET', self::LIST_URL.'/'.$order->getId());
         self::assertStringContainsString('SURPLUS-A', $crawler->filter('[data-testid="bo-flash-warning"]')->text());
+    }
+
+    public function testAReceptionFormSentTwiceBringsTheGoodsInOnce(): void
+    {
+        $supplier = $this->supplier('Twice');
+        [$article] = $this->article($supplier, 'TWICE-A', price: '1', stock: 0);
+        $order = $this->sentOrder($supplier, [$article]);
+        $url = self::LIST_URL.'/'.$order->getId();
+
+        $form = $this->client->request('GET', $url)->filter('[data-testid="supplier-order-receive"]')->form();
+        self::assertSame('0', $form->get('received_seen['.SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne()?->getId().']')->getValue(), 'the form carries what it showed received');
+        $form->setValues(['received' => [(string) SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne()?->getId() => '2']]);
+
+        $this->client->submit($form);
+        $this->client->submit($form);
+
+        self::assertSame(2.0, $this->stockOf($article), 'the goods are in once');
+        self::assertSame(1, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->count());
+        $crawler = $this->client->request('GET', $url);
+        self::assertStringContainsString('received meanwhile', $crawler->filter('[data-testid="bo-flash-danger"]')->text());
     }
 
     public function testTheListFiltersBySupplierStateAndLateAndSumsTheTotalsInSql(): void
