@@ -387,7 +387,9 @@ final class SupplierOrderController
 
     private function updatesPurchasePrice(Request $request): bool
     {
-        return '1' === (string) $request->request->get('update_purchase_price', '0');
+        // Without the right on the purchase prices the box is not shown, and what is posted is ignored.
+        return $this->access->canUpdate(SupplierOrderPresenter::PRICE_RESOURCE)
+            && '1' === (string) $request->request->get('update_purchase_price', '0');
     }
 
     private function adminId(): ?int

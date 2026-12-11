@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Service\Purchasing;
 
 use BackOfficeDefaultTwigBundle\Repository\SupplierOrderRepository;
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\RowAction;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -33,12 +34,16 @@ use Thelia\Model\SupplierOrder;
  */
 final readonly class SupplierOrderPresenter
 {
+    /** AdminResources::PURCHASE_PRICE, spelled out so the theme still boots on a core without it. */
+    public const PRICE_RESOURCE = 'admin.purchase-price';
+
     public function __construct(
         private SupplierOrderRepository $orders,
         private SupplierCalendar $calendar,
         private ReferenceCostProvider $costs,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
+        private AdminAccessChecker $access,
     ) {
     }
 
@@ -181,7 +186,7 @@ final readonly class SupplierOrderPresenter
             'has_confirmation' => null !== $order->getAcknowledgedOn() || null !== $order->getAcknowledgementRef() || [] !== array_filter($lines, static fn (array $line): bool => null !== $line['confirmed_quantity'] || null !== $line['confirmed_on']),
             'alert' => (string) $order->getAlert(),
             'store_email' => trim((string) ConfigQuery::getStoreEmail()),
-            'can_update_purchase_price' => $this->costs->hasPurchasePriceColumn(),
+            'can_update_purchase_price' => $this->costs->hasPurchasePriceColumn() && $this->access->canUpdate(self::PRICE_RESOURCE),
             'receive_ean_map' => $this->eanMap($lines),
         ];
     }
