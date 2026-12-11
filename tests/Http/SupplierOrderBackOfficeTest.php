@@ -91,6 +91,14 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testTheStateOfAnOrderIsLabelledAsAStatusInFrench(): void
+    {
+        $body = $this->client->request('GET', self::LIST_URL.'?lang=fr_FR')->filter('body')->text();
+
+        self::assertStringContainsString('État', $body);
+        self::assertStringNotContainsString('État/région', $body, 'The state of an order is not a region of an address.');
+    }
+
     public function testADraftIsPreparedSentChangedConfirmedReceivedCancelledAndReceivedInFull(): void
     {
         $supplier = $this->supplier('Journey');
