@@ -19,6 +19,7 @@ use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Catalog\Stock\OutOfStockPolicy;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
+use Thelia\Domain\Purchasing\SupplierOrder\SupplierOrderService;
 use Thelia\Model\Admin;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
@@ -206,6 +207,30 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('0', trim($card->filter('[data-testid="dashboard-late-supplier-orders-count"]')->text()));
         self::assertStringEndsWith('/admin/supplier-orders?late=1', (string) $card->filter('[data-testid="dashboard-late-supplier-orders"] a')->attr('href'), 'the late orders open the list filtered on them');
         self::assertCount(1, $this->client->request('GET', self::LIST_URL)->filter('[data-testid="bo-nav-purchasing-replenishment"]'));
+    }
+
+    public function testTheLateCountOfTheDashboardIsTheSizeOfTheFilteredList(): void
+    {
+        $supplier = $this->supplier('Replenishment late');
+        $service = $this->getService(SupplierOrderService::class);
+        $today = new \DateTimeImmutable('today');
+
+        // The date of the order is past but its line is up to date; the second order has a late line.
+        foreach ([['-5 days', '+3 days'], ['+2 days', '-1 day']] as [$orderDate, $lineDate]) {
+            $order = $service->createDraft($supplier->getId());
+            $service->addLine($order->getId(), $this->stocked(1.0)->getId(), 1.0, 'en_US');
+            $service->markSent($order->getId(), $today->modify('-10 days'));
+            $service->setExpectedOn($order->getId(), $today->modify($orderDate));
+            SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->update(['ExpectedOn' => $today->modify($lineDate)]);
+        }
+
+        $card = $this->client->request('GET', '/admin')->filter('[data-testid="dashboard-purchasing"]');
+        $shown = (int) trim($card->filter('[data-testid="dashboard-late-supplier-orders-count"]')->text());
+        $list = $this->client->request('GET', '/admin/supplier-orders?late=1');
+        preg_match('/\d+/', $list->filter('[data-testid="supplier-orders-total"]')->text(), $found);
+
+        self::assertGreaterThanOrEqual(1, $shown);
+        self::assertSame($shown, (int) $found[0], 'the dashboard counts what the late filter lists');
     }
 
     public function testWithoutTheRightOnTheSupplierOrdersNeitherScreenNorCard(): void
