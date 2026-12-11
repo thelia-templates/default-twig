@@ -116,13 +116,21 @@
         {% if editable %}
             <div class="card mb-3" data-testid="supplier-order-add">
                 <div class="card-body position-relative">
-                    <label class="form-label" for="supplier-order-search">{{ 'Add an article: reference, name or EAN code'|trans }}</label>
-                    <input type="search" class="form-control" id="supplier-order-search" autocomplete="off" autofocus
-                           data-bo-supplier-order-target="search"
-                           data-action="input->bo-supplier-order#search keydown->bo-supplier-order#searchKey"
-                           data-testid="supplier-order-search">
-                    <div class="list-group position-absolute shadow w-100 d-none" style="z-index: 10; max-width: 40rem;" data-bo-supplier-order-target="results" data-testid="supplier-order-results"></div>
-                    <div class="form-text" role="status" aria-live="polite" data-bo-supplier-order-target="status" data-testid="supplier-order-status"></div>
+                    <div class="row g-2">
+                        <div class="col-md-8 col-lg-9">
+                            <label class="form-label" for="supplier-order-search">{{ 'Add an article: reference, name or EAN code'|trans }}</label>
+                            <input type="search" class="form-control" id="supplier-order-search" autocomplete="off" autofocus
+                                   data-bo-supplier-order-target="search"
+                                   data-action="input->bo-supplier-order#search keydown->bo-supplier-order#searchKey"
+                                   data-testid="supplier-order-search">
+                            <div class="list-group position-absolute shadow w-100 d-none" style="z-index: 10; max-width: 40rem;" data-bo-supplier-order-target="results" data-testid="supplier-order-results"></div>
+                        </div>
+                        <div class="col-md-4 col-lg-3">
+                            <label class="form-label" for="supplier-order-add-quantity">{{ 'Quantity (optional)'|trans }}</label>
+                            <input type="number" min="0" step="any" class="form-control" id="supplier-order-add-quantity" data-bo-supplier-order-target="quantity" data-action="keydown->bo-supplier-order#searchKey" data-testid="supplier-order-add-quantity">
+                        </div>
+                    </div>
+                    <div class="form-text" role="status" aria-live="polite" data-bo-supplier-order-target="status" data-testid="supplier-order-status">{{ 'The quantity is raised to the minimum of the supplier, then rounded up to its pack.'|trans }}</div>
                 </div>
             </div>
         {% endif %}
