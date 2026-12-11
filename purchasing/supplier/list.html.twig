@@ -1,0 +1,126 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Suppliers'|trans }}{% endblock %}
+{% block body_testid %}supplier-list{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Purchasing'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Suppliers'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid" data-testid="suppliers-page">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h1 class="h3 mb-0">{{ 'Suppliers'|trans }}</h1>
+            {% if is_granted('CREATE', 'admin.supplier') %}
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#supplier-create-modal" data-testid="supplier-create-button">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'Add a supplier'|trans }}
+                </button>
+            {% endif %}
+        </div>
+
+        <p class="text-muted">{{ 'The suppliers the shop buys from. Link them to the combinations in the Suppliers tab of each product: reference, purchase price, pack and lead time.'|trans }}</p>
+
+        {% if total == 0 and filters.q == '' and filters.active is null %}
+            <div class="card" data-testid="suppliers-empty">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-truck fs-1 text-muted" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">{{ 'No supplier yet'|trans }}</h2>
+                    <p class="text-muted mb-3">{{ 'Only the name of a supplier is required. A shop without any supplier works as before.'|trans }}</p>
+                    {% if is_granted('CREATE', 'admin.supplier') %}
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#supplier-create-modal">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'Add a supplier'|trans }}
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <form method="get" action="{{ path('admin.supplier.list') }}" class="row g-2 mb-3" data-testid="suppliers-filters">
+                <div class="col-md-6">
+                    <label class="form-label" for="supplier-filter-q">{{ 'Name or city'|trans }}</label>
+                    <input type="search" name="q" id="supplier-filter-q" class="form-control" value="{{ filters.q }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="supplier-filter-active">{{ 'State'|trans }}</label>
+                    <select name="active" id="supplier-filter-active" class="form-select">
+                        <option value="">{{ 'All'|trans }}</option>
+                        <option value="1"{% if filters.active is same as(true) %} selected{% endif %}>{{ 'Active'|trans }}</option>
+                        <option value="0"{% if filters.active is same as(false) %} selected{% endif %}>{{ 'Inactive'|trans }}</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-outline-primary w-100">{{ 'Filter'|trans }}</button>
+                </div>
+            </form>
+
+            <p class="text-body-secondary small" data-testid="suppliers-total">{{ '%count% supplier(s)'|trans({'%count%': total}) }}</p>
+
+            {{ component('BoDataTable', {
+                id: 'suppliers',
+                columns: [
+                    column('id', 'ID'|trans, 'start', 'id', hideBelow: 'md'),
+                    column('name', 'Name'|trans, 'start', 'name'),
+                    column('city', 'City'|trans, 'start', 'city', hideBelow: 'md'),
+                    column('currency', 'Currency'|trans, 'start'),
+                    column('lead_time_days', 'Lead time'|trans, 'start', 'lead_time_days'),
+                    column('combinations', 'Combinations'|trans, 'end'),
+                    column_badge('active', 'State'|trans, { active: 'success', inactive: 'secondary' }, 'center', 'active_label'),
+                    column_actions('_actions', 'Actions'|trans),
+                ],
+                rows: rows,
+                emptyMessage: 'No supplier matches.'|trans,
+                sortField: sort_field,
+                sortDirection: sort_direction,
+            }) }}
+
+            {% if last_page > 1 %}
+                {{ component('BoPagination', {
+                    route: 'admin.supplier.list',
+                    currentPage: current_page,
+                    lastPage: last_page,
+                    routeParams: { q: filters.q ?: null, active: filters.active is same as(true) ? 1 : (filters.active is same as(false) ? 0 : null), order: sort_field, direction: sort_direction },
+                    ariaLabel: 'Suppliers pagination'|trans,
+                    testid: 'suppliers-pagination',
+                }) }}
+            {% endif %}
+        {% endif %}
+    </div>
+
+    {% if is_granted('CREATE', 'admin.supplier') %}
+        <div class="modal fade" id="supplier-create-modal" tabindex="-1" aria-labelledby="supplier-create-title" aria-hidden="true" data-testid="supplier-create">
+            <div class="modal-dialog">
+                <form method="post" action="{{ path('admin.supplier.create') }}" class="modal-content" data-testid="supplier-create-form">
+                    <input type="hidden" name="_token" value="{{ assignToken() }}">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="supplier-create-title">{{ 'Create a new supplier'|trans }}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label" for="supplier-create-name">{{ 'Name'|trans }}</label>
+                            <input type="text" name="name" id="supplier-create-name" class="form-control" required maxlength="255" data-testid="supplier-create-name">
+                        </div>
+                        <div>
+                            <label class="form-label" for="supplier-create-currency">{{ 'Currency of its prices'|trans }}</label>
+                            <select name="currency_id" id="supplier-create-currency" class="form-select">
+                                {% for currency in currencies %}
+                                    <option value="{{ currency.id }}">{{ currency.code }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">{{ 'Everything else can be filled in later on the sheet of the supplier.'|trans }}</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'Cancel'|trans }}</button>
+                        <button type="submit" class="btn btn-primary" data-testid="supplier-create-submit">{{ 'Create'|trans }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

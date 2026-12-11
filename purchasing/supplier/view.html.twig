@@ -1,0 +1,301 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Supplier'|trans }} - {{ supplier.name }}{% endblock %}
+{% block body_testid %}supplier-view{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin.supplier.list') }}">{{ 'Suppliers'|trans }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ supplier.name }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% set token = assignToken() %}
+    {% set disabled = can_update ? '' : ' disabled' %}
+    {% set has_address = supplier.address1 or supplier.address2 or supplier.zipcode or supplier.city or supplier.countryId or supplier.phone or supplier.orderEmail %}
+    {% set has_terms = supplier.leadTimeDays is not null or supplier.minimumOrderAmount is not null or supplier.freeShippingAmount is not null or supplier.paymentTerms or supplier.currencyId != default_currency_id or supplier.sendingMode != 'manual' %}
+    <div class="container-fluid" data-testid="supplier-page">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-2">
+            <h1 class="h3 mb-0">
+                {{ supplier.name }}
+                <small class="text-muted">#{{ supplier.id }}</small>
+                {% if supplier.active %}
+                    <span class="badge text-bg-success align-middle" data-testid="supplier-state">{{ 'Active'|trans }}</span>
+                {% else %}
+                    <span class="badge text-bg-secondary align-middle" data-testid="supplier-state">{{ 'Inactive'|trans }}</span>
+                {% endif %}
+            </h1>
+            <div class="d-flex gap-2">
+                {% if can_update %}
+                    <form method="post" action="{{ path('admin.supplier.toggle-active', { id: supplier.id }) }}" class="m-0">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        {% if supplier.active %}
+                            <button type="submit" class="btn btn-outline-secondary" data-testid="supplier-deactivate"><i class="bi bi-pause-circle" aria-hidden="true"></i> {{ 'Deactivate'|trans }}</button>
+                        {% else %}
+                            <button type="submit" class="btn btn-outline-success" data-testid="supplier-activate"><i class="bi bi-play-circle" aria-hidden="true"></i> {{ 'Activate'|trans }}</button>
+                        {% endif %}
+                    </form>
+                {% endif %}
+                {% if can_delete %}
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#supplier-delete-modal" data-testid="supplier-delete-button"><i class="bi bi-trash" aria-hidden="true"></i> {{ 'Delete'|trans }}</button>
+                {% endif %}
+            </div>
+        </div>
+        {% if not supplier.active %}
+            <p class="text-muted small" data-testid="supplier-inactive-note">{{ 'An inactive supplier keeps its links but is offered nowhere: its combinations are ordered from the next linked supplier.'|trans }}</p>
+        {% endif %}
+        {% if next_closure %}
+            <div class="alert alert-info py-2" role="status" data-testid="supplier-next-closure">
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                {{ 'Next closure: from %start% to %end%. The lead time does not run during it.'|trans({'%start%': next_closure.startsOn|date('d/m/Y'), '%end%': next_closure.endsOn|date('d/m/Y')}) }}
+            </div>
+        {% endif %}
+
+        <div class="row g-3">
+            <div class="col-xl-7">
+                <form method="post" action="{{ path('admin.supplier.save', { id: supplier.id }) }}" class="card" data-testid="supplier-form">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <div class="card-header"><h2 class="h6 mb-0">{{ 'Details'|trans }}</h2></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label" for="supplier-name">{{ 'Name'|trans }}</label>
+                            <input type="text" name="name" id="supplier-name" class="form-control" value="{{ supplier.name }}" required maxlength="255" data-testid="supplier-name"{{ disabled }}>
+                        </div>
+
+                        <button class="btn btn-link px-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#supplier-address" aria-expanded="{{ has_address ? 'true' : 'false' }}" aria-controls="supplier-address">
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i> {{ 'Contact details'|trans }}
+                        </button>
+                        <div class="collapse{{ has_address ? ' show' : '' }}" id="supplier-address">
+                            <div class="row g-2 pt-2 pb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="supplier-order-email">{{ 'Order e-mail'|trans }}</label>
+                                    <input type="email" name="order_email" id="supplier-order-email" class="form-control" value="{{ supplier.orderEmail }}" maxlength="255"{{ disabled }}>
+                                    <div class="form-text">{{ 'Purchase orders are sent to this address.'|trans }}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="supplier-phone">{{ 'Phone'|trans }}</label>
+                                    <input type="tel" name="phone" id="supplier-phone" class="form-control" value="{{ supplier.phone }}" maxlength="20"{{ disabled }}>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="supplier-address1">{{ 'Address'|trans }}</label>
+                                    <input type="text" name="address1" id="supplier-address1" class="form-control" value="{{ supplier.address1 }}" maxlength="255"{{ disabled }}>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="supplier-address2">{{ 'Address (continued)'|trans }}</label>
+                                    <input type="text" name="address2" id="supplier-address2" class="form-control" value="{{ supplier.address2 }}" maxlength="255"{{ disabled }}>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="supplier-zipcode">{{ 'Zip code'|trans }}</label>
+                                    <input type="text" name="zipcode" id="supplier-zipcode" class="form-control" value="{{ supplier.zipcode }}" maxlength="20"{{ disabled }}>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="supplier-city">{{ 'City'|trans }}</label>
+                                    <input type="text" name="city" id="supplier-city" class="form-control" value="{{ supplier.city }}" maxlength="255"{{ disabled }}>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label" for="supplier-country">{{ 'Country'|trans }}</label>
+                                    <select name="country_id" id="supplier-country" class="form-select"{{ disabled }}>
+                                        <option value="">-</option>
+                                        {% for country in countries %}
+                                            <option value="{{ country.id }}"{% if country.id == supplier.countryId %} selected{% endif %}>{{ country.title }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <button class="btn btn-link px-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#supplier-terms" aria-expanded="{{ has_terms ? 'true' : 'false' }}" aria-controls="supplier-terms">
+                                <i class="bi bi-chevron-down" aria-hidden="true"></i> {{ 'Purchasing terms'|trans }}
+                            </button>
+                        </div>
+                        <div class="collapse{{ has_terms ? ' show' : '' }}" id="supplier-terms">
+                            <div class="row g-2 pt-2 pb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="supplier-currency">{{ 'Currency of its prices'|trans }}</label>
+                                    <select name="currency_id" id="supplier-currency" class="form-select" data-testid="supplier-currency"{{ disabled }}>
+                                        {% for currency in currencies %}
+                                            <option value="{{ currency.id }}"{% if currency.id == supplier.currencyId %} selected{% endif %}>{{ currency.code }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">{{ 'Changing it keeps the prices as they are: they are then read in the new currency.'|trans }}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="supplier-lead-time">{{ 'Lead time (days)'|trans }}</label>
+                                    <input type="number" min="0" step="1" name="lead_time_days" id="supplier-lead-time" class="form-control" value="{{ supplier.leadTimeDays }}" data-testid="supplier-lead-time"{{ disabled }}>
+                                    <div class="form-text">{{ 'Calendar days from sending an order to its delivery, closures not counted.'|trans }}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="supplier-sending-mode">{{ 'Orders created at a sale'|trans }}</label>
+                                    <select name="sending_mode" id="supplier-sending-mode" class="form-select"{{ disabled }}>
+                                        {% for mode in sending_modes %}
+                                            <option value="{{ mode.value }}"{% if mode.value == supplier.sendingMode %} selected{% endif %}>{{ (mode.value == 'manual' ? 'Left as drafts' : 'Sent at once')|trans }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="supplier-minimum">{{ 'Minimum order excl. tax'|trans }}</label>
+                                    <input type="text" inputmode="decimal" name="minimum_order_amount" id="supplier-minimum" class="form-control" value="{{ supplier.minimumOrderAmount is null ? '' : supplier.minimumOrderAmount|number_format(2, '.', '') }}"{{ disabled }}>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="supplier-free-shipping">{{ 'Free shipping from excl. tax'|trans }}</label>
+                                    <input type="text" inputmode="decimal" name="free_shipping_amount" id="supplier-free-shipping" class="form-control" value="{{ supplier.freeShippingAmount is null ? '' : supplier.freeShippingAmount|number_format(2, '.', '') }}"{{ disabled }}>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="supplier-payment-terms">{{ 'Payment terms'|trans }}</label>
+                                    <input type="text" name="payment_terms" id="supplier-payment-terms" class="form-control" value="{{ supplier.paymentTerms }}" maxlength="255"{{ disabled }}>
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="form-label" for="supplier-note">{{ 'Note'|trans }}</label>
+                        <textarea name="note" id="supplier-note" class="form-control" rows="3"{{ disabled }}>{{ supplier.note }}</textarea>
+                        <div class="form-text">{{ 'For the shop administrators, never sent to the supplier.'|trans }}</div>
+                    </div>
+                    {% if can_update %}
+                        <div class="card-footer text-end">
+                            <button type="submit" class="btn btn-primary" data-testid="supplier-save">{{ 'Save'|trans }}</button>
+                        </div>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div class="col-xl-5">
+                <div class="card mb-3" id="supplier-contacts" data-testid="supplier-contacts">
+                    <div class="card-header"><h2 class="h6 mb-0">{{ 'Contacts'|trans }}</h2></div>
+                    <ul class="list-group list-group-flush">
+                        {% for contact in contacts %}
+                            <li class="list-group-item d-flex justify-content-between align-items-start gap-2" data-testid="supplier-contact-{{ contact.id }}">
+                                <div>
+                                    <strong>{{ contact.name }}</strong>{% if contact.role %} <span class="text-muted">{{ contact.role }}</span>{% endif %}
+                                    <div class="small">
+                                        {% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% endif %}
+                                        {% if contact.phone %}<span class="ms-2">{{ contact.phone }}</span>{% endif %}
+                                    </div>
+                                </div>
+                                {% if can_update %}
+                                    <form method="post" action="{{ path('admin.supplier.contact.delete', { id: supplier.id, contactId: contact.id }) }}" class="m-0">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ 'Remove this contact'|trans }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                    </form>
+                                {% endif %}
+                            </li>
+                        {% else %}
+                            <li class="list-group-item text-muted">{{ 'No contact yet.'|trans }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if can_update %}
+                        <form method="post" action="{{ path('admin.supplier.contact.save', { id: supplier.id }) }}" class="card-body border-top" data-testid="supplier-contact-form">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <div class="row g-2">
+                                <div class="col-md-6"><input type="text" name="contact_name" class="form-control form-control-sm" placeholder="{{ 'Name'|trans }}" aria-label="{{ 'Name'|trans }}" required maxlength="255"></div>
+                                <div class="col-md-6"><input type="text" name="contact_role" class="form-control form-control-sm" placeholder="{{ 'Role'|trans }}" aria-label="{{ 'Role'|trans }}" maxlength="255"></div>
+                                <div class="col-md-6"><input type="email" name="contact_email" class="form-control form-control-sm" placeholder="{{ 'E-mail'|trans }}" aria-label="{{ 'E-mail'|trans }}" maxlength="255"></div>
+                                <div class="col-md-4"><input type="tel" name="contact_phone" class="form-control form-control-sm" placeholder="{{ 'Phone'|trans }}" aria-label="{{ 'Phone'|trans }}" maxlength="20"></div>
+                                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">{{ 'Add'|trans }}</button></div>
+                            </div>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <div class="card" id="supplier-closures" data-testid="supplier-closures">
+                    <div class="card-header"><h2 class="h6 mb-0">{{ 'Closures'|trans }}</h2></div>
+                    <ul class="list-group list-group-flush">
+                        {% for closure in closures %}
+                            {% set over = closure.endsOn|date('Y-m-d') < today %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center gap-2{{ over ? ' text-muted' : '' }}" data-testid="supplier-closure-{{ closure.id }}">
+                                <span>
+                                    {{ 'From %start% to %end%'|trans({'%start%': closure.startsOn|date('d/m/Y'), '%end%': closure.endsOn|date('d/m/Y')}) }}
+                                    {% if closure.label %}<span class="ms-1">{{ closure.label }}</span>{% endif %}
+                                    {% if over %}<span class="badge text-bg-light border ms-1">{{ 'Over'|trans }}</span>{% endif %}
+                                </span>
+                                {% if can_update %}
+                                    <form method="post" action="{{ path('admin.supplier.closure.delete', { id: supplier.id, closureId: closure.id }) }}" class="m-0">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ 'Remove this closure'|trans }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                    </form>
+                                {% endif %}
+                            </li>
+                        {% else %}
+                            <li class="list-group-item text-muted">{{ 'No closure. Add the holidays and the inventory days: the lead time does not run during them.'|trans }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if can_update %}
+                        <form method="post" action="{{ path('admin.supplier.closure.add', { id: supplier.id }) }}" class="card-body border-top" data-testid="supplier-closure-form">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label small" for="supplier-closure-start">{{ 'First day'|trans }}</label>
+                                    <input type="date" name="starts_on" id="supplier-closure-start" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small" for="supplier-closure-end">{{ 'Last day'|trans }}</label>
+                                    <input type="date" name="ends_on" id="supplier-closure-end" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small" for="supplier-closure-label">{{ 'Label'|trans }}</label>
+                                    <input type="text" name="label" id="supplier-closure-label" class="form-control form-control-sm" maxlength="255">
+                                </div>
+                                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-outline-primary" data-testid="supplier-closure-submit">{{ 'Add the closure'|trans }}</button></div>
+                            </div>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3" data-testid="supplier-products">
+            <div class="card-header d-flex justify-content-between">
+                <h2 class="h6 mb-0">{{ 'Combinations supplied'|trans }}</h2>
+                <span class="text-muted small">{{ '%count% combination(s)'|trans({'%count%': product_count}) }}{% if product_count > product_limit %} - {{ 'the first %limit% shown'|trans({'%limit%': product_limit}) }}{% endif %}</span>
+            </div>
+            {% if products is empty %}
+                <div class="card-body text-muted">{{ 'No combination is linked to this supplier yet. Link them in the Suppliers tab of each product.'|trans }}</div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'Product'|trans }}</th>
+                                <th scope="col">{{ 'Reference'|trans }}</th>
+                                <th scope="col">{{ 'Reference at the supplier'|trans }}</th>
+                                {% if can_see_prices %}<th scope="col" class="text-end">{{ 'Purchase price excl. tax'|trans }}</th>{% endif %}
+                                <th scope="col" class="text-end">{{ 'Stock'|trans }}</th>
+                                <th scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in products %}
+                                <tr data-testid="supplier-product-{{ row.link_id }}">
+                                    <td><a href="{{ path('admin.products.update', { product_id: row.product_id, current_tab: 'suppliers' }) }}">{{ row.product_title }}</a></td>
+                                    <td>{{ row.pse_ref }}</td>
+                                    <td>{{ row.supplier_ref }}</td>
+                                    {% if can_see_prices %}<td class="text-end">{{ row.price is null ? '-' : row.price|number_format(2, ',', ' ') ~ ' ' ~ supplier.currency.code|default('') }}</td>{% endif %}
+                                    <td class="text-end">{{ row.quantity|number_format(0, ',', ' ') }}</td>
+                                    <td>
+                                        {% if row.is_main %}<span class="badge text-bg-primary">{{ 'Main'|trans }}</span>{% endif %}
+                                        {% if row.do_not_reorder %}<span class="badge text-bg-light border">{{ 'Do not reorder'|trans }}</span>{% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if can_delete %}
+        {{ component('BoConfirmDialog', {
+            id: 'supplier-delete-modal',
+            title: 'Delete supplier',
+            formAction: path('admin.supplier.delete', { id: supplier.id }),
+            message: 'Do you really want to delete this supplier? Its contacts, its closures and its links to the combinations are deleted with it. A supplier that was ordered from cannot be deleted: deactivate it instead.',
+            testid: 'supplier-delete',
+        }) }}
+    {% endif %}
+{% endblock %}

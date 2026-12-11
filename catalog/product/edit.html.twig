@@ -24,7 +24,8 @@
     {% set bundle_is = bundle_is|default(false) %}
     {% set current_tab = current_tab == 'bundle' and not bundle_is ? 'general' : current_tab %}
     {% set plans_tab = subscription_plans.available|default(false) %}
-    {% set current_tab = current_tab in ['general', 'attributes', 'pse', 'bundle', 'related', 'images', 'documents', 'seo', 'modules']|merge(plans_tab ? ['subscription-plans'] : [])|merge(extra_tabs|map(block => block.id)) ? current_tab : 'general' %}
+    {% set suppliers_tab = purchasing_available() and is_granted('VIEW', 'admin.supplier') %}
+    {% set current_tab = current_tab in ['general', 'attributes', 'pse', 'bundle', 'related', 'images', 'documents', 'seo', 'modules']|merge(plans_tab ? ['subscription-plans'] : [])|merge(suppliers_tab ? ['suppliers'] : [])|merge(extra_tabs|map(block => block.id)) ? current_tab : 'general' %}
 
     <div class="container-fluid" data-testid="product-edit-page"
          data-controller="bo-unsaved-changes"
@@ -68,6 +69,11 @@
             <li class="nav-item" role="presentation">
                 <button class="nav-link {% if current_tab == 'pse' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-pse" type="button" data-testid="product-tab-pse">{{ 'Combinations'|trans }}</button>
             </li>
+            {% if suppliers_tab %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if current_tab == 'suppliers' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-suppliers" type="button" data-testid="product-tab-suppliers">{{ 'Suppliers'|trans }}</button>
+            </li>
+            {% endif %}
             {% if bundle_is %}
             <li class="nav-item" role="presentation">
                 <button class="nav-link {% if current_tab == 'bundle' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-bundle" type="button" data-testid="product-tab-bundle">{{ 'Composition'|trans }}</button>
@@ -437,6 +443,12 @@
                 {% endif %}
                 {{ render(controller('BackOfficeDefaultTwigBundle\\Controller\\Catalog\\ProductAdvancedController::combinationsTab', { product_id: product.id, currency_id: app.request.query.get('combinations_currency_id') })) }}
             </div>
+
+            {% if suppliers_tab %}
+            <div class="tab-pane fade {% if current_tab == 'suppliers' %}show active{% endif %}" id="tab-suppliers" role="tabpanel">
+                {{ render(controller('BackOfficeDefaultTwigBundle\\Controller\\Purchasing\\ProductSupplierController::tab', { productId: product.id })) }}
+            </div>
+            {% endif %}
 
             {% if bundle_is %}
             <div class="tab-pane fade {% if current_tab == 'bundle' %}show active{% endif %}" id="tab-bundle" role="tabpanel">

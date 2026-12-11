@@ -1,0 +1,176 @@
+{# The suppliers of each combination of the product. Every line is its own form: the inputs point
+   to it with their form attribute, so the table stays one table. Prices only render with the
+   right on the purchase prices; the server keeps the stored price whatever a form sends. #}
+{% set token = assignToken() %}
+{% set several = combinations|length > 1 %}
+<div class="card" data-testid="product-suppliers">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <h2 class="h6 mb-0">{{ 'Suppliers of the combinations'|trans }}</h2>
+        {% if can_create %}
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#product-supplier-quick-create" data-testid="product-supplier-quick-create-button">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'New supplier'|trans }}
+            </button>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">{{ 'The first supplier linked to a combination is its main one, the one it is ordered from. The own lead time of a line wins over the one of the supplier. Copy a line to fill every combination at once.'|trans }}</p>
+
+        {% if supplier_choices is empty and combinations|reduce((carry, combination) => carry + combination.links|length, 0) == 0 %}
+            <p class="mb-0" data-testid="product-suppliers-none">{{ 'No supplier yet. Create one to say where this product is bought.'|trans }}</p>
+        {% else %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" data-testid="product-suppliers-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-wrap">{{ 'Supplier'|trans }}</th>
+                        <th scope="col" class="text-wrap">{{ 'Reference at the supplier'|trans }}</th>
+                        {% if can_see_prices %}<th scope="col" class="text-end text-wrap">{{ 'Purchase price excl. tax'|trans }}</th>{% endif %}
+                        <th scope="col" class="text-end text-wrap">{{ 'Pack'|trans }}</th>
+                        <th scope="col" class="text-end text-wrap">{{ 'Minimum'|trans }}</th>
+                        <th scope="col" class="text-end text-wrap">{{ 'Own lead time (days)'|trans }}</th>
+                        <th scope="col" class="text-wrap">{{ 'Do not reorder'|trans }}</th>
+                        <th scope="col" class="text-end text-wrap">{{ 'Actions'|trans }}</th>
+                    </tr>
+                </thead>
+                {% for combination in combinations %}
+                    <tbody data-testid="product-suppliers-combination-{{ combination.id }}">
+                        <tr class="table-light">
+                            <th scope="rowgroup" colspan="{{ can_see_prices ? 8 : 7 }}">
+                                {{ combination.label ?: 'Default combination'|trans }}
+                                <span class="text-muted fw-normal ms-2">{{ combination.ref }}</span>
+                                <span class="text-muted fw-normal ms-2">{{ 'Stock: %quantity%'|trans({'%quantity%': combination.quantity}) }}</span>
+                            </th>
+                        </tr>
+                        {% for link in combination.links %}
+                            {% set formId = 'product-supplier-link-' ~ link.id %}
+                            <tr data-testid="product-supplier-link-{{ link.id }}">
+                                <td>
+                                    {{ link.supplier_name }}
+                                    {% if link.is_main %}<span class="badge text-bg-primary ms-1" data-testid="product-supplier-main">{{ 'Main'|trans }}</span>{% endif %}
+                                    {% if not link.supplier_active %}<span class="badge text-bg-secondary ms-1">{{ 'Inactive'|trans }}</span>{% endif %}
+                                    <div class="small text-muted">
+                                        {% if link.retained_lead_time.known %}
+                                            {{ 'Lead time: %days% day(s)'|trans({'%days%': link.retained_lead_time.days}) }}
+                                        {% else %}
+                                            {{ 'Unknown lead time'|trans }}
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td><input form="{{ formId }}" type="text" name="supplier_ref[{{ link.id }}]" value="{{ link.supplier_ref }}" class="form-control form-control-sm" maxlength="255" aria-label="{{ 'Reference at the supplier'|trans }}"{% if not can_update %} disabled{% endif %}></td>
+                                {% if can_see_prices %}
+                                    <td class="text-end">
+                                        <div class="input-group input-group-sm">
+                                            <input form="{{ formId }}" type="text" inputmode="decimal" name="price[{{ link.id }}]" value="{{ link.price is null ? '' : link.price|number_format(6, '.', '')|trim('0', 'right')|trim('.', 'right') }}" class="form-control text-end" aria-label="{{ 'Purchase price excl. tax'|trans }}" data-testid="product-supplier-price"{% if not can_update or not can_write_prices %} disabled{% endif %}>
+                                            <span class="input-group-text">{{ link.currency }}</span>
+                                        </div>
+                                    </td>
+                                {% endif %}
+                                <td><input form="{{ formId }}" type="text" inputmode="decimal" name="pack_quantity[{{ link.id }}]" value="{{ link.pack_quantity }}" class="form-control form-control-sm text-end" aria-label="{{ 'Pack'|trans }}"{% if not can_update %} disabled{% endif %}></td>
+                                <td><input form="{{ formId }}" type="text" inputmode="decimal" name="minimum_quantity[{{ link.id }}]" value="{{ link.minimum_quantity }}" class="form-control form-control-sm text-end" aria-label="{{ 'Minimum'|trans }}"{% if not can_update %} disabled{% endif %}></td>
+                                <td><input form="{{ formId }}" type="number" min="0" step="1" name="lead_time_days[{{ link.id }}]" value="{{ link.lead_time_days }}" class="form-control form-control-sm text-end" aria-label="{{ 'Own lead time (days)'|trans }}"{% if not can_update %} disabled{% endif %}></td>
+                                <td><input form="{{ formId }}" type="checkbox" name="do_not_reorder[{{ link.id }}]" value="1" class="form-check-input" aria-label="{{ 'Do not reorder'|trans }}"{% if link.do_not_reorder %} checked{% endif %}{% if not can_update %} disabled{% endif %}></td>
+                                <td class="text-end text-nowrap">
+                                    {% if can_update %}
+                                        <form id="{{ formId }}" method="post" action="{{ path('admin.product.supplier.save', { productId: product_id }) }}" class="d-inline">
+                                            <input type="hidden" name="_token" value="{{ token }}">
+                                            <input type="hidden" name="link_id" value="{{ link.id }}">
+                                            <button type="submit" class="btn btn-sm btn-primary" title="{{ 'Save'|trans }}" aria-label="{{ 'Save'|trans }}" data-testid="product-supplier-save"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+                                        </form>
+                                        {% if not link.is_main %}
+                                            <form method="post" action="{{ path('admin.product.supplier.main', { productId: product_id, linkId: link.id }) }}" class="d-inline">
+                                                <input type="hidden" name="_token" value="{{ token }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ 'Make main'|trans }}" aria-label="{{ 'Make main'|trans }}" data-testid="product-supplier-make-main"><i class="bi bi-star" aria-hidden="true"></i></button>
+                                            </form>
+                                        {% endif %}
+                                        {% if several %}
+                                            <form method="post" action="{{ path('admin.product.supplier.copy', { productId: product_id, linkId: link.id }) }}" class="d-inline">
+                                                <input type="hidden" name="_token" value="{{ token }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ 'Copy this line onto every combination of the product'|trans }}" aria-label="{{ 'Copy this line onto every combination of the product'|trans }}" data-testid="product-supplier-copy"><i class="bi bi-files" aria-hidden="true"></i></button>
+                                            </form>
+                                        {% endif %}
+                                        <form method="post" action="{{ path('admin.product.supplier.delete', { productId: product_id, linkId: link.id }) }}" class="d-inline">
+                                            <input type="hidden" name="_token" value="{{ token }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ 'Remove this supplier from the combination'|trans }}" aria-label="{{ 'Remove this supplier from the combination'|trans }}" data-testid="product-supplier-delete"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        {% if can_update and supplier_choices is not empty %}
+                            {% set formId = 'product-supplier-add-' ~ combination.id %}
+                            <tr class="bo-product-supplier-add" data-testid="product-supplier-add-{{ combination.id }}">
+                                <td>
+                                    <select form="{{ formId }}" name="supplier_id" class="form-select form-select-sm" aria-label="{{ 'Supplier to link'|trans }}" required>
+                                        <option value="">{{ 'Link a supplier'|trans }}</option>
+                                        {% for choice in supplier_choices %}
+                                            <option value="{{ choice.id }}">{{ choice.name }} ({{ choice.currency }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td><input form="{{ formId }}" type="text" name="supplier_ref[new]" class="form-control form-control-sm" maxlength="255" aria-label="{{ 'Reference at the supplier'|trans }}"></td>
+                                {% if can_see_prices %}
+                                    <td><input form="{{ formId }}" type="text" inputmode="decimal" name="price[new]" class="form-control form-control-sm text-end" aria-label="{{ 'Purchase price excl. tax'|trans }}"{% if not can_write_prices %} disabled{% endif %}></td>
+                                {% endif %}
+                                <td><input form="{{ formId }}" type="text" inputmode="decimal" name="pack_quantity[new]" class="form-control form-control-sm text-end" aria-label="{{ 'Pack'|trans }}"></td>
+                                <td><input form="{{ formId }}" type="text" inputmode="decimal" name="minimum_quantity[new]" class="form-control form-control-sm text-end" aria-label="{{ 'Minimum'|trans }}"></td>
+                                <td><input form="{{ formId }}" type="number" min="0" step="1" name="lead_time_days[new]" class="form-control form-control-sm text-end" aria-label="{{ 'Own lead time (days)'|trans }}"></td>
+                                <td><input form="{{ formId }}" type="checkbox" name="do_not_reorder[new]" value="1" class="form-check-input" aria-label="{{ 'Do not reorder'|trans }}"></td>
+                                <td class="text-end">
+                                    <form id="{{ formId }}" method="post" action="{{ path('admin.product.supplier.save', { productId: product_id }) }}">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <input type="hidden" name="product_sale_elements_id" value="{{ combination.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" title="{{ 'Link'|trans }}" aria-label="{{ 'Link'|trans }}" data-testid="product-supplier-add-submit"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                {% endfor %}
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if can_create %}
+    <div class="modal fade" id="product-supplier-quick-create" tabindex="-1" aria-labelledby="product-supplier-quick-create-title" aria-hidden="true" data-testid="product-supplier-quick-create">
+        <div class="modal-dialog">
+            <form method="post" action="{{ path('admin.supplier.quick-create') }}" class="modal-content" data-testid="product-supplier-quick-create-form">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="product_id" value="{{ product_id }}">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="product-supplier-quick-create-title">{{ 'New supplier'|trans }}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="product-supplier-quick-create-name">{{ 'Name'|trans }}</label>
+                        <input type="text" name="name" id="product-supplier-quick-create-name" class="form-control" required maxlength="255">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="product-supplier-quick-create-currency">{{ 'Currency of its prices'|trans }}</label>
+                        <select name="currency_id" id="product-supplier-quick-create-currency" class="form-select">
+                            {% for currency in currencies %}
+                                <option value="{{ currency.id }}">{{ currency.code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="product-supplier-quick-create-combination">{{ 'Link it to'|trans }}</label>
+                        <select name="product_sale_elements_id" id="product-supplier-quick-create-combination" class="form-select">
+                            <option value="0">{{ 'No combination for now'|trans }}</option>
+                            {% for combination in combinations %}
+                                <option value="{{ combination.id }}"{% if loop.first %} selected{% endif %}>{{ combination.label ?: 'Default combination'|trans }} ({{ combination.ref }})</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">{{ 'Fill its reference and price in the table afterwards, then copy the line to the other combinations.'|trans }}</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'Cancel'|trans }}</button>
+                    <button type="submit" class="btn btn-primary" data-testid="product-supplier-quick-create-submit">{{ 'Create'|trans }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
