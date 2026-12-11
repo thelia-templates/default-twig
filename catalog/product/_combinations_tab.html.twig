@@ -295,6 +295,24 @@
                                                 <span class="input-group-text">{{ currency.symbol }}</span>
                                             </div>
                                             {% if row_margin %}{{ _self.margin_line(row_margin.price, currency.code, 'price', row.id) }}{% endif %}
+                                            {% if row_margin and is_granted('UPDATE', 'admin.product') %}
+                                                {# Fields without a name: they help to compute the price and are never submitted. #}
+                                                <div class="input-group input-group-sm mt-1" data-testid="combinations-from-cost-{{ row.id }}">
+                                                    <select class="form-select" aria-label="{{ 'Target to set the price from the cost'|trans }}"
+                                                            data-bo-pse-margin-target="helperMode" data-action="change->bo-pse-margin#fromCost">
+                                                        <option value="coefficient">{{ 'Coefficient'|trans }}</option>
+                                                        <option value="markup_rate">{{ 'Markup rate (%)'|trans }}</option>
+                                                    </select>
+                                                    <input type="text" inputmode="decimal" autocomplete="off" class="form-control text-end"
+                                                           placeholder="{{ 'From the cost'|trans }}" aria-label="{{ 'Coefficient or markup rate to set the price from the cost'|trans }}"
+                                                           data-bo-pse-margin-target="helperValue" data-action="input->bo-pse-margin#fromCost"
+                                                           data-testid="combinations-from-cost-value-{{ row.id }}">
+                                                </div>
+                                                <small class="d-block text-warning-emphasis" hidden data-bo-pse-margin-target="lossNotice" data-testid="combinations-loss-notice-{{ row.id }}">
+                                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                                    {{ 'Price under the cost. Selling at a loss is regulated by law in France.'|trans }}
+                                                </small>
+                                            {% endif %}
                                         </td>
                                         <td>
                                             <div class="input-group input-group-sm">

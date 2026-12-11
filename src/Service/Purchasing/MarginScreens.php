@@ -19,6 +19,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use BackOfficeDefaultTwigBundle\Service\Dashboard\PeriodOptions;
 use BackOfficeDefaultTwigBundle\Service\Report\ReportScreen;
+use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Thelia\Domain\Catalog\Bundle\Exception\InvalidBundleCompositionException;
 use Thelia\Domain\Pricing\CurrencyConverter;
@@ -27,9 +28,13 @@ use Thelia\Domain\Purchasing\Enum\MarginGrouping;
 use Thelia\Domain\Purchasing\Margin\Margin;
 use Thelia\Domain\Purchasing\Margin\MarginCalculator;
 use Thelia\Domain\Purchasing\Margin\OrderMargin;
+use Thelia\Domain\Purchasing\Margin\PriceFromCost;
 use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\Currency;
+use Thelia\Core\Security\AccessManager;
 use Thelia\Model\OrderStatusQuery;
+use Thelia\Model\ProductPriceQuery;
+use Thelia\Model\ProductSaleElementsQuery;
 
 /**
  * What the back office shows of the margins: the report of a period, the margin of an order,
@@ -63,6 +68,22 @@ final readonly class MarginScreens
     public static function coreComputesMargins(): bool
     {
         return class_exists(MarginCalculator::class);
+    }
+
+    public static function coreComputesPrices(): bool
+    {
+        return class_exists(PriceFromCost::class);
+    }
+
+    /**
+     * Whether the administrator may fix prices from the cost: the right on the purchase prices
+     * and the right to write the products, on a core that computes prices from the cost.
+     */
+    public function mayPriceFromCost(): bool
+    {
+        return self::coreComputesPrices()
+            && $this->mayView()
+            && $this->access->can('admin.product', AccessManager::UPDATE);
     }
 
     public function mayView(): bool
@@ -225,5 +246,63 @@ final readonly class MarginScreens
         }
 
         return (new ReferenceCostProvider(new CurrencyConverter()))->forSaleElements($saleElementsIds);
+    }
+
+    /**
+     * The stored prices, excluding taxes and in the default currency, that are under the cost of
+     * their combination: the reference of the combination and, for each of its two prices, whether
+     * it is a loss. A promotion price counts only while the combination is on promotion. Empty for
+     * another currency, for a combination without cost and for an administrator without the right:
+     * a loss is warned of, never blocked.
+     *
+     * @param list<int> $saleElementsIds
+     *
+     * @return list<array{reference: string, price: bool, salePrice: bool}>
+     */
+    public function belowCost(array $saleElementsIds, bool $defaultCurrency): array
+    {
+        if (!$defaultCurrency || [] === $saleElementsIds || !$this->mayPriceFromCost()) {
+            return [];
+        }
+
+        $costs = $this->costsOf($saleElementsIds) ?? [];
+        $prices = [];
+
+        foreach (ProductPriceQuery::create()
+            ->filterByProductSaleElementsId($saleElementsIds, Criteria::IN)
+            ->filterByCurrencyId(Currency::getDefaultCurrency()->getId())
+            ->find() as $price) {
+            $prices[(int) $price->getProductSaleElementsId()] = $price;
+        }
+
+        $losses = [];
+
+        foreach (ProductSaleElementsQuery::create()->filterById($saleElementsIds, Criteria::IN)->find() as $saleElements) {
+            $id = (int) $saleElements->getId();
+            $cost = $costs[$id] ?? null;
+            $price = $prices[$id] ?? null;
+
+            if (null === $cost || null === $price) {
+                continue;
+            }
+
+            $priceLoss = PriceFromCost::isBelowCost(self::decimal($price->getPrice()), $cost);
+            $salePriceLoss = (bool) $saleElements->getPromo() && PriceFromCost::isBelowCost(self::decimal($price->getPromoPrice()), $cost);
+
+            if ($priceLoss || $salePriceLoss) {
+                $losses[] = ['reference' => (string) $saleElements->getRef(), 'price' => $priceLoss, 'salePrice' => $salePriceLoss];
+            }
+        }
+
+        return $losses;
+    }
+
+    private static function decimal(float|string|null $amount): string
+    {
+        if (null === $amount) {
+            return '';
+        }
+
+        return \is_string($amount) ? $amount : number_format($amount, 6, '.', '');
     }
 }

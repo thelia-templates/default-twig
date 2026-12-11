@@ -951,6 +951,7 @@ final class ProductAdvancedController
 
         $this->identifierNotices->reportSharedCodes($saved);
         $this->noticeUnpricedCombinations($request, $unpriced);
+        $this->noticePricesBelowCost($request, $saved, $currency === $this->defaultCurrencyId());
         $this->noticeInvalidStockSettings($request, $invalidStockSettings);
 
         return new RedirectResponse($this->urls->generate(self::EDIT_ROUTE, ['product_id' => $productId, 'current_tab' => 'pse']));
@@ -1579,6 +1580,35 @@ final class ProductAdvancedController
             $session->getFlashBag()->add('danger', $this->translator->trans(
                 'Not saved until a price is entered: %references%.',
                 ['%references%' => implode(', ', $references)],
+            ));
+        }
+    }
+
+    /**
+     * A price or a promotion price saved under the cost of its combination: a warning, the save stands.
+     *
+     * @param list<int> $savedIds
+     */
+    private function noticePricesBelowCost(Request $request, array $savedIds, bool $defaultCurrency): void
+    {
+        if (!$request->hasSession()) {
+            return;
+        }
+
+        $labels = [];
+        foreach ($this->margins->belowCost($savedIds, $defaultCurrency) as $loss) {
+            $labels[] = $loss['reference'].($loss['salePrice'] && !$loss['price'] ? ' ('.$this->translator->trans('sale price').')' : '');
+        }
+
+        if ($labels === []) {
+            return;
+        }
+
+        $session = $request->getSession();
+        if ($session instanceof FlashBagAwareSessionInterface) {
+            $session->getFlashBag()->add('warning', $this->translator->trans(
+                'Price below the cost, saved all the same: %references%. Selling at a loss is regulated by law in France.',
+                ['%references%' => implode(', ', $labels)],
             ));
         }
     }
