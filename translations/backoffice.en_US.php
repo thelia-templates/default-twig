@@ -1745,4 +1745,6 @@ return [
     'The last reception is cancelled.' => 'The last reception is cancelled.',
     'The order is closed: what was left is given up.' => 'The order is closed: what was left is given up.',
     'The order is cancelled.' => 'The order is cancelled.',
+    'Quantity (optional)' => 'Quantity (optional)',
+    'The quantity is raised to the minimum of the supplier, then rounded up to its pack.' => 'The quantity is raised to the minimum of the supplier, then rounded up to its pack.',
 ];

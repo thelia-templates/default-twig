@@ -4959,4 +4959,6 @@ return [
     'The last reception is cancelled.' => 'La dernière réception est annulée.',
     'The order is closed: what was left is given up.' => 'La commande est soldée : le reliquat est abandonné.',
     'The order is cancelled.' => 'La commande est annulée.',
+    'Quantity (optional)' => 'Quantité (facultatif)',
+    'The quantity is raised to the minimum of the supplier, then rounded up to its pack.' => 'La quantité est portée au minimum du fournisseur, puis arrondie à son conditionnement.',
 ];
