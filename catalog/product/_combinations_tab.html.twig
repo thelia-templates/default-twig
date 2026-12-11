@@ -310,11 +310,11 @@
                                                            data-bo-pse-margin-target="helperValue" data-action="input->bo-pse-margin#fromCost"
                                                            data-testid="combinations-from-cost-value-{{ row.id }}">
                                                 </div>
-                                                <div class="small text-danger" hidden data-bo-pse-margin-target="helperError" data-testid="combinations-from-cost-error-{{ row.id }}"></div>
+                                                <div class="small text-danger text-wrap" hidden data-bo-pse-margin-target="helperError" data-testid="combinations-from-cost-error-{{ row.id }}"></div>
                                             {% endif %}
                                             {% if row_margin and is_granted('UPDATE', 'admin.product') %}
                                                 {# Shown by bo-pse-margin while the price typed is under the cost: hidden as rendered. #}
-                                                <div class="small text-warning-emphasis" hidden data-bo-pse-margin-target="lossNotice" data-testid="combinations-loss-notice-{{ row.id }}">
+                                                <div class="small text-warning-emphasis text-wrap" hidden data-bo-pse-margin-target="lossNotice" data-testid="combinations-loss-notice-{{ row.id }}">
                                                     <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                                                     {{ 'Price under the cost. Selling at a loss is regulated by law in France.'|trans }}
                                                 </div>
@@ -385,7 +385,7 @@
                                             </div>
                                             {% if row_margin %}{{ _self.margin_line(row.onsale ? row_margin.salePrice : null, currency.code, 'salePrice', row.id) }}{% endif %}
                                             {% if row_margin and is_granted('UPDATE', 'admin.product') %}
-                                                <div class="small text-warning-emphasis" hidden data-bo-pse-margin-target="saleLossNotice" data-testid="combinations-sale-loss-notice-{{ row.id }}">
+                                                <div class="small text-warning-emphasis text-wrap" hidden data-bo-pse-margin-target="saleLossNotice" data-testid="combinations-sale-loss-notice-{{ row.id }}">
                                                     <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                                                     {{ 'Sale price under the cost. Selling at a loss is regulated by law in France.'|trans }}
                                                 </div>
