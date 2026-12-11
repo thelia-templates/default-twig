@@ -257,7 +257,7 @@ final readonly class NavigationBuilder
         }
 
         if ($this->granted(self::COMPANY)) {
-            $entries[] = $this->entry('Customer companies', 'admin.company.list', new NavigationMatch(pathPrefixes: ['/admin/companies']), 'bo-nav-customer-companies');
+            $entries[] = $this->entry('Companies', 'admin.company.list', new NavigationMatch(pathPrefixes: ['/admin/companies']), 'bo-nav-customer-companies');
         }
 
         if ($this->granted(self::CREDIT)) {
@@ -315,7 +315,7 @@ final readonly class NavigationBuilder
         }
 
         if ($this->granted(self::PRICING)) {
-            $entries[] = $this->entry('Customer price lists', 'admin.pricing.price_list.list', new NavigationMatch(pathPrefixes: ['/admin/pricing/price-list']), 'bo-nav-pricing-price-lists');
+            $entries[] = $this->entry('Price lists', 'admin.pricing.price_list.list', new NavigationMatch(pathPrefixes: ['/admin/pricing/price-list']), 'bo-nav-pricing-price-lists');
             $entries[] = $this->entry('Assortments', 'admin.pricing.catalog_restriction.list', new NavigationMatch(pathPrefixes: ['/admin/pricing/catalog-restriction']), 'bo-nav-pricing-catalog-restrictions');
         }
 
@@ -410,7 +410,7 @@ final readonly class NavigationBuilder
         }
 
         if ($this->granted(self::MODULE_HOOK)) {
-            $entries[] = $this->entry('Module placement', 'admin.module-hook', new NavigationMatch(pathPrefixes: ['/admin/module-hooks', '/admin/module-hook/']));
+            $entries[] = $this->entry('Module hooks', 'admin.module-hook', new NavigationMatch(pathPrefixes: ['/admin/module-hooks', '/admin/module-hook/']));
         }
 
         $fragments = $this->granted(self::MODULE) ? $this->fragments('main.top-menu-modules') : [];

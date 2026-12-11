@@ -39,7 +39,7 @@ final class NavigationBuilderTest extends TestCase
 
         // The customer right also opens the sales by customer and the loyalty report: the statistics follow it.
         self::assertSame(['home', 'customer', 'reports'], $this->sectionKeys($groups));
-        self::assertSame(['Customers', 'Customer companies'], $this->labels($this->section($groups, 'customer')));
+        self::assertSame(['Customers', 'Companies'], $this->labels($this->section($groups, 'customer')));
     }
 
     public function testASectionLeftWithoutAnyEntryIsNotReturned(): void
