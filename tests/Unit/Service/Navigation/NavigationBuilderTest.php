@@ -84,6 +84,13 @@ final class NavigationBuilderTest extends TestCase
         self::assertTrue($this->section($this->build(granted: ['admin.purchase-price'], path: '/admin/reports/margin'), 'reports')->expanded);
     }
 
+    public function testTheOverstockFollowsTheRightOnTheProductsInTheStatistics(): void
+    {
+        self::assertContains('Overstock', $this->labels($this->section($this->build(granted: ['admin.product']), 'reports')));
+        self::assertNotContains('Overstock', $this->labels($this->section($this->build(granted: ['admin.order', 'admin.purchase-price']), 'reports')), 'The orders and the purchase prices do not open it.');
+        self::assertTrue($this->section($this->build(granted: ['admin.product'], path: '/admin/reports/overstock'), 'reports')->expanded);
+    }
+
     public function testWhatToOrderShowsOnceASupplierExistsAndWithTheRightOnTheSupplierOrders(): void
     {
         $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: true);

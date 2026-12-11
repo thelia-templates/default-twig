@@ -77,6 +77,8 @@ final class BackOfficeDefaultTwigBundle extends AbstractBundle
                 ...(class_exists(\Thelia\Domain\Purchasing\Supplier\SupplierService::class) ? [] : [$resourcePath.'/Controller/Purchasing/', $resourcePath.'/Service/Purchasing/SupplierPresenter.php']),
                 // The "To order" screen needs the replenishment of the core, which may come later than the suppliers.
                 ...(class_exists(\Thelia\Domain\Purchasing\Replenishment\ReplenishmentCalculator::class) ? [] : [$resourcePath.'/Controller/Purchasing/ReplenishmentController.php', $resourcePath.'/Service/Purchasing/ReplenishmentScreen.php']),
+                // The overstock report needs the calculator of the core, which may come later than the suppliers.
+                ...(class_exists(\Thelia\Domain\Purchasing\Replenishment\OverstockCalculator::class) ? [] : [$resourcePath.'/Controller/Reporting/OverstockReportController.php', $resourcePath.'/Service/Purchasing/OverstockScreens.php']),
             ])
             ->autowire()
             ->autoconfigure();

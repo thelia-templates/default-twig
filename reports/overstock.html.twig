@@ -1,0 +1,166 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{#
+    Reports > Overstock.
+
+    Expects `report`, the array OverstockScreens::report() builds. The value of the surplus and the
+    unit cost are in it only for an administrator who holds the right on the purchase prices.
+    Amounts exclude taxes, in the default currency.
+#}
+
+{% block title %}{{ 'Overstock'|trans }}{% endblock %}
+{% block body_testid %}reports-overstock{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Reports'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Overstock'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% macro sort_header(report, column, label, align) %}
+    {% set active = report.sort == column %}
+    <th scope="col" class="{{ align }}"{% if active %} aria-sort="{{ report.direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+        <a href="{{ report.sort_links[column] }}" class="text-decoration-none text-reset d-inline-flex align-items-center gap-1" data-testid="overstock-sort-{{ column }}">
+            {{ label }}
+            <i class="bi {{ active ? (report.direction == 'asc' ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted' }}" aria-hidden="true"></i>
+        </a>
+    </th>
+{% endmacro %}
+
+{% block content %}
+    {% set currency = report.currency %}
+    <div class="container-fluid" data-testid="report-overstock">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h1 class="h3 mb-0">{{ 'Overstock'|trans }}</h1>
+            {% if report.export is not null %}
+                <form method="post" action="{{ report.export.url }}" data-testid="report-export-form">
+                    <input type="hidden" name="_token" value="{{ assignToken() }}">
+                    <input type="hidden" name="serializer" value="thelia.csv">
+                    <input type="hidden" name="language" value="{{ report.export.languageId }}">
+                    <input type="hidden" name="filters[coverage_days]" value="{{ report.days }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="report-export-button">
+                        <i class="bi bi-cloud-download" aria-hidden="true"></i>
+                        {{ 'Export'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+
+        <p class="text-muted" data-testid="overstock-intro">
+            {{ 'The articles whose stock, plus what the supplier orders already sent still expect, covers more days of forecast sales than the duration below. The surplus is the quantity beyond that duration; the articles with no forecast sales are not listed.'|trans }}
+        </p>
+
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-body d-flex flex-wrap align-items-end justify-content-between gap-4">
+                <form method="get" action="{{ report.form_url }}" class="d-flex flex-wrap align-items-end gap-2" data-testid="overstock-duration-form">
+                    <input type="hidden" name="sort" value="{{ report.sort }}">
+                    <input type="hidden" name="direction" value="{{ report.direction }}">
+                    <div>
+                        <label for="overstock-days" class="form-label small mb-1">{{ 'Days of sales an article may cover'|trans }}</label>
+                        <input type="number" id="overstock-days" name="days" class="form-control form-control-sm" style="width: 8rem"
+                               min="1" max="{{ report.maximum_days }}" step="1" value="{{ report.days }}" required data-testid="overstock-days">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="overstock-apply">{{ 'Apply'|trans }}</button>
+                    {% if report.days != report.default_days %}
+                        <a href="{{ report.form_url }}" class="btn btn-sm btn-link" data-testid="overstock-reset">{{ 'Back to %days% days'|trans({'%days%': report.default_days}) }}</a>
+                    {% endif %}
+                </form>
+
+                <div class="d-flex flex-wrap align-items-center gap-5">
+                    <div>
+                        <div class="text-muted small">{{ 'Articles in overstock'|trans }}</div>
+                        <div class="fs-3 fw-semibold" data-testid="overstock-count">{{ report.total|format_number }}</div>
+                    </div>
+                    {% if report.show_costs %}
+                        <div>
+                            <div class="text-muted small">{{ 'Value of the surplus'|trans }}</div>
+                            <div class="fs-3 fw-semibold" data-testid="overstock-total-value">
+                                {% if report.total_value is null %}<span class="text-muted">-</span>{% else %}{{ report.total_value|format_currency(currency) }}{% endif %}
+                            </div>
+                        </div>
+                        {% if report.without_cost > 0 %}
+                            <div>
+                                <div class="text-muted small">{{ 'Articles without a known cost'|trans }}</div>
+                                <div class="fs-3 fw-semibold" data-testid="overstock-without-cost">{{ report.without_cost|format_number }}</div>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if report.rows is empty %}
+            <div class="card" data-testid="overstock-empty">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-check2-circle fs-1 text-muted" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">{{ 'No overstock'|trans }}</h2>
+                    <p class="text-muted mb-0">{{ 'No article that sells covers more than %days% days of sales with its stock and what is on order.'|trans({'%days%': report.days}) }}</p>
+                </div>
+            </div>
+        {% else %}
+            <div class="card shadow-sm border-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0" data-testid="overstock-table">
+                        <thead>
+                            <tr>
+                                {{ _self.sort_header(report, 'reference', 'Article'|trans, '') }}
+                                <th scope="col" class="text-end">{{ 'Stock'|trans }}</th>
+                                <th scope="col" class="text-end">{{ 'On order'|trans }}</th>
+                                <th scope="col" class="text-end">{{ 'Sales per day'|trans }}</th>
+                                {{ _self.sort_header(report, 'coverage', 'Days of coverage'|trans, 'text-end') }}
+                                {{ _self.sort_header(report, 'surplus', 'Surplus'|trans, 'text-end') }}
+                                {% if report.show_costs %}
+                                    {{ _self.sort_header(report, 'value', 'Value of the surplus'|trans, 'text-end') }}
+                                {% endif %}
+                                <th scope="col">{{ 'Supplier orders in progress'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.rows %}
+                                <tr data-testid="overstock-row">
+                                    <td>
+                                        <a href="{{ row.url }}" class="text-decoration-none">{{ row.title ?? row.reference }}</a>
+                                        <div class="small text-muted">{{ row.reference }}</div>
+                                    </td>
+                                    <td class="text-end">{{ row.stock|format_number({max_fraction_digit: 3}) }}</td>
+                                    <td class="text-end">{% if row.expected > 0 %}{{ row.expected|format_number({max_fraction_digit: 3}) }}{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                                    <td class="text-end">{{ row.per_day|format_number({max_fraction_digit: 2}) }}</td>
+                                    <td class="text-end fw-semibold" data-testid="overstock-coverage">{{ row.coverage_days|format_number({max_fraction_digit: 0}) }}</td>
+                                    <td class="text-end" data-testid="overstock-surplus">{{ row.surplus|format_number({max_fraction_digit: 3}) }}</td>
+                                    {% if report.show_costs %}
+                                        <td class="text-end" data-testid="overstock-value">
+                                            {% if row.value is null %}<span class="badge text-bg-light" title="{{ 'No purchase price or supplier price: the value cannot be computed.'|trans }}">{{ 'Unknown'|trans }}</span>{% else %}{{ row.value|format_currency(currency) }}{% endif %}
+                                        </td>
+                                    {% endif %}
+                                    <td data-testid="overstock-orders">
+                                        {% for order in row.orders %}
+                                            <div class="small">
+                                                {% if order.url is not null %}<a href="{{ order.url }}" class="text-decoration-none">{{ order.reference }}</a>{% else %}{{ order.reference }}{% endif %}
+                                                <span class="text-muted">{{ order.supplier }}, {{ order.quantity|format_number({max_fraction_digit: 3}) }}{% if order.expected_on is not null %}, {{ order.expected_on|format_date('short') }}{% endif %}</span>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{ component('BoPagination', {
+                route: 'admin.reports.overstock',
+                currentPage: report.current_page,
+                lastPage: report.last_page,
+                routeParams: report.route_params,
+                ariaLabel: 'Overstock pagination'|trans,
+                testid: 'overstock-pagination',
+            }) }}
+        {% endif %}
+    </div>
+{% endblock %}
