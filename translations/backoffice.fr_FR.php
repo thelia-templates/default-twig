@@ -5131,4 +5131,5 @@ return [
     'Selling price excl. tax' => 'Prix de vente HT',
     'No combination to list.' => 'Aucune déclinaison à lister.',
     'Stock report pagination' => 'Pagination du rapport de stock',
+    'The number of days must be between 1 and %max%: %default% days applied.' => 'Le nombre de jours doit être compris entre 1 et %max% : %default% jours appliqués.',
 ];

@@ -14,8 +14,8 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
-use BackOfficeDefaultTwigBundle\Tests\Support\DrivesStockReportScreen;
 use BackOfficeDefaultTwigBundle\Service\Report\StockReportProvider;
+use BackOfficeDefaultTwigBundle\Tests\Support\DrivesStockReportScreen;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Thelia\Model\OrderStatus;
@@ -107,6 +107,19 @@ final class StockDormantReportTest extends WebIntegrationTestCase
 
         self::assertNotContains('DOR-BOUNDS-60', $refs);
         self::assertContains('DOR-BOUNDS-190', $refs);
+
+        $this->client->request('GET', self::DORMANT_URL.'?days='.$days);
+        $notice = $this->client->getCrawler()->filter('[data-testid="report-days-refused"]');
+        self::assertCount(1, $notice, 'the merchant is told the value was replaced');
+        self::assertStringContainsString('between 1 and 3650: 180 days applied', $notice->text());
+    }
+
+    public function testAValidNumberOfDaysOrNoneShowsNoWarning(): void
+    {
+        foreach (['', '?days=30'] as $query) {
+            $this->client->request('GET', self::DORMANT_URL.$query);
+            self::assertCount(0, $this->client->getCrawler()->filter('[data-testid="report-days-refused"]'), $query);
+        }
     }
 
     public function testTheMaximumOfThreeThousandSixHundredAndFiftyDaysIsAccepted(): void

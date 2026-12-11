@@ -1845,4 +1845,5 @@ return [
     'Selling price excl. tax' => 'Selling price excl. tax',
     'No combination to list.' => 'No combination to list.',
     'Stock report pagination' => 'Stock report pagination',
+    'The number of days must be between 1 and %max%: %default% days applied.' => 'The number of days must be between 1 and %max%: %default% days applied.',
 ];

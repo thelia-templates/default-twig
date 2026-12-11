@@ -112,6 +112,11 @@
                 {{ 'Estimate: the average stock is the stock now plus half of what sold in the period. Only the orders paid, in processing or sent are counted.'|trans }}
             </p>
         {% else %}
+            {% if days_refused|default(false) %}
+                <div class="alert alert-warning mt-3 mb-2" role="alert" data-testid="report-days-refused">
+                    {{ 'The number of days must be between 1 and %max%: %default% days applied.'|trans({ '%max%': 3650, '%default%': days }) }}
+                </div>
+            {% endif %}
             <p class="text-muted small mt-3 mb-2" data-testid="report-stock-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
                 {{ 'Combinations with no sale for the number of days above, an empty stock included. Only the orders paid, in processing or sent are counted.'|trans }}

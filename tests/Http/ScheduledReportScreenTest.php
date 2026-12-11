@@ -456,6 +456,8 @@ final class ScheduledReportScreenTest extends WebIntegrationTestCase
         self::assertGreaterThan(0, $crawler->filter('select[name="thelia_scheduled_report[export_ref]"] option[data-date-range="1"]')->count());
         self::assertGreaterThan(0, $crawler->filter('select[name="thelia_scheduled_report[export_ref]"] option[data-date-range="0"]')->count());
         self::assertStringContainsString('The period applies only to the exports that have a date range.', $this->html());
+        // The dormant stock reads its own number of days, 180 in a scheduled report: no period.
+        self::assertCount(1, $crawler->filter('select[name="thelia_scheduled_report[export_ref]"] option[value="thelia.export.dormant_stock"][data-date-range="0"]'));
     }
 
     /**

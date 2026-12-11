@@ -175,6 +175,8 @@ final class ReportsController
         }
 
         $days = filter_var($request->query->getString('days'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => StockReportProvider::DORMANT_DAYS_MAX]]);
+        // A number of days typed out of range is replaced by the default, and the screen says so.
+        $daysRefused = false === $days && $request->query->has('days');
         $days = false === $days ? StockReportProvider::DORMANT_DAYS_DEFAULT : $days;
 
         $report = $this->stockReports->compute(
@@ -192,6 +194,7 @@ final class ReportsController
             'report' => $report,
             'current_tab' => $tab,
             'days' => $days,
+            'days_refused' => $daysRefused && StockReportProvider::TAB_DORMANT === $tab,
         ]));
     }
 }
