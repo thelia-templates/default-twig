@@ -89,8 +89,24 @@ final class MarginBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('15', $priceLine->text(), 'Sold 25 excl. tax, bought 10.');
         self::assertStringContainsString('60', $priceLine->text());
         self::assertStringContainsString('2.50', $priceLine->text());
-        self::assertCount(1, $row->filter(\sprintf('[data-testid="combinations-margin-sale-price-%d"]', $saleElements->getId())));
         self::assertCount(0, $priceLine->filter('input'), 'The margin is shown, never a field that would be submitted.');
+    }
+
+    public function testTheMarginOfTheSalePriceIsShownOnlyWhileTheCombinationIsOnPromotion(): void
+    {
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $saleElements = $this->costedSaleElements('10.000000');
+        $selector = \sprintf('[data-testid="combinations-margin-sale-price-%d"]', $saleElements->getId());
+        $url = '/admin/products/combinations/tab?product_id='.$saleElements->getProductId();
+
+        $saleElements->setPromo(0)->save($this->getPropelConnection());
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame('', trim($crawler->filter($selector)->text()), 'A sale price that is not active has no margin.');
+
+        $saleElements->setPromo(1)->save($this->getPropelConnection());
+        $crawler = $this->client->request('GET', $url);
+        self::assertStringContainsString('10', $crawler->filter($selector)->text(), 'Sold 20 on promotion, bought 10.');
+        self::assertStringContainsString('50', $crawler->filter($selector)->text());
     }
 
     public function testABundleShowsTheSumOfTheCostsOfItsComponentsAndNothingWhenOneHasNone(): void

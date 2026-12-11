@@ -183,6 +183,7 @@
                                        data-bo-pse-margin-currency-value="{{ currency.code }}"
                                        data-bo-pse-margin-price-selector-value="#{{ field_id }}-price"
                                        data-bo-pse-margin-sale-price-selector-value="#{{ field_id }}-sale-price"
+                                       data-bo-pse-margin-onsale-selector-value="#{{ field_id }}-onsale"
                                        data-bo-pse-margin-markup-label-value="{{ 'Markup rate'|trans }}"
                                        data-bo-pse-margin-coefficient-label-value="{{ 'Coefficient'|trans }}"
                                        {%- endif %}
@@ -358,7 +359,7 @@
                                                        data-action="blur->bo-pse-price-with-tax#onSalePriceExclBlur">
                                                 <span class="input-group-text">{{ currency.symbol }}</span>
                                             </div>
-                                            {% if row_margin %}{{ _self.margin_line(row_margin.salePrice, currency.code, 'salePrice', row.id) }}{% endif %}
+                                            {% if row_margin %}{{ _self.margin_line(row.onsale ? row_margin.salePrice : null, currency.code, 'salePrice', row.id) }}{% endif %}
                                         </td>
                                         <td class="bo-combinations-grid__promo bo-combinations-grid__promo--end">
                                             <div class="input-group input-group-sm">

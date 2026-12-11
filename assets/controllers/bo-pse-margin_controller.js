@@ -16,13 +16,14 @@ export default class extends Controller {
         currency: String,
         priceSelector: String,
         salePriceSelector: String,
+        onsaleSelector: String,
         markupLabel: String,
         coefficientLabel: String,
     };
 
     connect() {
         this.onEdit = (event) => {
-            if (event.target === this.priceInput || event.target === this.salePriceInput) {
+            if (event.target === this.priceInput || event.target === this.salePriceInput || event.target === this.onsaleInput) {
                 this.refresh();
             }
         };
@@ -43,12 +44,17 @@ export default class extends Controller {
         return this.element.querySelector(this.salePriceSelectorValue);
     }
 
+    get onsaleInput() {
+        return this.element.querySelector(this.onsaleSelectorValue);
+    }
+
     refresh() {
         if (this.hasPriceTarget) {
             this.priceTarget.textContent = this.describe(this.priceInput?.value);
         }
         if (this.hasSalePriceTarget) {
-            this.salePriceTarget.textContent = this.describe(this.salePriceInput?.value);
+            // The margin of the sale price is shown only while the combination is on promotion.
+            this.salePriceTarget.textContent = this.onsaleInput?.checked ? this.describe(this.salePriceInput?.value) : '';
         }
     }
 
