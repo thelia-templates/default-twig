@@ -133,6 +133,7 @@
                         out0: 'Out of stock, sales are blocked.'|trans,
                         out1: 'Out of stock, sales go on.'|trans,
                         out2: 'Out of stock, preorder open, %limit% at most.'|trans,
+                        out3: 'Out of stock, sales go on and are ordered from the supplier.'|trans,
                     } %}
                     <div class="table-responsive bo-combinations-scroll">
                         <table class="table table-borderless bo-card-table bo-combinations-grid{{ simple ? ' bo-combinations-grid--simple' }}" data-testid="combinations-table"
@@ -182,6 +183,7 @@
                                        data-bo-combination-band-measured-value="{{ row.sellable is not null ? 'true' : 'false' }}"
                                        data-bo-combination-band-shop-threshold-value="{{ default_low_stock_threshold }}"
                                        data-bo-combination-band-unlimited-policy-value="{{ unlimited_policy }}"
+                                       data-bo-combination-band-without-limit-policies-value="{{ without_limit_policies|default([unlimited_policy])|json_encode|e('html_attr') }}"
                                        data-bo-combination-band-limited-policy-value="{{ limited_policy }}"
                                        data-bo-pse-reference-price-calc-url-value="{{ path('admin.product.calculate-reference-price') }}"
                                        data-bo-pse-reference-price-price-selector-value="#{{ field_id }}-price"

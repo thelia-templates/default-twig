@@ -20,6 +20,7 @@ export default class extends Controller {
         measured: Boolean,
         shopThreshold: Number,
         unlimitedPolicy: Number,
+        withoutLimitPolicies: Array,
         limitedPolicy: Number,
     };
 
@@ -85,7 +86,7 @@ export default class extends Controller {
         let available = stock - this.reservedValue + (policy === this.limitedPolicyValue ? limit : 0);
         available = Math.max(0, decimals > 0 ? available : Math.floor(available));
         let state = 'sync';
-        if (policy === this.unlimitedPolicyValue) {
+        if (policy === this.unlimitedPolicyValue || this.withoutLimitPoliciesValue.includes(policy)) {
             state = 'unlimited';
         } else if (available <= 0) {
             state = 'none';

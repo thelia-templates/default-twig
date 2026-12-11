@@ -95,6 +95,7 @@ use Thelia\Model\ProductSaleElementsProductImageQuery;
 use Thelia\Model\ProductSaleElementsProductVideo;
 use Thelia\Model\ProductSaleElementsProductVideoQuery;
 use Thelia\Model\ProductSaleElementsQuery;
+use Thelia\Model\ProductSaleElementsSupplierQuery;
 use Thelia\Model\ProductVideoQuery;
 use Thelia\Model\Template;
 use Thelia\Model\TemplateQuery;
@@ -108,6 +109,8 @@ final class ProductAdvancedController
     private const PSE_THUMBNAIL_WIDTH = 200;
     private const PSE_THUMBNAIL_HEIGHT = 200;
     private const ASSOCIATION_SEARCH_LIMIT = 20;
+    /** The value of OutOfStockPolicy::OrderFromSupplier, written as a number for a core that does not have it yet. */
+    private const ORDER_FROM_SUPPLIER_POLICY = 3;
 
     public function __construct(
         private readonly AdminFormAction $action,
@@ -882,6 +885,11 @@ final class ProductAdvancedController
                 continue;
             }
 
+            if (!self::mayBeOrderedFromSupplier(self::onLineOf($outOfStockPolicies, $place, $pseId), $pseId)) {
+                $this->identifierNotices->refusedOrderingWithoutSupplier($this->referenceOf($reference, $pseId));
+                continue;
+            }
+
             $storedPrice = $this->storedPrice($pseId, $currency);
             // A combination without any price, sent with an empty one, is left as it
             // is: the other combinations of the grid are saved, and the notice names it.
@@ -932,6 +940,9 @@ final class ProductAdvancedController
                 $this->identifierNotices->refused($refusal);
             } catch (QuantityRefusedException|UnreadableQuantityException $refusal) {
                 // A stock with more decimals than the combination is now sold with.
+                $this->identifierNotices->refusedRow($this->referenceOf($reference, $pseId), $refusal);
+            } catch (\InvalidArgumentException $refusal) {
+                // Any other setting the core refuses (a mode it cannot apply, a negative limit): this row only.
                 $this->identifierNotices->refusedRow($this->referenceOf($reference, $pseId), $refusal);
             }
         }
@@ -1510,6 +1521,22 @@ final class ProductAdvancedController
      *
      * @param array<array-key, mixed> $posted
      */
+    /**
+     * Ordering from the supplier at each sale (mode 3) needs a linked supplier, unless the
+     * combination already has the mode: nothing is changed behind the merchant.
+     */
+    private static function mayBeOrderedFromSupplier(mixed $askedPolicy, int $pseId): bool
+    {
+        if (!\is_scalar($askedPolicy) || self::ORDER_FROM_SUPPLIER_POLICY !== (int) $askedPolicy) {
+            return true;
+        }
+
+        $stored = ProductSaleElementsQuery::create()->filterById($pseId)->select('OutOfStockPolicy')->findOne();
+
+        return self::ORDER_FROM_SUPPLIER_POLICY === (int) $stored
+            || ProductSaleElementsSupplierQuery::create()->filterByProductSaleElementsId($pseId)->exists();
+    }
+
     private static function onLineOf(array $posted, int $place, int $pseId): mixed
     {
         return $posted[array_is_list($posted) ? $place : $pseId] ?? null;

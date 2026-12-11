@@ -275,6 +275,38 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
         );
     }
 
+    public function testOrderingFromTheSupplierIsRefusedOnACombinationWithoutSupplier(): void
+    {
+        $this->skipWithoutOrderingFromTheSupplier();
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+
+        $this->postGrid($product, [$pse], ['out_of_stock_policy' => ['3']]);
+
+        self::assertSame(0, $this->freshSaleElement($pse)->getOutOfStockPolicy(), 'Nobody to order from: the mode is refused.');
+        $this->client->followRedirect();
+        $danger = $this->client->getCrawler()->filter('[data-testid="bo-flash-danger"]')->text('');
+        self::assertStringContainsString((string) $pse->getRef(), $danger);
+        self::assertStringContainsString('link a supplier to it (Suppliers tab)', $danger, 'The wording of the back office, translated.');
+    }
+
+    public function testOrderingFromTheSupplierIsSavedOnACombinationWithASupplier(): void
+    {
+        $this->skipWithoutOrderingFromTheSupplier();
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+        $supplier = (new \Thelia\Model\Supplier())->setName('Ordered at each sale')->setCurrencyId((int) $this->defaultCurrency()->getId());
+        $supplier->save($this->getPropelConnection());
+        (new \Thelia\Model\ProductSaleElementsSupplier())->setSupplierId((int) $supplier->getId())->setProductSaleElementsId((int) $pse->getId())->setIsMain(1)->save($this->getPropelConnection());
+
+        $this->postGrid($product, [$pse], ['out_of_stock_policy' => ['3']]);
+
+        self::assertSame(3, $this->freshSaleElement($pse)->getOutOfStockPolicy());
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId());
+        $row = \sprintf('tbody[data-testid="combinations-row-%d"]', $pse->getId());
+        self::assertSame('Sell and order from the supplier', trim($crawler->filter($row.' select[name^="out_of_stock_policy["] option[selected]')->text()));
+    }
+
     public function testAProductWithoutCombinationSavesAndClearsTheStockSettings(): void
     {
         $this->loginFullAdmin();
@@ -340,7 +372,11 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
 
         $row = \sprintf('tbody[data-testid="combinations-row-%d"]', $pse->getId());
         $options = $crawler->filter($row.' select[name^="out_of_stock_policy["] option');
-        self::assertSame(['0', '1', '2'], $options->each(static fn ($option): string => (string) $option->attr('value')));
+        self::assertSame(
+            array_map(static fn (OutOfStockPolicy $policy): string => (string) $policy->value, OutOfStockPolicy::cases()),
+            $options->each(static fn ($option): string => (string) $option->attr('value')),
+            'Every mode of the core is offered, the ones it adds included.',
+        );
         self::assertSame('2', $crawler->filter($row.' select[name^="out_of_stock_policy["] option[selected]')->attr('value'));
         self::assertSame('10', $crawler->filter($row.' input[name^="preorder_limit["]')->attr('value'));
         self::assertSame('2031-03-15', $crawler->filter($row.' input[name^="restock_date["]')->attr('value'));
@@ -477,6 +513,13 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
             'tax_rule' => $product->getTaxRuleId(),
             'default_pse' => $pse->getId(),
         ] + CombinationGridFields::of([[$pse, $settings + ['reference' => $pse->getRef(), 'quantity' => 7]]]));
+    }
+
+    private function skipWithoutOrderingFromTheSupplier(): void
+    {
+        if (null === OutOfStockPolicy::tryFrom(3) || !class_exists(\Thelia\Model\ProductSaleElementsSupplierQuery::class)) {
+            self::markTestSkipped('The core does not order from the suppliers at each sale yet.');
+        }
     }
 
     private function loginFullAdmin(): void
