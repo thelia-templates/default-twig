@@ -18,6 +18,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Report\ReportScreen;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Domain\Purchasing\Margin\MarginDecimal;
 use Thelia\Domain\Purchasing\Replenishment\OverstockCalculator;
 use Thelia\Domain\Purchasing\Replenishment\OverstockRow;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
@@ -95,7 +96,7 @@ final readonly class OverstockScreens
             }
 
             ++$known;
-            $micro += self::micro($row->surplusValue);
+            $micro += MarginDecimal::toMicro($row->surplusValue);
         }
 
         $query = ['days' => $coverageDays === $default ? null : $coverageDays, 'sort' => $sort, 'direction' => $direction];
@@ -109,7 +110,7 @@ final readonly class OverstockScreens
             'direction' => $direction,
             'total' => $total,
             'show_costs' => $showCosts,
-            'total_value' => $showCosts && $known > 0 ? self::fromMicro($micro) : null,
+            'total_value' => $showCosts && $known > 0 ? MarginDecimal::fromMicro($micro) : null,
             'without_cost' => $unknown,
             'current_page' => $page,
             'last_page' => $lastPage,
@@ -133,7 +134,7 @@ final readonly class OverstockScreens
         }
 
         $key = static fn (OverstockRow $row): float|int|string|null => match ($sort) {
-            'value' => null === $row->surplusValue ? null : self::micro($row->surplusValue),
+            'value' => null === $row->surplusValue ? null : MarginDecimal::toMicro($row->surplusValue),
             'coverage' => $row->coverageDays,
             'surplus' => $row->surplus,
             default => $row->reference,
@@ -195,20 +196,5 @@ final readonly class OverstockScreens
                 'url' => $canOpenOrders ? $this->urls->generate('admin.supplier_order.view', ['id' => $order->supplierOrderId]) : null,
             ], $row->openOrders),
         ];
-    }
-
-    /**
-     * Whole millionths of a decimal of scale 6, the scale of the values: a sum never goes through a float.
-     */
-    private static function micro(string $decimal): int
-    {
-        [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
-
-        return (int) $whole * 1_000_000 + (int) str_pad(substr($fraction, 0, 6), 6, '0');
-    }
-
-    private static function fromMicro(int $micro): string
-    {
-        return intdiv($micro, 1_000_000).'.'.str_pad((string) ($micro % 1_000_000), 6, '0', \STR_PAD_LEFT);
     }
 }

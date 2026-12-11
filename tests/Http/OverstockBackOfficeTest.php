@@ -105,7 +105,7 @@ final class OverstockBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertStringContainsString('550', $this->rowOf($crawler, $known)->filter('[data-testid="overstock-value"]')->text());
         self::assertStringContainsString('Unknown', $this->rowOf($crawler, $unknown)->filter('[data-testid="overstock-value"]')->text(), 'an unknown value, never a zero');
-        self::assertCount(1, $crawler->filter('[data-testid="overstock-total-value"]'));
+        self::assertStringContainsString('550', $crawler->filter('[data-testid="overstock-total-value"]')->text(), 'the known values added up, the unknown one left out');
         self::assertCount(1, $crawler->filter('[data-testid="overstock-sort-value"]'));
     }
 
