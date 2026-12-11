@@ -1,0 +1,40 @@
+{#
+    The supplier orders the order created when it was paid, with what the shop must look at.
+
+    Expects:
+      - supplier_orders: list of { id, ref, supplier, state, state_label, alert, url }
+#}
+<div class="card mb-3" data-testid="order-supplier-orders-card">
+    <div class="card-header">{{ 'Supplier orders'|trans }}</div>
+    {% if supplier_orders is empty %}
+        <div class="card-body small text-muted" data-testid="order-supplier-orders-empty">
+            {{ 'No supplier order was created for this order.'|trans }}
+        </div>
+    {% else %}
+        {% if supplier_orders|filter(row => row.alert == 'source_order_cancelled') is not empty %}
+            <div class="alert alert-warning m-3 mb-0 small" role="alert" data-testid="order-supplier-orders-cancelled">
+                {{ 'This order was cancelled after its supplier orders were sent: tell the supplier.'|trans }}
+            </div>
+        {% endif %}
+        <ul class="list-group list-group-flush small">
+            {% for row in supplier_orders %}
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" data-testid="order-supplier-order-row-{{ row.id }}">
+                    <span>
+                        <a href="{{ row.url }}" class="text-decoration-none fw-semibold">{{ row.ref }}</a>
+                        <span class="text-muted">{{ row.supplier }}</span>
+                    </span>
+                    <span class="d-flex gap-1">
+                        {% if row.alert == 'source_order_cancelled' %}
+                            <span class="badge text-bg-warning" data-testid="order-supplier-order-alert-{{ row.id }}">{{ 'Tell the supplier'|trans }}</span>
+                        {% elseif row.alert == 'send_failed' %}
+                            <span class="badge text-bg-danger" data-testid="order-supplier-order-alert-{{ row.id }}">{{ 'Sending failed'|trans }}</span>
+                        {% elseif row.alert == 'supplier_inactive' %}
+                            <span class="badge text-bg-warning" data-testid="order-supplier-order-alert-{{ row.id }}">{{ 'Supplier inactive'|trans }}</span>
+                        {% endif %}
+                        <span class="badge text-bg-secondary" data-state="{{ row.state }}">{{ row.state_label }}</span>
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

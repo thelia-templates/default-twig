@@ -734,6 +734,10 @@
                     </div>
                 </div>
 
+                {% if supplier_orders|default(null) is not null %}
+                    {% include '@BackOfficeDefaultTwig/order/_supplier_orders_card.html.twig' with { supplier_orders: supplier_orders } only %}
+                {% endif %}
+
                 {% if returns_enabled %}
                     {% include '@BackOfficeDefaultTwig/order/_returns_card.html.twig' with {
                         order: order,

@@ -43,6 +43,7 @@ use BackOfficeDefaultTwigBundle\Service\Order\PaymentSettlementRight;
 use BackOfficeDefaultTwigBundle\Service\OrderReturn\OrderReturnContextBuilder;
 use BackOfficeDefaultTwigBundle\Service\Pdf\OrderPdfRenderer;
 use BackOfficeDefaultTwigBundle\Service\Pdf\OrderPickingSlipRenderer;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\OrderSupplierOrdersContext;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -137,6 +138,7 @@ final class OrderController
         private readonly OrderPickingSlipRenderer $pickingSlipRenderer,
         private readonly MoneyFormatter $money,
         private readonly OrderSettlementContext $settlementContext,
+        private readonly OrderSupplierOrdersContext $supplierOrdersContext,
     ) {
     }
 
@@ -196,6 +198,7 @@ final class OrderController
             $this->shipmentContextBuilder->build($order, $locale),
             $this->editContext->build($order),
             $this->paymentContextBuilder->build($order, $locale),
+            $this->supplierOrdersContext->build($order),
             [
                 'order' => $order,
                 'order_company' => $this->companyLinks->ofOrder($order),
