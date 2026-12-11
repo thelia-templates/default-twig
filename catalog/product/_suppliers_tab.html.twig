@@ -29,7 +29,7 @@
                         <th scope="col" class="text-end text-wrap">{{ 'Minimum'|trans }}</th>
                         <th scope="col" class="text-end text-wrap">{{ 'Own lead time (days)'|trans }}</th>
                         <th scope="col" class="text-wrap">{{ 'Do not reorder'|trans }}</th>
-                        <th scope="col" class="text-end text-wrap">{{ 'Actions'|trans }}</th>
+                        <th scope="col" class="text-end text-nowrap">{{ 'Actions'|trans }}</th>
                     </tr>
                 </thead>
                 {% for combination in combinations %}
@@ -44,7 +44,7 @@
                         {% for link in combination.links %}
                             {% set formId = 'product-supplier-link-' ~ link.id %}
                             <tr data-testid="product-supplier-link-{{ link.id }}">
-                                <td>
+                                <td class="text-wrap">
                                     {{ link.supplier_name }}
                                     {% if link.is_main %}<span class="badge text-bg-primary ms-1" data-testid="product-supplier-main">{{ 'Main'|trans }}</span>{% endif %}
                                     {% if not link.supplier_active %}<span class="badge text-bg-secondary ms-1">{{ 'Inactive'|trans }}</span>{% if link.is_main %}<span class="small text-muted ms-1" data-testid="product-supplier-main-disabled">{{ 'disabled, no longer ordered'|trans }}</span>{% endif %}{% endif %}
@@ -59,7 +59,7 @@
                                 <td><input form="{{ formId }}" type="text" name="supplier_ref[{{ link.id }}]" value="{{ link.supplier_ref }}" class="form-control form-control-sm" maxlength="255" aria-label="{{ 'Reference at the supplier'|trans }}"{% if not can_update %} disabled{% endif %}></td>
                                 {% if can_see_prices %}
                                     <td class="text-end">
-                                        <div class="input-group input-group-sm">
+                                        <div class="input-group input-group-sm flex-nowrap bo-product-supplier-price">
                                             <input form="{{ formId }}" type="text" inputmode="decimal" name="price[{{ link.id }}]" value="{{ link.price is null ? '' : link.price|number_format(6, '.', '')|trim('0', 'right')|trim('.', 'right') }}" class="form-control text-end" aria-label="{{ 'Purchase price excl. tax'|trans }}" data-testid="product-supplier-price"{% if not can_update or not can_write_prices %} disabled{% endif %}>
                                             <span class="input-group-text">{{ link.currency }}</span>
                                         </div>

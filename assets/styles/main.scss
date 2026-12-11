@@ -3813,7 +3813,12 @@ form[data-bo-unsaved-changes-dirty] .bo-group-prices__discard {
 
 // Supplier picker of a combination line (product Suppliers tab): wide enough to read a name and its currency.
 .bo-product-supplier-select {
-    min-width: 16rem;
+    min-width: 12rem;
+}
+
+// Purchase price of a supplier line: the amount and its currency stay on one line.
+.bo-product-supplier-price {
+    min-width: 8.5rem;
 }
 
 // Configuration page (grouped settings cards)
