@@ -149,6 +149,19 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('Textiles Martin', $crawler->filter('[data-testid="supplier-name"]')->attr('value'));
     }
 
+    public function testAnAmountTooLargeIsRefusedWithAMessageNotAServerError(): void
+    {
+        $supplier = $this->supplier('Huge');
+
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/save', ['_token' => $this->sessionToken(), 'name' => 'Huge', 'minimum_order_amount' => '99999999999']);
+
+        self::assertTrue($this->client->getResponse()->isRedirect(self::LIST_URL.'/'.$supplier->getId()));
+        $crawler = $this->client->followRedirect();
+        self::assertStringContainsString('10,000,000,000', $crawler->filter('body')->text(), 'The rule is told to the administrator.');
+        SupplierTableMap::clearInstancePool();
+        self::assertNull(SupplierQuery::create()->findPk($supplier->getId())?->getMinimumOrderAmount());
+    }
+
     public function testAClosureShowsAsTheNextOneAndAWrongOneIsRefused(): void
     {
         $supplier = $this->supplier('Closed');

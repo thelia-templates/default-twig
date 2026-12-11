@@ -4848,4 +4848,6 @@ return [
     'the first %limit% shown' => 'les %limit% premières affichées',
     'This contact does not belong to the supplier.' => 'Ce contact n\'appartient pas au fournisseur.',
     'This closure does not belong to the supplier.' => 'Cette fermeture n\'appartient pas au fournisseur.',
+    'An inactive supplier cannot be linked to a combination.' => 'Un fournisseur inactif ne peut pas être rattaché à une déclinaison.',
+    'An amount must be under 10,000,000,000.' => 'Un montant doit rester sous 10 000 000 000.',
 ];

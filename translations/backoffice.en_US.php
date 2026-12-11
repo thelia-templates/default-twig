@@ -1632,4 +1632,6 @@ return [
     'Country' => 'Country',
     'Phone' => 'Phone',
     'Currency' => 'Currency',
+    'An inactive supplier cannot be linked to a combination.' => 'An inactive supplier cannot be linked to a combination.',
+    'An amount must be under 10,000,000,000.' => 'An amount must be under 10,000,000,000.',
 ];
