@@ -30,6 +30,8 @@ use BackOfficeDefaultTwigBundle\Service\Listing\FolderListQuery;
 use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use BackOfficeDefaultTwigBundle\Service\Publication\ContentPublicationSupport;
 use BackOfficeDefaultTwigBundle\Service\Publication\PublicationStateFilter;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\ReplenishmentScreen;
 use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogContext;
 use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogScreens;
 use BackOfficeDefaultTwigBundle\Service\Subscription\SubscriptionSupport;
@@ -96,6 +98,8 @@ final readonly class DashboardStatsProvider
         private SubscriptionRepository $subscriptions,
         private SearchLogScreens $searchLogScreens,
         private LoggerInterface $logger,
+        private PurchasingSupport $purchasingSupport,
+        private ReplenishmentScreen $replenishment,
     ) {
     }
 
@@ -210,6 +214,7 @@ final readonly class DashboardStatsProvider
             topSearchedTerms: $searchSummary['terms'] ?? [],
             searchesWithoutResults: $searchSummary['searchesWithoutResults'] ?? 0,
             searchLogOff: $searchSummary['collectionOff'] ?? false,
+            purchasing: $this->purchasingSummary(),
         );
     }
 
@@ -233,6 +238,22 @@ final readonly class DashboardStatsProvider
 
             return null;
         }
+    }
+
+    /**
+     * The purchasing card: the articles to order and the late supplier orders, the figures of the
+     * "To order" screen. Null without a first supplier or without the right on the supplier
+     * orders, so that a shop that does not buy through Thelia sees nothing new.
+     *
+     * @return array{to_order: int, late_orders: int, to_order_url: string, late_orders_url: string|null}|null
+     */
+    private function purchasingSummary(): ?array
+    {
+        if (!$this->purchasingSupport->hasSuppliers() || !$this->canView(ReplenishmentScreen::RESOURCE)) {
+            return null;
+        }
+
+        return $this->replenishment->dashboard();
     }
 
     private function canView(string $resource): bool

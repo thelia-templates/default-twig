@@ -1,0 +1,239 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Thelia package.
+ * http://www.thelia.net
+ *
+ * (c) OpenStudio <info@thelia.net>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace BackOfficeDefaultTwigBundle\Tests\Http;
+
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\Catalog\Stock\OutOfStockPolicy;
+use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
+use Thelia\Model\Admin;
+use Thelia\Model\ConfigQuery;
+use Thelia\Model\Currency;
+use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsSupplier;
+use Thelia\Model\Supplier;
+use Thelia\Model\SupplierOrderLineQuery;
+use Thelia\Model\SupplierOrderQuery;
+use Thelia\Model\SupplierQuery;
+use Thelia\Test\FixtureFactory;
+use Thelia\Test\WebIntegrationTestCase;
+use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
+
+/**
+ * The "To order" screen of the back office, its settings, its menu entry and the purchasing card
+ * of the dashboard.
+ */
+final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
+{
+    private const LIST_URL = '/admin/replenishment';
+
+    private const ALL = [AccessManager::VIEW, AccessManager::CREATE, AccessManager::UPDATE, AccessManager::DELETE];
+
+    private AdminSessionInjector $injector;
+
+    private FixtureFactory $factory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (ConfigQuery::read('active-admin-template') !== 'default-twig') {
+            self::markTestSkipped('The Twig back-office is not the active admin template of the test shop: its routes are not registered.');
+        }
+
+        if (!class_exists(ReplenishmentSettings::class)) {
+            self::markTestSkipped('The core does not compute the replenishment yet.');
+        }
+
+        $this->injector = new AdminSessionInjector();
+        $this->getService(EventDispatcherInterface::class)->addSubscriber($this->injector);
+
+        $this->factory = new FixtureFactory($this->getPropelConnection());
+        $admin = $this->factory->admin();
+        $admin->eraseCredentials();
+        $this->injector->setAdmin($admin);
+        ConfigQuery::write('low_stock_threshold', '5');
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->injector)) {
+            $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
+            $this->injector->clear();
+        }
+
+        ConfigQuery::resetCache();
+
+        parent::tearDown();
+    }
+
+    public function testTheScreenGroupsTheArticlesBySupplierAndCreatesOneDraftPerSupplier(): void
+    {
+        $first = $this->supplier('Replenishment first', ['freeShippingAmount' => '100']);
+        $second = $this->supplier('Replenishment second');
+        $alone = $this->stocked(3.0);
+        $packed = $this->stocked(2.0);
+        $orphan = $this->stocked(0.0);
+        $this->link($first, $alone, ['price' => '4.5', 'leadTimeDays' => 3]);
+        $this->link($second, $packed, ['packQuantity' => 6.0]);
+        $this->link($first, $packed, ['position' => 1]);
+
+        $crawler = $this->client->request('GET', self::LIST_URL);
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $firstGroup = $crawler->filter(\sprintf('[data-testid="replenishment-group"][data-group="%d"]', $first->getId()));
+        self::assertCount(1, $firstGroup);
+        self::assertSame('3', $firstGroup->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-quantity"]', $alone->getId()))->attr('value'));
+        self::assertStringContainsString('13.50', $firstGroup->filter('[data-testid="replenishment-group-total"]')->text(), '3 at 4.50');
+        self::assertCount(1, $firstGroup->filter('[data-testid="replenishment-group-free-shipping"]'));
+        $secondLine = $crawler->filter(\sprintf('[data-group="%d"] [data-combination="%d"]', $second->getId(), $packed->getId()));
+        self::assertSame('6', $secondLine->filter('[data-testid="replenishment-line-quantity"]')->attr('value'), 'by the pack of 6');
+        self::assertCount(2, $secondLine->filter('[data-testid="replenishment-line-supplier"] option'), 'the supplier changes among the linked ones');
+        self::assertStringContainsString('unknown lead time', $secondLine->filter('[data-testid="replenishment-line-lead-time"]')->text());
+        $withoutSupplier = $crawler->filter('[data-testid="replenishment-group"][data-group="none"]');
+        self::assertCount(1, $withoutSupplier->filter(\sprintf('[data-combination="%d"]', $orphan->getId())));
+        self::assertCount(0, $withoutSupplier->filter('input[type="checkbox"]'), 'no box to check without a supplier');
+        self::assertCount(1, $withoutSupplier->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-attach"]', $orphan->getId())));
+
+        $this->client->request('POST', self::LIST_URL.'/create-orders', [
+            '_token' => $this->token($crawler),
+            'lines' => [
+                $alone->getId() => ['selected' => '1', 'quantity' => '3', 'supplier' => (string) $first->getId()],
+                $packed->getId() => ['selected' => '1', 'quantity' => '6', 'supplier' => (string) $second->getId()],
+                $orphan->getId() => ['selected' => '1', 'quantity' => '4', 'supplier' => ''],
+            ],
+        ]);
+
+        self::assertTrue($this->client->getResponse()->isRedirect(), (string) $this->client->getResponse()->getContent());
+        $drafts = SupplierOrderQuery::create()->filterBySupplierId([$first->getId(), $second->getId()])->find();
+        self::assertCount(2, $drafts, 'one draft per supplier');
+        self::assertSame(['draft', 'draft'], array_map(static fn ($draft): string => (string) $draft->getState(), iterator_to_array($drafts)));
+        self::assertSame(6.0, SupplierOrderLineQuery::create()->filterByProductSaleElementsId($packed->getId())->findOne()?->getQuantity());
+
+        $after = $this->client->request('GET', self::LIST_URL);
+        self::assertCount(1, $after->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-in-draft"]', $alone->getId())), 'still listed, its draft shown');
+    }
+
+    public function testTheSettingsRefuseADurationOfZero(): void
+    {
+        $this->supplier('Replenishment settings');
+        $token = $this->token($this->client->request('GET', self::LIST_URL));
+
+        $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '60', 'coverage_days' => '15']);
+        self::assertSame('60', ConfigQuery::read(ReplenishmentSettings::FORECAST_DAYS));
+        self::assertSame('15', ConfigQuery::read(ReplenishmentSettings::COVERAGE_DAYS));
+
+        $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '0', 'coverage_days' => '20']);
+        self::assertSame('60', ConfigQuery::read(ReplenishmentSettings::FORECAST_DAYS), 'nothing written');
+        self::assertSame('15', ConfigQuery::read(ReplenishmentSettings::COVERAGE_DAYS));
+    }
+
+    public function testTheDashboardCardGivesTheFiguresOfTheScreenOnceASupplierExists(): void
+    {
+        SupplierQuery::create()->deleteAll($this->getPropelConnection());
+        self::assertCount(0, $this->client->request('GET', '/admin')->filter('[data-testid="dashboard-purchasing"]'), 'no card before a first supplier');
+
+        $supplier = $this->supplier('Replenishment dashboard');
+        $this->link($supplier, $this->stocked(1.0));
+
+        $screen = $this->client->request('GET', self::LIST_URL);
+        $count = $screen->filter('[data-testid="replenishment-line-quantity"]')->reduce(static fn ($input): bool => (float) $input->attr('value') > 0)->count();
+        $card = $this->client->request('GET', '/admin')->filter('[data-testid="dashboard-purchasing"]');
+
+        self::assertCount(1, $card);
+        self::assertSame((string) $count, trim($card->filter('[data-testid="dashboard-to-order-count"]')->text()));
+        self::assertSame('0', trim($card->filter('[data-testid="dashboard-late-supplier-orders-count"]')->text()));
+        self::assertCount(1, $this->client->request('GET', self::LIST_URL)->filter('[data-testid="bo-nav-purchasing-replenishment"]'));
+    }
+
+    public function testWithoutTheRightOnTheSupplierOrdersNeitherScreenNorCard(): void
+    {
+        $this->link($this->supplier('Replenishment hidden'), $this->stocked(1.0));
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => self::ALL, AdminResources::PRODUCT => self::ALL]));
+
+        $this->client->request('GET', self::LIST_URL);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+
+        $home = $this->client->request('GET', '/admin');
+        self::assertCount(0, $home->filter('[data-testid="dashboard-purchasing"]'));
+        self::assertCount(0, $home->filter('[data-testid="bo-nav-purchasing-replenishment"]'));
+
+        $this->client->request('POST', self::LIST_URL.'/create-orders', ['_token' => 'x', 'lines' => []]);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    private function supplier(string $name, array $values = []): Supplier
+    {
+        $supplier = new Supplier();
+        $supplier
+            ->setName($name)
+            ->setActive(1)
+            ->setCurrencyId(Currency::getDefaultCurrency()->getId())
+            ->setFreeShippingAmount($values['freeShippingAmount'] ?? null)
+            ->save($this->getPropelConnection());
+
+        return $supplier;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function link(Supplier $supplier, ProductSaleElements $saleElements, array $values = []): ProductSaleElementsSupplier
+    {
+        $link = new ProductSaleElementsSupplier();
+        $link
+            ->setSupplierId($supplier->getId())
+            ->setProductSaleElementsId($saleElements->getId())
+            ->setPrice($values['price'] ?? null)
+            ->setPackQuantity($values['packQuantity'] ?? null)
+            ->setLeadTimeDays($values['leadTimeDays'] ?? null)
+            ->setIsMain(isset($values['position']) ? 0 : 1)
+            ->setPosition($values['position'] ?? 0)
+            ->save($this->getPropelConnection());
+
+        return $link;
+    }
+
+    private function stocked(float $stock): ProductSaleElements
+    {
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency(), ['ref' => 'REPLENISHMENT-'.uniqid('', false)]);
+        $saleElements = $product->getDefaultSaleElements();
+        $saleElements->setQuantity($stock)->setLowStockThreshold(null)->setOutOfStockPolicy(OutOfStockPolicy::Refuse->value)->save($this->getPropelConnection());
+
+        return $saleElements;
+    }
+
+    /**
+     * @param array<string, list<string>> $grants
+     */
+    private function restrictedAdmin(array $grants): Admin
+    {
+        $admin = $this->factory->restrictedAdmin($grants);
+        $admin->eraseCredentials();
+
+        return $admin;
+    }
+
+    private function token(\Symfony\Component\DomCrawler\Crawler $crawler): string
+    {
+        self::assertSame(1, preg_match('/<meta name="bo-token" content="([^"]+)"/', (string) $crawler->html(), $matches), 'The page renders the back-office token.');
+
+        return $matches[1];
+    }
+}
