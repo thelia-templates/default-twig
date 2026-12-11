@@ -14,7 +14,7 @@ import { Controller } from '@hotwired/stimulus';
  *   is received.
  */
 export default class extends Controller {
-    static targets = ['search', 'results', 'status', 'region', 'scan', 'scanStatus'];
+    static targets = ['search', 'quantity', 'results', 'status', 'region', 'scan', 'scanStatus'];
 
     static values = {
         searchUrl: String,
@@ -124,6 +124,9 @@ export default class extends Controller {
         const body = new FormData();
         body.append('_token', this.tokenValue);
         Object.entries(fields).forEach(([key, value]) => body.append(key, value));
+        if (this.hasQuantityTarget && this.quantityTarget.value.trim() !== '') {
+            body.append('quantity', this.quantityTarget.value.trim());
+        }
 
         const response = await fetch(this.addUrlValue, {
             method: 'POST',
@@ -134,6 +137,9 @@ export default class extends Controller {
         const data = await response.json().catch(() => ({}));
 
         this.searchTarget.value = '';
+        if (this.hasQuantityTarget) {
+            this.quantityTarget.value = '';
+        }
         this.#hideResults();
 
         if (!response.ok || !data.ok) {
@@ -207,7 +213,9 @@ export default class extends Controller {
     }
 
     async saveLine(event) {
-        const form = document.getElementById(event.currentTarget.getAttribute('form'));
+        // currentTarget is reset once the handler awaits: keep the field.
+        const field = event.currentTarget;
+        const form = document.getElementById(field.getAttribute('form'));
         if (!form) {
             return;
         }
@@ -219,7 +227,7 @@ export default class extends Controller {
             body: new FormData(form),
         });
         const data = await response.json().catch(() => ({}));
-        const row = event.currentTarget.closest('[data-so-line]');
+        const row = field.closest('[data-so-line]');
 
         if (response.ok && data.ok) {
             row.querySelector('[data-so-qty]').value = data.quantity;
