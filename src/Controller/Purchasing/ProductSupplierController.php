@@ -116,7 +116,8 @@ final readonly class ProductSupplierController
     {
         return $this->gate->run($request, AccessManager::UPDATE, 'Product suppliers update', $this->tabUrl($productId), $productId, 'The line was copied onto every combination.', function () use ($productId, $linkId): string {
             $this->ownLink($productId, $linkId);
-            $copied = $this->links->copyToSiblings($linkId);
+            // Without the right to write the purchase prices, the prices of the other combinations stay.
+            $copied = $this->links->copyToSiblings($linkId, $this->access->can(self::PRICE_RESOURCE, AccessManager::UPDATE));
 
             return \sprintf('Supplier link %d copied onto %d combination(s) of product %d', $linkId, $copied, $productId);
         });

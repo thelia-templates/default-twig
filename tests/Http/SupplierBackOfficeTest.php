@@ -264,6 +264,23 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('12.340000', $stored?->getPrice(), 'A price sent without the right is ignored, even when the field is not shown.');
     }
 
+    public function testCopyingWithoutThePurchasePriceRightKeepsThePricesOfTheOtherCombinations(): void
+    {
+        [$product, $sizes] = $this->product(2);
+        $supplier = $this->supplier('Copied');
+        $this->links->attach((int) $supplier->getId(), (int) $sizes[1]->getId(), new SupplierLinkData(price: '9'));
+        $link = $this->links->attach((int) $supplier->getId(), (int) $sizes[0]->getId(), new SupplierLinkData(supplierRef: 'COPIED', price: '1'));
+        $token = $this->sessionToken();
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => self::ALL, AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]));
+
+        $this->client->request('POST', '/admin/products/'.$product->getId().'/suppliers/'.$link->getId().'/copy', ['_token' => $token]);
+
+        ProductSaleElementsSupplierTableMap::clearInstancePool();
+        $sibling = ProductSaleElementsSupplierQuery::create()->filterBySupplierId($supplier->getId())->findOneByProductSaleElementsId($sizes[1]->getId());
+        self::assertSame('9.000000', $sibling?->getPrice());
+        self::assertSame('COPIED', $sibling?->getSupplierRef(), 'The other values are copied.');
+    }
+
     public function testWithoutTheSupplierRightNeitherMenuNorTabNorScreen(): void
     {
         [$product] = $this->product(1);
