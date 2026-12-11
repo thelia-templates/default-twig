@@ -56,6 +56,22 @@ final class NavigationBuilderTest extends TestCase
         self::assertNotContains('purchasing', $this->sectionKeys($this->build(granted: ['admin.supplier'], purchasingAvailable: false)), 'On a core without the suppliers.');
     }
 
+    public function testWhatToOrderShowsOnceASupplierExistsAndWithTheRightOnTheSupplierOrders(): void
+    {
+        $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: true);
+        self::assertSame(['Suppliers', 'To order'], $this->labels($this->section($groups, 'purchasing')));
+
+        $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: false);
+        self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Not before a first supplier.');
+
+        $groups = $this->build(granted: ['admin.supplier'], hasSuppliers: true);
+        self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Not without the right on the supplier orders.');
+
+        $groups = $this->build(granted: ['admin.supplier-order'], hasSuppliers: true, path: '/admin/replenishment');
+        self::assertSame(['To order'], $this->labels($this->section($groups, 'purchasing')), 'The right on the supplier orders alone.');
+        self::assertTrue($this->section($groups, 'purchasing')->expanded);
+    }
+
     public function testThePurchasingSectionIsCurrentOnTheSupplierScreens(): void
     {
         $purchasing = $this->section($this->build(granted: ['admin.supplier'], path: '/admin/suppliers/12'), 'purchasing');
