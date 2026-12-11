@@ -23,7 +23,7 @@
 
 {% macro sort_header(report, column, label, align) %}
     {% set active = report.sort == column %}
-    <th scope="col" class="{{ align }}"{% if active %} aria-sort="{{ report.direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+    <th scope="col" class="text-wrap {{ align }}"{% if active %} aria-sort="{{ report.direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
         <a href="{{ report.sort_links[column] }}" class="text-decoration-none text-reset d-inline-flex align-items-center gap-1" data-testid="overstock-sort-{{ column }}">
             {{ label }}
             <i class="bi {{ active ? (report.direction == 'asc' ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted' }}" aria-hidden="true"></i>
@@ -108,15 +108,15 @@
                         <thead>
                             <tr>
                                 {{ _self.sort_header(report, 'reference', 'Article'|trans, '') }}
-                                <th scope="col" class="text-end">{{ 'Stock'|trans }}</th>
-                                <th scope="col" class="text-end">{{ 'On order'|trans }}</th>
-                                <th scope="col" class="text-end">{{ 'Sales per day'|trans }}</th>
+                                <th scope="col" class="text-wrap text-end">{{ 'Stock'|trans }}</th>
+                                <th scope="col" class="text-wrap text-end">{{ 'On order'|trans }}</th>
+                                <th scope="col" class="text-wrap text-end">{{ 'Sales per day'|trans }}</th>
                                 {{ _self.sort_header(report, 'coverage', 'Days of coverage'|trans, 'text-end') }}
                                 {{ _self.sort_header(report, 'surplus', 'Surplus'|trans, 'text-end') }}
                                 {% if report.show_costs %}
                                     {{ _self.sort_header(report, 'value', 'Value of the surplus'|trans, 'text-end') }}
                                 {% endif %}
-                                <th scope="col">{{ 'Supplier orders in progress'|trans }}</th>
+                                <th scope="col" class="text-wrap">{{ 'Supplier orders in progress'|trans }}</th>
                             </tr>
                         </thead>
                         <tbody>
