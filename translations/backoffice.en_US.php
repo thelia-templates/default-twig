@@ -1709,7 +1709,7 @@ return [
     'More than expected was received on: %lines%. It is in stock all the same.' => 'More than expected was received on: %lines%. It is in stock all the same.',
     'Partially received' => 'Partially received',
     'Closed' => 'Closed',
-    'Hello, please find attached our purchase order %ref%. Thank you for confirming the delivery dates.' => 'Hello, please find attached our purchase order %ref%. Thank you for confirming the delivery dates.',
+    'Optional. The e-mail already carries the greeting and the sentence announcing the purchase order; add only what is specific to this order.' => 'Optional. The e-mail already carries the greeting and the sentence announcing the purchase order; add only what is specific to this order.',
     'The supplier has no order e-mail address. Fill it in on its sheet, or mark the order as sent.' => 'The supplier has no order e-mail address. Fill it in on its sheet, or mark the order as sent.',
     'The shop has no e-mail address to send from. Fill it in the shop settings.' => 'The shop has no e-mail address to send from. Fill it in the shop settings.',
     'The order e-mail address of the supplier is not valid.' => 'The order e-mail address of the supplier is not valid.',

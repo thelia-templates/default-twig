@@ -371,7 +371,7 @@
                     <div class="modal-body">
                         <p class="text-muted small">{{ 'The purchase order goes in PDF to the order e-mail address of the supplier.'|trans }}</p>
                         <label class="form-label" for="supplier-order-message">{{ 'Message'|trans }}</label>
-                        <textarea class="form-control mb-3" id="supplier-order-message" name="message" rows="5" data-testid="supplier-order-message">{{ default_message }}</textarea>
+                        <textarea class="form-control mb-3" id="supplier-order-message" name="message" rows="5" placeholder="{{ 'Optional. The e-mail already carries the greeting and the sentence announcing the purchase order; add only what is specific to this order.'|trans }}" data-testid="supplier-order-message"></textarea>
                         {% if store_email %}
                             <div class="form-check">
                                 <input type="checkbox" class="form-check-input" id="supplier-order-copy" name="copy_to_store" value="1" checked data-testid="supplier-order-copy">

@@ -126,6 +126,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertCount(3, $crawler->filter('[data-so-line]'));
         self::assertStringContainsString('21', $crawler->filter('[data-testid="supplier-order-total"]')->text(), '6 x 2.5 + 1 x 4 + 2 x 1.');
+        self::assertSame('', trim($crawler->filter('[data-testid="supplier-order-message"]')->text()), 'The message is empty: the e-mail template carries the greeting and the sentence.');
 
         // Send: marked as sent, each line dated.
         $this->client->request('POST', $url.'/mark-sent', ['_token' => $token]);

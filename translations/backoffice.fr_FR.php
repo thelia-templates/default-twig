@@ -4925,7 +4925,7 @@ return [
     'More than expected was received on: %lines%. It is in stock all the same.' => 'Plus que prévu a été reçu sur : %lines%. Le tout est en stock.',
     'Partially received' => 'Partiellement reçue',
     'Closed' => 'Soldée',
-    'Hello, please find attached our purchase order %ref%. Thank you for confirming the delivery dates.' => 'Bonjour, vous trouverez ci-joint notre bon de commande %ref%. Merci de nous confirmer les dates de livraison.',
+    'Optional. The e-mail already carries the greeting and the sentence announcing the purchase order; add only what is specific to this order.' => 'Facultatif. L\'e-mail contient déjà la formule d\'appel et la phrase qui annonce le bon de commande ; n\'ajoutez que ce qui est propre à cette commande.',
     'The supplier has no order e-mail address. Fill it in on its sheet, or mark the order as sent.' => 'Le fournisseur n\'a pas d\'adresse e-mail de commande. Renseignez-la sur sa fiche, ou marquez la commande comme envoyée.',
     'The shop has no e-mail address to send from. Fill it in the shop settings.' => 'La boutique n\'a pas d\'adresse e-mail d\'expédition. Renseignez-la dans les réglages de la boutique.',
     'The order e-mail address of the supplier is not valid.' => 'L\'adresse e-mail de commande du fournisseur n\'est pas valide.',

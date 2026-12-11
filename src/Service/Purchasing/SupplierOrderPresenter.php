@@ -174,7 +174,6 @@ final readonly class SupplierOrderPresenter
             'acknowledgement_ref' => (string) $order->getAcknowledgementRef(),
             'has_confirmation' => null !== $order->getAcknowledgedOn() || null !== $order->getAcknowledgementRef() || [] !== array_filter($lines, static fn (array $line): bool => null !== $line['confirmed_quantity'] || null !== $line['confirmed_on']),
             'alert' => (string) $order->getAlert(),
-            'default_message' => $this->translator->trans('Hello, please find attached our purchase order %ref%. Thank you for confirming the delivery dates.', ['%ref%' => $order->getRef()]),
             'store_email' => trim((string) ConfigQuery::getStoreEmail()),
             'receive_ean_map' => $this->eanMap($lines),
         ];
