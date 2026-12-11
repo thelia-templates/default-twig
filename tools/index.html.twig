@@ -12,28 +12,9 @@
     </nav>
 {% endblock %}
 
-{% set sections = [
-    {
-        title: 'General tools'|trans,
-        hookTop: 'tools.col1-top',
-        hookBottom: 'tools.col1-bottom',
-        items: [
-            { route: 'admin.coupon.default', label: 'Coupons'|trans, icon: 'bi-ticket-perforated', resource: 'admin.coupon' },
-            { route: 'admin.sale.default', label: 'Sales management'|trans, icon: 'bi-percent', resource: 'admin.sales' },
-            { route: 'admin.brand.default', label: 'Brands'|trans, icon: 'bi-bookmark-star', resource: 'admin.brand' },
-            { route: 'admin.newsletter.default', label: 'Newsletter'|trans, icon: 'bi-envelope-paper', resource: 'admin.newsletter' },
-        ],
-    },
-    {
-        title: 'Data transfer'|trans,
-        hookTop: 'tools.col2-top',
-        hookBottom: 'tools.col2-bottom',
-        items: [
-            { route: 'export.list', label: 'Export'|trans, icon: 'bi-cloud-download', resource: 'admin.export' },
-            { route: 'import.list', label: 'Import'|trans, icon: 'bi-cloud-upload', resource: 'admin.import' },
-        ],
-    },
-] %}
+{# The tools are the entries of the Tools section of the side menu (import, export, and the
+   links the modules add to it): the page lists the same ones, so the two never differ. #}
+{% set tools_section = backoffice_menu_section('tools') %}
 
 {% block content %}
     {{ safe_hook('tools.top', { location: 'tools_top' }) }}
@@ -41,26 +22,23 @@
     <div class="container-fluid" data-testid="tools-page">
         <h1 class="h3 mb-4">{{ 'Tools'|trans }}</h1>
 
-        {% for section in sections %}
-            {% set visible_items = section.items|filter((item) => is_granted('VIEW', item.resource)) %}
-            {% if visible_items|length > 0 or section.hookTop is defined %}
-                <h2 class="h5 text-muted mb-3">{{ section.title }}</h2>
-                {% if section.hookTop is defined %}{{ safe_hook(section.hookTop) }}{% endif %}
-                <div class="row g-3 mb-4" data-testid="tools-section">
-                    {% for item in visible_items %}
-                        <div class="col-md-3">
-                            <a href="{{ path(item.route) }}" class="card text-decoration-none h-100" data-testid="tools-link-{{ item.route }}">
-                                <div class="card-body d-flex align-items-center gap-3">
-                                    <i class="bi {{ item.icon }} fs-3 text-primary" aria-hidden="true"></i>
-                                    <span class="fw-medium text-body">{{ item.label }}</span>
-                                </div>
-                            </a>
+        {{ safe_hook('tools.col1-top') }}
+
+        {{ safe_hook('tools.col2-top') }}
+        <div class="row g-3 mb-4" data-testid="tools-section">
+            {% for entry in tools_section ? tools_section.entries : [] %}
+                <div class="col-md-3">
+                    <a href="{{ entry.url }}" class="card text-decoration-none h-100"{% if entry.htmlId %} id="{{ entry.htmlId }}"{% endif %} data-testid="tools-link-{{ entry.testId ?? entry.url }}">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <i class="bi {{ entry.icon ?? 'bi-puzzle' }} fs-3 text-primary" aria-hidden="true"></i>
+                            <span class="fw-medium text-body">{{ entry.label }}</span>
                         </div>
-                    {% endfor %}
+                    </a>
                 </div>
-                {% if section.hookBottom is defined %}{{ safe_hook(section.hookBottom) }}{% endif %}
-            {% endif %}
-        {% endfor %}
+            {% endfor %}
+        </div>
+        {{ safe_hook('tools.col2-bottom') }}
+        {{ safe_hook('tools.col1-bottom') }}
     </div>
 
     {{ safe_hook('tools.bottom', { location: 'tools_bottom' }) }}
