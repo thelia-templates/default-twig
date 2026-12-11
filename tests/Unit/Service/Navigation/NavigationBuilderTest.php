@@ -49,11 +49,24 @@ final class NavigationBuilderTest extends TestCase
             $groups = $this->build(granted: ['admin.category', 'admin.supplier', 'admin.sales'], hasSuppliers: $hasSuppliers);
 
             self::assertSame(['home', 'catalog', 'purchasing', 'pricing'], $this->sectionKeys($groups));
-            self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Only the suppliers for now, with or without a first supplier.');
+            self::assertSame(['Suppliers'], $this->labels($this->section($groups, 'purchasing')), 'Without the right on the supplier orders, with or without a first supplier.');
         }
 
         self::assertNotContains('purchasing', $this->sectionKeys($this->build(granted: ['admin.category'])), 'Without the right on the suppliers.');
         self::assertNotContains('purchasing', $this->sectionKeys($this->build(granted: ['admin.supplier'], purchasingAvailable: false)), 'On a core without the suppliers.');
+    }
+
+    public function testTheSupplierOrdersShowOnceAFirstSupplierExistsToWhoHasTheirRight(): void
+    {
+        $groups = $this->build(granted: ['admin.supplier', 'admin.supplier-order'], hasSuppliers: true);
+        self::assertSame(['Suppliers', 'Supplier orders'], $this->labels($this->section($groups, 'purchasing')));
+
+        self::assertSame(['Suppliers'], $this->labels($this->section($this->build(granted: ['admin.supplier', 'admin.supplier-order']), 'purchasing')), 'Nothing to order from yet.');
+        self::assertSame(['Supplier orders'], $this->labels($this->section($this->build(granted: ['admin.supplier-order'], hasSuppliers: true), 'purchasing')), 'Without the right on the suppliers.');
+        self::assertNotContains('purchasing', $this->sectionKeys($this->build(granted: ['admin.supplier-order'], purchasingAvailable: false, hasSuppliers: true)), 'On a core without the suppliers.');
+
+        $current = $this->section($this->build(granted: ['admin.supplier-order'], path: '/admin/supplier-orders/7', hasSuppliers: true), 'purchasing');
+        self::assertTrue($current->expanded, 'open on the sheet of an order');
     }
 
     public function testThePurchasingSectionIsCurrentOnTheSupplierScreens(): void

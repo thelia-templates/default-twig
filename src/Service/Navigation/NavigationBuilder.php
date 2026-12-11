@@ -86,6 +86,7 @@ final readonly class NavigationBuilder
     private const ORDER_RETURN = 'admin.order-return';
 
     private const SUPPLIER = 'admin.supplier';
+    private const SUPPLIER_ORDER = 'admin.supplier-order';
 
     public function __construct(
         private AuthorizationCheckerInterface $authorization,
@@ -304,8 +305,8 @@ final readonly class NavigationBuilder
 
     /**
      * The purchasing screens, on a core that carries the suppliers. The suppliers come first; the
-     * screens that need a supplier to work on (supplier orders, what to order) will only show
-     * once a first one exists (PurchasingSupport::hasSuppliers()).
+     * screens that need a supplier to work on (supplier orders, what to order) only show once a
+     * first one exists (PurchasingSupport::hasSuppliers()).
      */
     private function purchasing(): ?NavigationSection
     {
@@ -317,6 +318,10 @@ final readonly class NavigationBuilder
 
         if ($this->granted(self::SUPPLIER)) {
             $entries[] = $this->entry('Suppliers', 'admin.supplier.list', new NavigationMatch(pathPrefixes: ['/admin/suppliers']), 'bo-nav-purchasing-suppliers');
+        }
+
+        if ($this->granted(self::SUPPLIER_ORDER) && $this->purchasing->hasSuppliers()) {
+            $entries[] = $this->entry('Supplier orders', 'admin.supplier_order.list', new NavigationMatch(pathPrefixes: ['/admin/supplier-orders']), 'bo-nav-purchasing-supplier-orders');
         }
 
         return $this->group('purchasing', 'Purchasing', 'bi-truck', $entries, 'bo-nav-purchasing');
