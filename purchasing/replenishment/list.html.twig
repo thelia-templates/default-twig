@@ -226,9 +226,9 @@
                         <input type="hidden" name="_token" value="{{ token }}">
                         <div class="col-md-3">
                             <label class="form-label" for="replenishment-forecast-mode">{{ 'Sales forecast'|trans }}</label>
-                            <select class="form-select" id="replenishment-forecast-mode" name="forecast_mode" data-testid="replenishment-forecast-mode">
-                                <option value="simple"{% if forecast_mode == 'simple' %} selected{% endif %}>{{ 'Simple: the average of the last days'|trans }}</option>
-                                <option value="seasonal"{% if forecast_mode == 'seasonal' %} selected{% endif %}>{{ 'Seasonal: the same period last year'|trans }}</option>
+                            <select class="form-select" id="replenishment-forecast-mode" name="forecast_mode" aria-describedby="replenishment-forecast-mode-help" data-testid="replenishment-forecast-mode">
+                                <option value="simple"{% if forecast_mode == 'simple' %} selected{% endif %}>{{ 'Simple'|trans }}</option>
+                                <option value="seasonal"{% if forecast_mode == 'seasonal' %} selected{% endif %}>{{ 'Seasonal'|trans }}</option>
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -242,6 +242,7 @@
                         <div class="col-md-3">
                             <button type="submit" class="btn btn-outline-primary" data-testid="replenishment-settings-save">{{ 'Save'|trans }}</button>
                         </div>
+                        <div class="col-12 form-text mt-2" id="replenishment-forecast-mode-help">{{ 'Simple: the average of the last days. Seasonal: the same period last year, scaled by the trend.'|trans }}</div>
                     </form>
                 </div>
             </div>
