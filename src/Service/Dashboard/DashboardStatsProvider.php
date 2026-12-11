@@ -99,7 +99,8 @@ final readonly class DashboardStatsProvider
         private SearchLogScreens $searchLogScreens,
         private LoggerInterface $logger,
         private PurchasingSupport $purchasingSupport,
-        private ReplenishmentScreen $replenishment,
+        // Null on a core without the replenishment: the service is left out of the container then.
+        private ?ReplenishmentScreen $replenishment = null,
     ) {
     }
 
@@ -249,7 +250,7 @@ final readonly class DashboardStatsProvider
      */
     private function purchasingSummary(): ?array
     {
-        if (!$this->purchasingSupport->hasSuppliers() || !$this->canView(ReplenishmentScreen::RESOURCE)) {
+        if (null === $this->replenishment || !$this->purchasingSupport->hasSuppliers() || !$this->canView(ReplenishmentScreen::RESOURCE)) {
             return null;
         }
 

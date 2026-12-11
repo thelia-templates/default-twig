@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Service\Purchasing;
 
 use Symfony\Contracts\Service\ResetInterface;
+use Thelia\Domain\Purchasing\Replenishment\ReplenishmentCalculator;
 use Thelia\Model\SupplierQuery;
 
 /**
@@ -30,6 +31,12 @@ class PurchasingSupport implements ResetInterface
     public function isAvailable(): bool
     {
         return class_exists(SupplierQuery::class);
+    }
+
+    /** Whether the core computes what to order again: the "To order" screen and its dashboard card need it. */
+    public function hasReplenishment(): bool
+    {
+        return class_exists(ReplenishmentCalculator::class);
     }
 
     public function hasSuppliers(): bool

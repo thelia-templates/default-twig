@@ -321,7 +321,7 @@ final readonly class NavigationBuilder
             $entries[] = $this->entry('Suppliers', 'admin.supplier.list', new NavigationMatch(pathPrefixes: ['/admin/suppliers']), 'bo-nav-purchasing-suppliers');
         }
 
-        if ($this->granted(self::SUPPLIER_ORDER) && $this->purchasing->hasSuppliers()) {
+        if ($this->purchasing->hasReplenishment() && $this->granted(self::SUPPLIER_ORDER) && $this->purchasing->hasSuppliers()) {
             $entries[] = $this->entry('To order', 'admin.replenishment.list', new NavigationMatch(pathPrefixes: ['/admin/replenishment']), 'bo-nav-purchasing-replenishment');
         }
 
