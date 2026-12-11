@@ -17,15 +17,10 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
-use Thelia\Domain\Catalog\Stock\StockLevelAnnouncer;
-use Thelia\Domain\Pricing\CurrencyConverter;
-use Thelia\Domain\Purchasing\Cost\ReferenceCostProvider;
 use Thelia\Domain\Purchasing\Supplier\SupplierData;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkData;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkService;
 use Thelia\Domain\Purchasing\Supplier\SupplierService;
-use Thelia\Domain\Purchasing\SupplierOrder\RestockDateUpdater;
-use Thelia\Domain\Purchasing\SupplierOrder\SupplierOrderReceiver;
 use Thelia\Model\Admin;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
@@ -303,8 +298,6 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
 
     public function testTheBoxAndTheValuePostedToWriteThePurchasePriceNeedTheRightOnPurchasePrices(): void
     {
-        $this->client->disableReboot();
-        $this->shopWithAPurchasePriceColumn();
         $supplier = $this->supplier('Priced');
         [$first, $second] = [$this->article($supplier, 'PRICED-A', price: '1')[0], $this->article($supplier, 'PRICED-B', price: '1')[0]];
         $buyer = [AdminResources::SUPPLIER_ORDER => self::ALL];
@@ -317,29 +310,24 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(0, $crawler->filter('[data-testid="receive-update-price"]'), 'the box is for who may write purchase prices');
         $this->client->request('POST', $url.'/receive-all', ['_token' => $this->sessionToken(), 'update_purchase_price' => '1']);
         self::assertSame('received', $this->reload($order)->getState());
+        self::assertNull($this->purchasePriceOf($first), 'the posted value is ignored');
 
-        // With the right: the box shows, and the posted value is followed (here the database refuses the write).
+        // With the right: the box shows, and the posted value is followed.
         $this->injector->setAdmin($this->restrictedAdmin($buyer + [AdminResources::PURCHASE_PRICE => [AccessManager::VIEW, AccessManager::UPDATE]]));
         $other = $this->sentOrder($supplier, [$second]);
         $otherUrl = self::LIST_URL.'/'.$other->getId();
         $crawler = $this->client->request('GET', $otherUrl);
         self::assertCount(1, $crawler->filter('[data-testid="receive-update-price"]'));
         $this->client->request('POST', $otherUrl.'/receive-all', ['_token' => $this->sessionToken(), 'update_purchase_price' => '1']);
-        self::assertSame('sent', $this->reload($other)->getState(), 'the write of the purchase price was attempted and refused, so nothing was received');
+        self::assertSame('received', $this->reload($other)->getState());
+        self::assertSame('1.000000', $this->purchasePriceOf($second), 'the price of the line is the purchase price now');
     }
 
-    /** The test database has no purchase price column: the services are told it has one, so a write shows. */
-    private function shopWithAPurchasePriceColumn(): void
+    private function purchasePriceOf(ProductSaleElements $saleElements): ?string
     {
-        $container = static::getContainer();
-        $container->set(ReferenceCostProvider::class, new ReferenceCostProvider(new CurrencyConverter(), true));
-        $container->set(SupplierOrderReceiver::class, new SupplierOrderReceiver(
-            $this->getService(StockLevelAnnouncer::class),
-            $this->getService(RestockDateUpdater::class),
-            $this->getService(CurrencyConverter::class),
-            $this->getService(EventDispatcherInterface::class),
-            true,
-        ));
+        ProductSaleElementsTableMap::clearInstancePool();
+
+        return ProductSaleElementsQuery::create()->findPk($saleElements->getId())?->getPurchasePrice();
     }
 
     public function testTheListFiltersBySupplierStateAndLateAndSumsTheTotalsInSql(): void
