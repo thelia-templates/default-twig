@@ -28,6 +28,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Domain\Purchasing\Enum\SalesForecastMode;
 use Thelia\Domain\Purchasing\Exception\InvalidReplenishmentSettingException;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentDraftCreator;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
@@ -133,6 +134,18 @@ final class ReplenishmentController
 
         $forecastDays = filter_var($request->request->get('forecast_days'), \FILTER_VALIDATE_INT);
         $coverageDays = filter_var($request->request->get('coverage_days'), \FILTER_VALIDATE_INT);
+        // A form without the field leaves the mode as it is.
+        $forecastMode = null;
+
+        if ($request->request->has('forecast_mode')) {
+            $forecastMode = SalesForecastMode::tryFrom((string) $request->request->get('forecast_mode'));
+
+            if (null === $forecastMode) {
+                $this->errorRenderer->refuse($this->translator->trans('Replenishment settings'), $this->translator->trans('The sales forecast is simple or seasonal.'));
+
+                return $back;
+            }
+        }
 
         try {
             $this->screen->settings()->save(false === $forecastDays ? 0 : $forecastDays, false === $coverageDays ? 0 : $coverageDays);
@@ -142,7 +155,11 @@ final class ReplenishmentController
             return $back;
         }
 
-        $this->adminLogger->log(ReplenishmentScreen::RESOURCE, AccessManager::UPDATE, \sprintf('Replenishment settings: %d days of sales, %d days of coverage', $forecastDays, $coverageDays));
+        if (null !== $forecastMode) {
+            $this->screen->settings()->saveForecastMode($forecastMode);
+        }
+
+        $this->adminLogger->log(ReplenishmentScreen::RESOURCE, AccessManager::UPDATE, \sprintf('Replenishment settings: %d days of sales, %d days of coverage%s', $forecastDays, $coverageDays, null === $forecastMode ? '' : ', '.$forecastMode->value.' forecast'));
         $this->flash->add($request, 'success', $this->translator->trans('Replenishment settings saved.'));
 
         return $back;

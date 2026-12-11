@@ -18,11 +18,14 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Catalog\Stock\OutOfStockPolicy;
+use Thelia\Domain\Purchasing\Forecast\SeasonalSalesForecast;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
 use Thelia\Domain\Purchasing\SupplierOrder\SupplierOrderService;
 use Thelia\Model\Admin;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
+use Thelia\Model\OrderProduct;
+use Thelia\Model\OrderStatus;
 use Thelia\Model\ProductSaleElements;
 use Thelia\Model\ProductSaleElementsSupplier;
 use Thelia\Model\Supplier;
@@ -74,6 +77,11 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         if (isset($this->injector)) {
             $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
             $this->injector->clear();
+        }
+
+        // The configuration objects outlive the rollback of a web test: the mode goes back by hand.
+        if (method_exists(ReplenishmentSettings::class, 'forecastMode')) {
+            ConfigQuery::write(ReplenishmentSettings::FORECAST_MODE, 'simple');
         }
 
         ConfigQuery::resetCache();
@@ -190,6 +198,49 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('3650', $this->client->request('GET', self::LIST_URL)->filter('#replenishment-coverage-days')->attr('max'));
     }
 
+    public function testTheSettingsChooseTheSalesForecastAndEachLineSaysWhichOneServed(): void
+    {
+        if (!method_exists(ReplenishmentSettings::class, 'forecastMode')) {
+            self::markTestSkipped('The core does not forecast the sales by season yet.');
+        }
+
+        $supplier = $this->supplier('Replenishment seasonal');
+        $young = $this->stocked(0.0);
+        $seasonal = $this->stocked(0.0);
+        $this->link($supplier, $young);
+        $this->link($supplier, $seasonal);
+        $today = new \DateTimeImmutable('today');
+        $yearAgo = $today->modify(\sprintf('-%d days', SeasonalSalesForecast::daysInTheYearBefore($today)));
+        $seasonal->getProduct()->setCreatedAt($today->modify('-2 years'))->save($this->getPropelConnection());
+        $this->sold($seasonal, 10.0, $yearAgo->modify('+1 day'));
+        $this->sold($seasonal, 10.0, $yearAgo->modify('-1 day'));
+        $this->sold($seasonal, 10.0, $today->modify('-1 day'));
+
+        $crawler = $this->client->request('GET', self::LIST_URL);
+        self::assertSame('simple', $crawler->filter('#replenishment-forecast-mode option[selected]')->attr('value'), 'simple by default');
+        self::assertCount(0, $crawler->filter('[data-testid="replenishment-line-forecast"]'), 'no mention while every line is simple');
+        $token = $this->token($crawler);
+
+        $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '90', 'coverage_days' => '30', 'forecast_mode' => 'weekly']);
+        self::assertSame('simple', ConfigQuery::read(ReplenishmentSettings::FORECAST_MODE, 'simple'), 'an unknown mode is refused');
+
+        $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '90', 'coverage_days' => '30', 'forecast_mode' => 'seasonal']);
+        self::assertSame('seasonal', ConfigQuery::read(ReplenishmentSettings::FORECAST_MODE));
+
+        $crawler = $this->client->request('GET', self::LIST_URL);
+        self::assertSame('seasonal', $crawler->filter('#replenishment-forecast-mode option[selected]')->attr('value'));
+        $youngLine = $crawler->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-forecast"]', $young->getId()));
+        self::assertSame('simple', $youngLine->attr('data-method'));
+        self::assertSame(SeasonalSalesForecast::NEW_ARTICLE, $youngLine->attr('data-fallback'));
+        self::assertStringContainsString('article less than a year old', $youngLine->text());
+        $seasonalLine = $crawler->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-forecast"]', $seasonal->getId()));
+        self::assertSame('seasonal', $seasonalLine->attr('data-method'));
+        self::assertNull($seasonalLine->attr('data-fallback'));
+
+        $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '90', 'coverage_days' => '30', 'forecast_mode' => 'simple']);
+        self::assertCount(0, $this->client->request('GET', self::LIST_URL)->filter('[data-testid="replenishment-line-forecast"]'), 'back to simple');
+    }
+
     public function testTheDashboardCardGivesTheFiguresOfTheScreenOnceASupplierExists(): void
     {
         SupplierQuery::create()->deleteAll($this->getPropelConnection());
@@ -284,6 +335,13 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
             ->save($this->getPropelConnection());
 
         return $link;
+    }
+
+    private function sold(ProductSaleElements $saleElements, float $quantity, \DateTimeImmutable $day): void
+    {
+        $order = $this->factory->order(null, ['statusCode' => OrderStatus::CODE_PAID]);
+        $order->setCreatedAt($day->setTime(12, 0))->save($this->getPropelConnection());
+        $this->factory->orderProduct($order, ['productSaleElementsId' => $saleElements->getId(), 'quantity' => $quantity, 'lineType' => OrderProduct::LINE_TYPE_PRODUCT]);
     }
 
     private function stocked(float $stock): ProductSaleElements

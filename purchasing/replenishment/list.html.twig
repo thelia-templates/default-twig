@@ -21,7 +21,11 @@
             <span class="text-body-secondary small" data-testid="replenishment-count">{{ '%count% article(s) to order'|trans({'%count%': to_order_count}) }}</span>
         </div>
 
-        <p class="text-muted">{{ 'The articles whose stock and expected quantity are at their low stock threshold, or do not cover the sales forecast until a delivery. The quantity covers the average daily sales of the last %forecast% days, until the delivery and over %coverage% days after it; it is raised to the minimum of the supplier, then rounded up to its pack. Nothing is sent: the orders are created as drafts.'|trans({'%forecast%': forecast_days, '%coverage%': coverage_days}) }}</p>
+        {% if forecast_mode == 'seasonal' %}
+            <p class="text-muted" data-testid="replenishment-intro">{{ 'The articles whose stock and expected quantity are at their low stock threshold, or do not cover the sales forecast until a delivery. The quantity covers the sales of the same period last year, until the delivery and over %coverage% days after it, scaled by how the last 90 days compare with the same days last year (from half to double); an article less than a year old, or without sales on these periods, keeps the average daily sales of the last %forecast% days. The quantity is raised to the minimum of the supplier, then rounded up to its pack. Nothing is sent: the orders are created as drafts.'|trans({'%forecast%': forecast_days, '%coverage%': coverage_days}) }}</p>
+        {% else %}
+            <p class="text-muted" data-testid="replenishment-intro">{{ 'The articles whose stock and expected quantity are at their low stock threshold, or do not cover the sales forecast until a delivery. The quantity covers the average daily sales of the last %forecast% days, until the delivery and over %coverage% days after it; it is raised to the minimum of the supplier, then rounded up to its pack. Nothing is sent: the orders are created as drafts.'|trans({'%forecast%': forecast_days, '%coverage%': coverage_days}) }}</p>
+        {% endif %}
 
         {% if paged %}
             <form method="get" action="{{ path('admin.replenishment.list') }}" class="row g-2 mb-3" data-testid="replenishment-supplier-filter">
@@ -136,7 +140,24 @@
                                                     <div><span class="badge text-bg-info" data-testid="replenishment-line-in-draft">{{ '%quantity% in draft'|trans({'%quantity%': line.in_draft|format_quantity(line.decimals, line.unit_code)}) }}</span></div>
                                                 {% endif %}
                                             </td>
-                                            <td class="text-end" dir="ltr">{{ line.per_day|format_number({fraction_digit: 2}) }}</td>
+                                            <td class="text-end" dir="ltr">
+                                                {{ line.per_day|format_number({fraction_digit: 2}) }}
+                                                {% if forecast_mode == 'seasonal' %}
+                                                    <div class="small text-body-secondary" dir="auto" data-testid="replenishment-line-forecast" data-method="{{ line.forecast_method }}"{% if line.forecast_fallback %} data-fallback="{{ line.forecast_fallback }}"{% endif %}>
+                                                        {%- if line.forecast_method == 'seasonal' -%}
+                                                            {{ 'seasonal'|trans }}
+                                                        {%- elseif line.forecast_fallback == 'new_article' -%}
+                                                            {{ 'simple, article less than a year old'|trans }}
+                                                        {%- elseif line.forecast_fallback == 'no_sales_same_period_last_year' -%}
+                                                            {{ 'simple, no sales in this period last year'|trans }}
+                                                        {%- elseif line.forecast_fallback == 'no_sales_trend_period_last_year' -%}
+                                                            {{ 'simple, no sales in the 90 days before it last year'|trans }}
+                                                        {%- else -%}
+                                                            {{ 'simple'|trans }}
+                                                        {%- endif -%}
+                                                    </div>
+                                                {% endif %}
+                                            </td>
                                             <td class="text-end" data-replenishment-lead-time data-count-template="{{ '%count% day(s)'|trans }}" data-unknown-text="{{ 'unknown lead time'|trans }}" data-testid="replenishment-line-lead-time">
                                                 {% if line.lead_days is null %}
                                                     <span class="text-body-secondary">{{ 'unknown lead time'|trans }}</span>
@@ -203,15 +224,22 @@
                 <div class="card-body">
                     <form method="post" action="{{ path('admin.replenishment.settings') }}" class="row g-3 align-items-end">
                         <input type="hidden" name="_token" value="{{ token }}">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
+                            <label class="form-label" for="replenishment-forecast-mode">{{ 'Sales forecast'|trans }}</label>
+                            <select class="form-select" id="replenishment-forecast-mode" name="forecast_mode" data-testid="replenishment-forecast-mode">
+                                <option value="simple"{% if forecast_mode == 'simple' %} selected{% endif %}>{{ 'Simple: the average of the last days'|trans }}</option>
+                                <option value="seasonal"{% if forecast_mode == 'seasonal' %} selected{% endif %}>{{ 'Seasonal: the same period last year'|trans }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
                             <label class="form-label" for="replenishment-forecast-days">{{ 'Days of sales averaged'|trans }}</label>
                             <input type="number" class="form-control" id="replenishment-forecast-days" name="forecast_days" value="{{ forecast_days }}" min="1" max="3650" step="1" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label" for="replenishment-coverage-days">{{ 'Days of sales covered after the delivery'|trans }}</label>
                             <input type="number" class="form-control" id="replenishment-coverage-days" name="coverage_days" value="{{ coverage_days }}" min="1" max="3650" step="1" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <button type="submit" class="btn btn-outline-primary" data-testid="replenishment-settings-save">{{ 'Save'|trans }}</button>
                         </div>
                     </form>

@@ -121,6 +121,7 @@ final readonly class ReplenishmentScreen
             'can_link' => $this->access->canUpdate(self::SUPPLIER_RESOURCE),
             'forecast_days' => $plan->forecastDays,
             'coverage_days' => $plan->coverageDays,
+            'forecast_mode' => $plan->forecastMode->value,
             'today' => $plan->today,
         ];
     }
@@ -262,6 +263,8 @@ final readonly class ReplenishmentScreen
             'expected' => $item->expected->total,
             'in_draft' => $item->expected->inDraft,
             'per_day' => $item->forecast->perDay,
+            'forecast_method' => $item->forecast->method->value,
+            'forecast_fallback' => $item->forecast->fallbackReason,
             'lead_days' => $item->leadTime->known ? $item->leadTime->days : null,
             'arrival_on' => $item->arrivalOn,
             'quantity' => $item->proposedQuantity,
