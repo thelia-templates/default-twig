@@ -21,6 +21,7 @@ use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationBuilder;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationFacts;
 use BackOfficeDefaultTwigBundle\Service\Navigation\NavigationHooks;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -71,6 +72,12 @@ final class NavigationBuilderTest extends TestCase
 
     public function testTheMarginsFollowTheRightOnThePurchasePricesInTheStatistics(): void
     {
+        if (!MarginScreens::coreComputesMargins()) {
+            self::assertNotContains('reports', $this->sectionKeys($this->build(granted: ['admin.purchase-price'])), 'A core that computes no margin offers no margin screen.');
+
+            return;
+        }
+
         self::assertContains('Margins', $this->labels($this->section($this->build(granted: ['admin.purchase-price']), 'reports')));
         self::assertNotContains('Margins', $this->labels($this->section($this->build(granted: ['admin.order', 'admin.supplier']), 'reports')), 'The orders and the suppliers do not open the margins.');
         self::assertNotContains('reports', $this->sectionKeys($this->build(granted: ['admin.purchase-price'], purchasingAvailable: false)), 'On a core without the purchasing.');
