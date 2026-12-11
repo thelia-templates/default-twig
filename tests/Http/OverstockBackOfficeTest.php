@@ -157,6 +157,44 @@ final class OverstockBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $crawler->filter('[data-testid="report-export-form"] input[name="filters[coverage_days]"][value="150"]'));
     }
 
+    public function testWithoutTheRightOnThePurchasePricesTheOrderIsNeverTheOneOfTheValues(): void
+    {
+        $longer = $this->selling(1000.0, '1.000000');
+        $dearer = $this->selling(400.0, '9.000000');
+
+        foreach (['/admin/reports/overstock', '/admin/reports/overstock?sort=value', '/admin/reports/overstock?sort=value&direction=asc'] as $url) {
+            $this->as([AdminResources::PRODUCT => [AccessManager::VIEW]]);
+            $crawler = $this->client->request('GET', $url);
+            $texts = $crawler->filter('[data-testid="overstock-row"]')->each(static fn ($row): string => $row->text());
+            $position = static function (ProductSaleElements $item) use ($texts): int {
+                foreach ($texts as $index => $text) {
+                    if (str_contains($text, $item->getRef())) {
+                        return $index;
+                    }
+                }
+
+                return -1;
+            };
+
+            self::assertLessThan($position($dearer), $position($longer), $url.': the longer coverage first');
+        }
+
+        $this->as([AdminResources::PRODUCT => [AccessManager::VIEW], AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $crawler = $this->client->request('GET', '/admin/reports/overstock');
+        $texts = $crawler->filter('[data-testid="overstock-row"]')->each(static fn ($row): string => $row->text());
+        $first = null;
+
+        foreach ($texts as $index => $text) {
+            foreach ([$longer, $dearer] as $item) {
+                if (str_contains($text, $item->getRef())) {
+                    $first ??= $item;
+                }
+            }
+        }
+
+        self::assertSame($dearer->getId(), $first?->getId(), 'with the right: the larger value first');
+    }
+
     public function testTheOpenOrderOfTheItemIsLinkedOnlyToWhoCanOpenTheSupplierOrders(): void
     {
         $item = $this->selling(150.0, null);

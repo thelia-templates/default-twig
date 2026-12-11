@@ -70,9 +70,12 @@ final readonly class OverstockScreens
     {
         $default = $this->settings->overstockCoverageDays();
         $coverageDays = null !== $days && ctype_digit($days) && (int) $days >= 1 && (int) $days <= ReplenishmentSettings::MAXIMUM_DAYS ? (int) $days : $default;
-        $sort = \in_array($sort, self::SORTS, true) ? $sort : 'value';
-        $direction = 'asc' === $direction ? 'asc' : 'desc';
         $showCosts = $this->access->canView(self::PRICE_RESOURCE);
+        // The order of the values is a figure of its own: an administrator without the right on the
+        // purchase prices gets the days of coverage, by default and when asking for the value.
+        $asked = \in_array($sort, self::SORTS, true) && ($showCosts || 'value' !== $sort);
+        $sort = $asked ? $sort : ($showCosts ? 'value' : 'coverage');
+        $direction = $asked && 'asc' === $direction ? 'asc' : 'desc';
         $canOpenOrders = $this->access->can(self::SUPPLIER_ORDER_RESOURCE, AccessManager::VIEW);
 
         $rows = $this->calculator->compute($coverageDays, $this->saleUnitScope->allowedSaleUnitIds(), $locale);
