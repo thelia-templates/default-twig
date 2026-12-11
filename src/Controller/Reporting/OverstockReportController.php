@@ -46,7 +46,7 @@ final class OverstockReportController
         }
 
         $report = $this->overstock->report(
-            $request->query->getString('days') ?: null,
+            $request->query->has('days') && '' !== $request->query->getString('days') ? $request->query->getString('days') : null,
             $request->query->getString('sort') ?: null,
             $request->query->getString('direction') ?: null,
             $request->query->getInt('page', 1),

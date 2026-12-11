@@ -134,6 +134,26 @@ final class OverstockBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('180', $crawler->filter('[data-testid="overstock-days"]')->attr('value'));
     }
 
+    public function testAnInvalidDurationIsToldAndTheDefaultIsApplied(): void
+    {
+        $this->as([AdminResources::PRODUCT => [AccessManager::VIEW]]);
+
+        foreach (['0', '-5', 'abc', '3651', '1.5'] as $days) {
+            $crawler = $this->client->request('GET', '/admin/reports/overstock?days='.urlencode($days));
+
+            self::assertSame(200, $this->client->getResponse()->getStatusCode());
+            self::assertCount(1, $crawler->filter('[data-testid="overstock-days-refused"]'), 'days='.$days);
+            self::assertStringContainsString('between 1 and 3650 days: 180 days applied', $crawler->filter('[data-testid="overstock-days-refused"]')->text());
+            self::assertSame('180', $crawler->filter('[data-testid="overstock-days"]')->attr('value'));
+        }
+
+        foreach (['/admin/reports/overstock', '/admin/reports/overstock?days=120', '/admin/reports/overstock?days=3650'] as $url) {
+            $crawler = $this->client->request('GET', $url);
+
+            self::assertCount(0, $crawler->filter('[data-testid="overstock-days-refused"]'), $url);
+        }
+    }
+
     public function testTheLargestValueComesFirstAndTheExportCarriesTheDuration(): void
     {
         $cheap = $this->selling(400.0, '1.000000');

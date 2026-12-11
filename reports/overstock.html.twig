@@ -54,6 +54,13 @@
             {{ 'The articles whose stock, plus what the supplier orders already sent still expect, covers more days of forecast sales than the duration below. The surplus is the quantity beyond that duration; the articles with no forecast sales are not listed.'|trans }}
         </p>
 
+        {% if report.days_refused %}
+            <div class="alert alert-warning d-flex align-items-start gap-2" role="alert" data-testid="overstock-days-refused">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span>{{ 'The duration must be between 1 and %maximum% days: %days% days applied.'|trans({'%maximum%': report.maximum_days, '%days%': report.days}) }}</span>
+            </div>
+        {% endif %}
+
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-body d-flex flex-wrap align-items-end justify-content-between gap-4">
                 <form method="get" action="{{ report.form_url }}" class="d-flex flex-wrap align-items-end gap-2" data-testid="overstock-duration-form">

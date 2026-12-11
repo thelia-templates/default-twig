@@ -70,7 +70,8 @@ final readonly class OverstockScreens
     public function report(?string $days, ?string $sort, ?string $direction, int $page, string $locale): array
     {
         $default = $this->settings->overstockCoverageDays();
-        $coverageDays = null !== $days && ctype_digit($days) && (int) $days >= 1 && (int) $days <= ReplenishmentSettings::MAXIMUM_DAYS ? (int) $days : $default;
+        $validDays = null !== $days && ctype_digit($days) && (int) $days >= 1 && (int) $days <= ReplenishmentSettings::MAXIMUM_DAYS;
+        $coverageDays = $validDays ? (int) $days : $default;
         $showCosts = $this->access->canView(self::PRICE_RESOURCE);
         // The order of the values is a figure of its own: an administrator without the right on the
         // purchase prices gets the days of coverage, by default and when asking for the value.
@@ -104,6 +105,7 @@ final readonly class OverstockScreens
         return [
             'currency' => (string) Currency::getDefaultCurrency()->getCode(),
             'days' => $coverageDays,
+            'days_refused' => null !== $days && !$validDays,
             'default_days' => $default,
             'maximum_days' => ReplenishmentSettings::MAXIMUM_DAYS,
             'sort' => $sort,

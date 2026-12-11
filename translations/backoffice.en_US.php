@@ -1819,4 +1819,6 @@ return [
     'Unknown' => 'Unknown',
     'No purchase price or supplier price: the value cannot be computed.' => 'No purchase price or supplier price: the value cannot be computed.',
     'Overstock pagination' => 'Overstock pagination',
+    'The duration must be between 1 and %maximum% days: %days% days applied.' => 'The duration must be between 1 and %maximum% days: %days% days applied.',
+    'This report is about the stock of today, with no period. It lists the articles that cover more days of sales than the setting of the shop "overstock_coverage_days" (180 days by default); an e-mail carries no cost.' => 'This report is about the stock of today, with no period. It lists the articles that cover more days of sales than the setting of the shop "overstock_coverage_days" (180 days by default); an e-mail carries no cost.',
 ];
