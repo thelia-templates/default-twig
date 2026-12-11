@@ -28,6 +28,7 @@ use BackOfficeDefaultTwigBundle\Service\Product\ReferenceUnitPricePresenter;
 use BackOfficeDefaultTwigBundle\Service\Product\SaleUnitValuesContextBuilder;
 use BackOfficeDefaultTwigBundle\Service\Product\StockSettingsSubmission;
 use BackOfficeDefaultTwigBundle\Service\Product\UnknownUnitCodeException;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
 use BackOfficeDefaultTwigBundle\Service\SaleUnit\RestrictedAdminGuard;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -131,6 +132,7 @@ final class ProductAdvancedController
         private readonly ReferenceUnitPriceCalculator $referenceUnitPrices,
         private readonly ReferenceUnitPricePresenter $referenceUnitPricePresenter,
         private readonly ReferencePriceLineWriter $referencePriceLines,
+        private readonly MarginScreens $margins,
     ) {
     }
 
@@ -999,6 +1001,11 @@ final class ProductAdvancedController
         $context['group_prices'] = $this->access->canView(AdminResources::CUSTOMER_GROUP)
             ? $this->groupPricesContextBuilder->build($context['pse_rows'], $context['currency']['id'], $request->getLocale())
             : null;
+        // Shown beside the prices for an administrator who may see the purchase prices, null otherwise.
+        $context['combination_margins'] = $this->margins->ofCombinations(
+            [...$context['pse_rows'], ...(null !== $context['default_pse'] ? [$context['default_pse']] : [])],
+            $context['currency']['is_default'],
+        );
         // The grid prices every sale unit at once: it is read-only for a restricted administrator.
         $context['other_prices_tab'] = (string) ($request->query->get('other_prices_tab') ?? $this->requestStack->getMainRequest()?->query->get('other_prices_tab', ''));
         $context['group_prices_can_edit'] = !$this->restricted->isRestricted()

@@ -65,6 +65,7 @@ import BoPrintIframeController from './controllers/bo-print-iframe_controller.js
 import BoProductFeatureBatchController from './controllers/bo-product-feature-batch_controller.js';
 import BoPseAssocPickerController from './controllers/bo-pse-assoc-picker_controller.js';
 import BoPsePriceWithTaxController from './controllers/bo-pse-price-with-tax_controller.js';
+import BoPseMarginController from './controllers/bo-pse-margin_controller.js';
 import BoPseReferencePriceController from './controllers/bo-pse-reference-price_controller.js';
 import BoPublicationFormController from './controllers/bo-publication-form_controller.js';
 import BoRangeSliderController from './controllers/bo-range-slider_controller.js';
@@ -157,6 +158,7 @@ app.register('bo-print-iframe', BoPrintIframeController);
 app.register('bo-product-feature-batch', BoProductFeatureBatchController);
 app.register('bo-pse-assoc-picker', BoPseAssocPickerController);
 app.register('bo-pse-price-with-tax', BoPsePriceWithTaxController);
+app.register('bo-pse-margin', BoPseMarginController);
 app.register('bo-pse-reference-price', BoPseReferencePriceController);
 app.register('bo-publication-form', BoPublicationFormController);
 app.register('bo-range-slider', BoRangeSliderController);

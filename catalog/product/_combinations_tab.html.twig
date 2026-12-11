@@ -174,9 +174,18 @@
                             {% for row in simple ? [default_pse] : pse_rows %}
                                 {% set idx = loop.index0 %}
                                 {% set field_id = 'combination-' ~ row.id %}
+                                {% set row_margin = combination_margins[row.id]|default(null) %}
                                 <tbody data-testid="combinations-row-{{ row.id }}" data-row-id="{{ row.id }}"
                                        data-bo-pse-price-with-tax-scope
-                                       data-controller="bo-virtual-toggle bo-combination-band bo-pse-reference-price" data-bo-virtual-toggle-mode-value="readonly"
+                                       data-controller="bo-virtual-toggle bo-combination-band bo-pse-reference-price{% if row_margin %} bo-pse-margin{% endif %}" data-bo-virtual-toggle-mode-value="readonly"
+                                       {%- if row_margin %}
+                                       data-bo-pse-margin-cost-value="{{ row_margin.cost }}"
+                                       data-bo-pse-margin-currency-value="{{ currency.code }}"
+                                       data-bo-pse-margin-price-selector-value="#{{ field_id }}-price"
+                                       data-bo-pse-margin-sale-price-selector-value="#{{ field_id }}-sale-price"
+                                       data-bo-pse-margin-markup-label-value="{{ 'Markup rate'|trans }}"
+                                       data-bo-pse-margin-coefficient-label-value="{{ 'Coefficient'|trans }}"
+                                       {%- endif %}
                                        data-bo-combination-band-reserved-value="{{ row.sellable.reserved|default(0) }}"
                                        data-bo-combination-band-carts-value="{{ row.sellable.cart_count|default(0) }}"
                                        data-bo-combination-band-expiry-value="{{ row.sellable.next_expiry|default(null) ? row.sellable.next_expiry|date('Y-m-d H:i') }}"
@@ -284,6 +293,7 @@
                                                        data-action="blur->bo-pse-price-with-tax#onPriceExclBlur">
                                                 <span class="input-group-text">{{ currency.symbol }}</span>
                                             </div>
+                                            {% if row_margin %}{{ _self.margin_line(row_margin.price, currency.code, 'price', row.id) }}{% endif %}
                                         </td>
                                         <td>
                                             <div class="input-group input-group-sm">
@@ -348,6 +358,7 @@
                                                        data-action="blur->bo-pse-price-with-tax#onSalePriceExclBlur">
                                                 <span class="input-group-text">{{ currency.symbol }}</span>
                                             </div>
+                                            {% if row_margin %}{{ _self.margin_line(row_margin.salePrice, currency.code, 'salePrice', row.id) }}{% endif %}
                                         </td>
                                         <td class="bo-combinations-grid__promo bo-combinations-grid__promo--end">
                                             <div class="input-group input-group-sm">
@@ -868,3 +879,15 @@
 
     {{ safe_hook('product.combinations-tab.bottom', { product: product.id }) }}
 </div>
+
+{# The margin of a price, shown under it and computed again as it is typed (bo-pse-margin): never a field, so never submitted. #}
+{% macro margin_line(margin, currency, target, row_id) %}
+    <small class="d-block text-muted text-end bo-combinations-grid__margin" title="{{ 'Margin excl. tax against the cost of the combination'|trans }}"
+           data-bo-pse-margin-target="{{ target }}" data-testid="combinations-margin-{{ target == 'price' ? 'price' : 'sale-price' }}-{{ row_id }}">
+        {%- if margin is not null -%}
+            {{ margin.amount|format_currency(currency) }}
+            {%- if margin.markupRate is not null %} · {{ 'Markup rate'|trans }} {{ margin.markupRate|format_number({fraction_digit: 2}) }} %{% endif %}
+            {%- if margin.coefficient is not null %} · {{ 'Coefficient'|trans }} {{ margin.coefficient|format_number({fraction_digit: 2}) }}{% endif %}
+        {%- endif -%}
+    </small>
+{% endmacro %}
