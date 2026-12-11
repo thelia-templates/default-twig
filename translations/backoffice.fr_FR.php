@@ -5140,4 +5140,5 @@ return [
     'no cost' => 'sans coût',
     'all pages' => 'toutes les pages',
     'The number of days must be between 1 and %max%: %default% days applied.' => 'Le nombre de jours doit être compris entre 1 et %max% : %default% jours appliqués.',
+    'See when an administrator acted on behalf of a customer, and the orders they placed.' => 'Voyez quand un administrateur a agi au nom d\'un client, et les commandes passées pendant ce temps.',
 ];
