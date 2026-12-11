@@ -29,6 +29,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Domain\Purchasing\Exception\InvalidReplenishmentSettingException;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentDraftCreator;
+use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
 use Thelia\Domain\Purchasing\SupplierOrder\Exception\SupplierOrderRefusedException;
 use Thelia\Model\SupplierOrder;
 use Twig\Environment;
@@ -134,7 +135,7 @@ final class ReplenishmentController
         try {
             $this->screen->settings()->save(false === $forecastDays ? 0 : $forecastDays, false === $coverageDays ? 0 : $coverageDays);
         } catch (InvalidReplenishmentSettingException) {
-            $this->errorRenderer->refuse($this->translator->trans('Replenishment settings'), $this->translator->trans('Both durations are a whole number of days above zero.'));
+            $this->errorRenderer->refuse($this->translator->trans('Replenishment settings'), $this->translator->trans('Both durations are a whole number of days, from 1 to %maximum%.', ['%maximum%' => ReplenishmentSettings::MAXIMUM_DAYS]));
 
             return $back;
         }

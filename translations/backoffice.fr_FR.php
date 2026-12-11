@@ -5005,7 +5005,7 @@ return [
     'Article' => 'Article',
     'Articles to order' => 'Articles à commander',
     'Attach a supplier' => 'Rattacher un fournisseur',
-    'Both durations are a whole number of days above zero.' => 'Les deux durées sont un nombre entier de jours supérieur à zéro.',
+    'Both durations are a whole number of days, from 1 to %maximum%.' => 'Les deux durées sont un nombre entier de jours, de 1 à %maximum%.',
     'by %quantity%' => 'par %quantity%',
     'Check at least one line with a quantity above zero.' => 'Cochez au moins une ligne avec une quantité supérieure à zéro.',
     'Closed from %start% to %end%.' => 'Fermé du %start% au %end%.',

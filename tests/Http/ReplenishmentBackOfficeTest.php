@@ -127,7 +127,7 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $after->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-in-draft"]', $alone->getId())), 'still listed, its draft shown');
     }
 
-    public function testTheSettingsRefuseADurationOfZero(): void
+    public function testTheSettingsRefuseADurationOutOfOneToTenYears(): void
     {
         $this->supplier('Replenishment settings');
         $token = $this->token($this->client->request('GET', self::LIST_URL));
@@ -136,9 +136,13 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('60', ConfigQuery::read(ReplenishmentSettings::FORECAST_DAYS));
         self::assertSame('15', ConfigQuery::read(ReplenishmentSettings::COVERAGE_DAYS));
 
-        $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '0', 'coverage_days' => '20']);
-        self::assertSame('60', ConfigQuery::read(ReplenishmentSettings::FORECAST_DAYS), 'nothing written');
-        self::assertSame('15', ConfigQuery::read(ReplenishmentSettings::COVERAGE_DAYS));
+        foreach ([['0', '20'], ['20', '3651']] as [$forecastDays, $coverageDays]) {
+            $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => $forecastDays, 'coverage_days' => $coverageDays]);
+            self::assertSame('60', ConfigQuery::read(ReplenishmentSettings::FORECAST_DAYS), 'nothing written');
+            self::assertSame('15', ConfigQuery::read(ReplenishmentSettings::COVERAGE_DAYS));
+        }
+
+        self::assertSame('3650', $this->client->request('GET', self::LIST_URL)->filter('#replenishment-coverage-days')->attr('max'));
     }
 
     public function testTheDashboardCardGivesTheFiguresOfTheScreenOnceASupplierExists(): void
