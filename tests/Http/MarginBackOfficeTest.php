@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Thelia package.
+ * http://www.thelia.net
+ *
+ * (c) OpenStudio <info@thelia.net>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace BackOfficeDefaultTwigBundle\Tests\Http;
+
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\Purchasing\Margin\MarginCalculator;
+use Thelia\Model\ConfigQuery;
+use Thelia\Model\Currency;
+use Thelia\Model\Order;
+use Thelia\Model\OrderStatus;
+use Thelia\Model\ProductPriceQuery;
+use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsSupplier;
+use Thelia\Model\Supplier;
+use Thelia\Test\FixtureFactory;
+use Thelia\Test\WebIntegrationTestCase;
+use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
+
+/**
+ * The margins of the back office: beside the prices of the combinations, on the order sheet and
+ * in the margin report, for the administrators who hold the right on the purchase prices and
+ * margins, and nowhere for the others.
+ */
+final class MarginBackOfficeTest extends WebIntegrationTestCase
+{
+    private const ALL = [AccessManager::VIEW, AccessManager::CREATE, AccessManager::UPDATE, AccessManager::DELETE];
+
+    private AdminSessionInjector $injector;
+
+    private FixtureFactory $factory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (ConfigQuery::read('active-admin-template') !== 'default-twig') {
+            self::markTestSkipped('The Twig back-office is not the active admin template of the test shop: its routes are not registered.');
+        }
+
+        if (!class_exists(MarginCalculator::class)) {
+            self::markTestSkipped('The core does not compute margins yet.');
+        }
+
+        $this->injector = new AdminSessionInjector();
+        $this->getService(EventDispatcherInterface::class)->addSubscriber($this->injector);
+        $this->factory = new FixtureFactory($this->getPropelConnection());
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->injector)) {
+            $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
+            $this->injector->clear();
+        }
+
+        parent::tearDown();
+    }
+
+    public function testTheCombinationShowsTheMarginOfItsPriceAndOfItsSalePrice(): void
+    {
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $saleElements = $this->costedSaleElements('10.000000');
+
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$saleElements->getProductId());
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $row = $crawler->filter(\sprintf('tbody[data-testid="combinations-row-%d"]', $saleElements->getId()));
+        self::assertSame('10.000000', $row->attr('data-bo-pse-margin-cost-value'));
+        $priceLine = $row->filter(\sprintf('[data-testid="combinations-margin-price-%d"]', $saleElements->getId()));
+        self::assertCount(1, $priceLine);
+        self::assertStringContainsString('15', $priceLine->text(), 'Sold 25 excl. tax, bought 10.');
+        self::assertStringContainsString('60', $priceLine->text());
+        self::assertStringContainsString('2.50', $priceLine->text());
+        self::assertCount(1, $row->filter(\sprintf('[data-testid="combinations-margin-sale-price-%d"]', $saleElements->getId())));
+        self::assertCount(0, $priceLine->filter('input'), 'The margin is shown, never a field that would be submitted.');
+    }
+
+    public function testWithoutTheRightOrWithoutCostNoMarginIsShown(): void
+    {
+        $costed = $this->costedSaleElements('10.000000');
+        $uncosted = $this->costedSaleElements(null);
+
+        $this->as([AdminResources::PRODUCT => self::ALL]);
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$costed->getProductId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-bo-pse-margin-target]'));
+        self::assertStringNotContainsString('10.000000', (string) $this->client->getResponse()->getContent());
+
+        $this->as([AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$uncosted->getProductId());
+        self::assertCount(0, $crawler->filter('[data-bo-pse-margin-target]'), 'Without cost: no margin, not a margin of zero.');
+    }
+
+    public function testTheOrderSheetShowsItsMarginToWhoMaySeeIt(): void
+    {
+        $order = $this->orderWithACost();
+
+        $this->as([AdminResources::ORDER => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $crawler = $this->client->request('GET', '/admin/order/update/'.$order->getId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString('15', $crawler->filter('[data-testid="order-margin-amount"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="order-margin-without-cost"]'), 'The line without cost is signalled.');
+
+        $this->as([AdminResources::ORDER => self::ALL]);
+        $crawler = $this->client->request('GET', '/admin/order/update/'.$order->getId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid="order-margin-card"]'));
+    }
+
+    public function testTheMarginReportIsOpenToTheRightOnThePurchasePricesOnly(): void
+    {
+        $this->orderWithACost();
+
+        $this->as([AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]);
+        $crawler = $this->client->request('GET', '/admin/reports/margin?period=today&by=product');
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(1, $crawler->filter('[data-testid="report-margin-table"]'));
+        self::assertStringContainsString('MARGIN-COSTED', $crawler->filter('[data-testid="report-margin-table"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="bo-nav-margin-report"]'));
+
+        $this->as([AdminResources::ORDER => self::ALL, AdminResources::EXPORT => self::ALL]);
+        $this->client->request('GET', '/admin/reports/margin');
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+    }
+
+    /**
+     * @param array<string, list<int>> $grants
+     */
+    private function as(array $grants): void
+    {
+        $admin = $this->factory->restrictedAdmin($grants);
+        $admin->eraseCredentials();
+        $this->injector->setAdmin($admin);
+    }
+
+    private function costedSaleElements(?string $cost): ProductSaleElements
+    {
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency());
+        $saleElements = $product->getDefaultSaleElements();
+        ProductPriceQuery::create()
+            ->filterByProductSaleElementsId($saleElements->getId())
+            ->filterByCurrencyId(Currency::getDefaultCurrency()->getId())
+            ->findOneOrCreate()
+            ->setPrice('25.000000')
+            ->setPromoPrice('20.000000')
+            ->setFromDefaultCurrency(0)
+            ->save($this->getPropelConnection());
+
+        if (null !== $cost) {
+            $supplier = (new Supplier())->setName('Margin supplier')->setCurrencyId(Currency::getDefaultCurrency()->getId());
+            $supplier->save($this->getPropelConnection());
+            (new ProductSaleElementsSupplier())
+                ->setSupplierId($supplier->getId())
+                ->setProductSaleElementsId($saleElements->getId())
+                ->setPrice($cost)
+                ->setIsMain(1)
+                ->save($this->getPropelConnection());
+        }
+
+        return $saleElements;
+    }
+
+    private function orderWithACost(): Order
+    {
+        $order = $this->factory->order(null, ['statusCode' => OrderStatus::CODE_PAID]);
+        $this->factory->orderProduct($order, ['productRef' => 'MARGIN-COSTED', 'title' => 'Margin costed', 'price' => '25.000000', 'promoPrice' => '25.000000'])
+            ->setUnitCost('10.000000')->save($this->getPropelConnection());
+        $this->factory->orderProduct($order, ['productRef' => 'MARGIN-UNCOSTED', 'title' => 'Margin uncosted', 'price' => '20.000000', 'promoPrice' => '20.000000']);
+
+        return $order;
+    }
+}
