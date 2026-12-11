@@ -1755,7 +1755,7 @@ return [
     'The quantity was changed to %quantity% to respect the minimum and the pack of the supplier.' => 'The quantity was changed to %quantity% to respect the minimum and the pack of the supplier.',
     'Sell and order from the supplier' => 'Sell and order from the supplier',
     'Out of stock, sales go on and are ordered from the supplier.' => 'Out of stock, sales go on and are ordered from the supplier.',
-    'link a supplier to it (Suppliers tab) before ordering it from the supplier at each sale.' => 'link a supplier to it (Suppliers tab) before ordering it from the supplier at each sale.',
+    'link an active supplier still ordered from to it (Suppliers tab) before ordering it from the supplier at each sale.' => 'link an active supplier still ordered from to it (Suppliers tab) before ordering it from the supplier at each sale.',
     'No supplier order was created for this order.' => 'No supplier order was created for this order.',
     'This order was cancelled after its supplier orders were sent: tell the supplier.' => 'This order was cancelled after its supplier orders were sent: tell the supplier.',
     'Tell the supplier' => 'Tell the supplier',

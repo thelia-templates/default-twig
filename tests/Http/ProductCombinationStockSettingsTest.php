@@ -287,7 +287,21 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
         $this->client->followRedirect();
         $danger = $this->client->getCrawler()->filter('[data-testid="bo-flash-danger"]')->text('');
         self::assertStringContainsString((string) $pse->getRef(), $danger);
-        self::assertStringContainsString('link a supplier to it (Suppliers tab)', $danger, 'The wording of the back office, translated.');
+        self::assertStringContainsString('link an active supplier still ordered from to it (Suppliers tab)', $danger, 'The wording of the back office, translated.');
+    }
+
+    public function testOrderingFromTheSupplierIsRefusedWhenItsOnlySupplierIsInactive(): void
+    {
+        $this->skipWithoutOrderingFromTheSupplier();
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+        $supplier = (new \Thelia\Model\Supplier())->setName('Inactive')->setCurrencyId((int) $this->defaultCurrency()->getId())->setActive(0);
+        $supplier->save($this->getPropelConnection());
+        (new \Thelia\Model\ProductSaleElementsSupplier())->setSupplierId((int) $supplier->getId())->setProductSaleElementsId((int) $pse->getId())->setIsMain(1)->save($this->getPropelConnection());
+
+        $this->postGrid($product, [$pse], ['out_of_stock_policy' => ['3']]);
+
+        self::assertSame(0, $this->freshSaleElement($pse)->getOutOfStockPolicy(), 'An inactive supplier is nobody to order from.');
     }
 
     public function testOrderingFromTheSupplierIsSavedOnACombinationWithASupplier(): void
@@ -517,7 +531,7 @@ final class ProductCombinationStockSettingsTest extends WebIntegrationTestCase
 
     private function skipWithoutOrderingFromTheSupplier(): void
     {
-        if (null === OutOfStockPolicy::tryFrom(3) || !class_exists(\Thelia\Model\ProductSaleElementsSupplierQuery::class)) {
+        if (null === OutOfStockPolicy::tryFrom(3) || !class_exists(\Thelia\Domain\Purchasing\Supplier\OrderingSupplierResolver::class)) {
             self::markTestSkipped('The core does not order from the suppliers at each sale yet.');
         }
     }

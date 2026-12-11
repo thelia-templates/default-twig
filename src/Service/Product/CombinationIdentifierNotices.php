@@ -47,12 +47,12 @@ final readonly class CombinationIdentifierNotices
      * stock): the message says which one, by its reference.
      */
     /**
-     * The combination was asked to be ordered from its supplier at each sale while no supplier
-     * is linked to it.
+     * The combination was asked to be ordered from its supplier at each sale while no supplier,
+     * active and still ordered from, is linked to it.
      */
     public function refusedOrderingWithoutSupplier(string $reference): void
     {
-        $this->refusedRow($reference, new \InvalidArgumentException($this->translator->trans('link a supplier to it (Suppliers tab) before ordering it from the supplier at each sale.')));
+        $this->refusedRow($reference, new \InvalidArgumentException($this->translator->trans('link an active supplier still ordered from to it (Suppliers tab) before ordering it from the supplier at each sale.')));
     }
 
     public function refusedRow(string $reference, \InvalidArgumentException $refusal): void

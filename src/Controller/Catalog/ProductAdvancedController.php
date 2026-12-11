@@ -63,6 +63,7 @@ use Thelia\Domain\Catalog\Quantity\QuantityRefusedException;
 use Thelia\Domain\Catalog\Quantity\QuantityRule;
 use Thelia\Domain\Catalog\Quantity\ReferenceUnitPriceCalculator;
 use Thelia\Domain\Catalog\Quantity\UnreadableQuantityException;
+use Thelia\Domain\Purchasing\Supplier\OrderingSupplierResolver;
 use Thelia\Model\AccessoryQuery;
 use Thelia\Model\Attribute;
 use Thelia\Model\AttributeAvQuery;
@@ -95,7 +96,6 @@ use Thelia\Model\ProductSaleElementsProductImageQuery;
 use Thelia\Model\ProductSaleElementsProductVideo;
 use Thelia\Model\ProductSaleElementsProductVideoQuery;
 use Thelia\Model\ProductSaleElementsQuery;
-use Thelia\Model\ProductSaleElementsSupplierQuery;
 use Thelia\Model\ProductVideoQuery;
 use Thelia\Model\Template;
 use Thelia\Model\TemplateQuery;
@@ -1516,14 +1516,9 @@ final class ProductAdvancedController
     }
 
     /**
-     * A field of the fold posted by place (mpn[], out_of_stock_policy[]) by an older copy of its section is a list:
-     * the value of a line is at its place. Named by the combination (mpn[12]), it is at the id.
-     *
-     * @param array<array-key, mixed> $posted
-     */
-    /**
-     * Ordering from the supplier at each sale (mode 3) needs a linked supplier, unless the
-     * combination already has the mode: nothing is changed behind the merchant.
+     * Ordering from the supplier at each sale (mode 3) needs a linked supplier, active and still
+     * ordered from, unless the combination already has the mode: nothing is changed behind the
+     * merchant.
      */
     private static function mayBeOrderedFromSupplier(mixed $askedPolicy, int $pseId): bool
     {
@@ -1534,9 +1529,15 @@ final class ProductAdvancedController
         $stored = ProductSaleElementsQuery::create()->filterById($pseId)->select('OutOfStockPolicy')->findOne();
 
         return self::ORDER_FROM_SUPPLIER_POLICY === (int) $stored
-            || ProductSaleElementsSupplierQuery::create()->filterByProductSaleElementsId($pseId)->exists();
+            || null !== (new OrderingSupplierResolver())->forSaleElement($pseId);
     }
 
+    /**
+     * A field of the fold posted by place (mpn[], out_of_stock_policy[]) by an older copy of its section is a list:
+     * the value of a line is at its place. Named by the combination (mpn[12]), it is at the id.
+     *
+     * @param array<array-key, mixed> $posted
+     */
     private static function onLineOf(array $posted, int $place, int $pseId): mixed
     {
         return $posted[array_is_list($posted) ? $place : $pseId] ?? null;

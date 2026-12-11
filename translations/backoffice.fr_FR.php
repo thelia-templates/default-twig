@@ -4969,7 +4969,7 @@ return [
     'The quantity was changed to %quantity% to respect the minimum and the pack of the supplier.' => 'La quantité a été portée à %quantity% pour respecter le minimum et le conditionnement du fournisseur.',
     'Sell and order from the supplier' => 'Vendre et commander au fournisseur',
     'Out of stock, sales go on and are ordered from the supplier.' => 'Rupture de stock, la vente continue et part en commande fournisseur.',
-    'link a supplier to it (Suppliers tab) before ordering it from the supplier at each sale.' => 'rattachez-lui un fournisseur (onglet Fournisseurs) avant de la commander au fournisseur à chaque vente.',
+    'link an active supplier still ordered from to it (Suppliers tab) before ordering it from the supplier at each sale.' => 'rattachez-lui un fournisseur actif et encore commandé (onglet Fournisseurs) avant de la commander au fournisseur à chaque vente.',
     'No supplier order was created for this order.' => 'Aucune commande fournisseur n\'a été créée pour cette commande.',
     'This order was cancelled after its supplier orders were sent: tell the supplier.' => 'Cette commande a été annulée après l\'envoi de ses commandes fournisseur : prévenez le fournisseur.',
     'Tell the supplier' => 'Prévenir le fournisseur',
