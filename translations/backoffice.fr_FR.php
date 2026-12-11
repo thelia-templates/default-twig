@@ -4850,4 +4850,6 @@ return [
     'This closure does not belong to the supplier.' => 'Cette fermeture n\'appartient pas au fournisseur.',
     'An inactive supplier cannot be linked to a combination.' => 'Un fournisseur inactif ne peut pas être rattaché à une déclinaison.',
     'An amount must be under 10,000,000,000.' => 'Un montant doit rester sous 10 000 000 000.',
+    'This supplier is already linked to this combination: change its line instead.' => 'Ce fournisseur est déjà rattaché à cette déclinaison : modifiez plutôt sa ligne.',
+    'disabled, no longer ordered' => 'désactivé, n\'est plus commandé',
 ];

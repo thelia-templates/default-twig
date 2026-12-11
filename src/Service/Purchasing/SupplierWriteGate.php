@@ -24,6 +24,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Domain\Purchasing\Exception\InvalidSupplierDataException;
+use Thelia\Domain\Purchasing\Exception\SupplierAlreadyLinkedException;
 use Thelia\Domain\Purchasing\Exception\SupplierHasOrdersException;
 use Thelia\Domain\Purchasing\Exception\SupplierLinkNotFoundException;
 use Thelia\Domain\Purchasing\Exception\SupplierNotFoundException;
@@ -67,7 +68,7 @@ final readonly class SupplierWriteGate
 
         try {
             $written = $write();
-        } catch (InvalidSupplierDataException|SupplierNotFoundException|SupplierLinkNotFoundException|SupplierHasOrdersException $refusal) {
+        } catch (InvalidSupplierDataException|SupplierAlreadyLinkedException|SupplierNotFoundException|SupplierLinkNotFoundException|SupplierHasOrdersException $refusal) {
             $this->errorRenderer->refuse($this->translator->trans($actionLabel), $this->refusalMessage($refusal));
 
             return $redirect;
@@ -90,6 +91,7 @@ final readonly class SupplierWriteGate
         return match (true) {
             $refusal instanceof SupplierNotFoundException => $this->translator->trans('This supplier does not exist.'),
             $refusal instanceof SupplierLinkNotFoundException => $this->translator->trans('This supplier link or combination does not exist.'),
+            $refusal instanceof SupplierAlreadyLinkedException => $this->translator->trans('This supplier is already linked to this combination: change its line instead.'),
             $refusal instanceof SupplierHasOrdersException => $this->translator->trans('This supplier has orders and cannot be deleted. Deactivate it instead.'),
             default => $this->translator->trans($refusal->getMessage()),
         };

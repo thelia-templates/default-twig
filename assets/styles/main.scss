@@ -3811,6 +3811,11 @@ form[data-bo-unsaved-changes-dirty] .bo-group-prices__discard {
     overflow-wrap: anywhere;
 }
 
+// Supplier picker of a combination line (product Suppliers tab): wide enough to read a name and its currency.
+.bo-product-supplier-select {
+    min-width: 16rem;
+}
+
 // Configuration page (grouped settings cards)
 @import "settings-page";
 

@@ -381,6 +381,45 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertNotSame(403, $this->client->getResponse()->getStatusCode(), 'With the update right on the suppliers it goes on to the file checks.');
     }
 
+    public function testASupplierAlreadyLinkedToACombinationIsNotOfferedAgainAndKeepsItsLine(): void
+    {
+        [$product, $sizes] = $this->product(2);
+        $linked = $this->supplier('Linked');
+        $free = $this->supplier('Free');
+        $link = $this->links->attach((int) $linked->getId(), (int) $sizes[0]->getId(), new SupplierLinkData(supplierRef: 'KEEP', leadTimeDays: 4));
+        $tab = '/admin/products/'.$product->getId().'/suppliers';
+
+        $crawler = $this->client->request('GET', $tab);
+        $offered = static fn (string $testId, int $supplierId): int => $crawler->filter('[data-testid="'.$testId.'"] select[name="supplier_id"] option[value="'.$supplierId.'"]')->count();
+        self::assertSame(0, $offered('product-supplier-add-'.$sizes[0]->getId(), (int) $linked->getId()), 'Not offered on the combination that has it.');
+        self::assertSame(1, $offered('product-supplier-add-'.$sizes[0]->getId(), (int) $free->getId()));
+        self::assertSame(1, $offered('product-supplier-add-'.$sizes[1]->getId(), (int) $linked->getId()), 'Still offered on the other combination.');
+
+        $this->client->request('POST', $tab, ['_token' => $this->sessionToken(), 'supplier_id' => $linked->getId(), 'product_sale_elements_id' => $sizes[0]->getId()]);
+
+        ProductSaleElementsSupplierTableMap::clearInstancePool();
+        $stored = ProductSaleElementsSupplierQuery::create()->findPk($link->getId());
+        self::assertSame('KEEP', $stored?->getSupplierRef(), 'The line is not overwritten.');
+        self::assertSame(4, (int) $stored?->getLeadTimeDays());
+        self::assertSame(1, ProductSaleElementsSupplierQuery::create()->filterBySupplierId($linked->getId())->filterByProductSaleElementsId($sizes[0]->getId())->count());
+    }
+
+    public function testADisabledSupplierThatStaysMainSaysItIsNoLongerOrdered(): void
+    {
+        [$product, $sizes] = $this->product(1);
+        $supplier = $this->supplier('Dormant');
+        $this->links->attach((int) $supplier->getId(), (int) $sizes[0]->getId(), new SupplierLinkData());
+        $tab = '/admin/products/'.$product->getId().'/suppliers';
+
+        self::assertCount(0, $this->client->request('GET', $tab)->filter('[data-testid="product-supplier-main-disabled"]'));
+
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/toggle-active', ['_token' => $this->sessionToken()]);
+        $crawler = $this->client->request('GET', $tab);
+
+        self::assertCount(1, $crawler->filter('[data-testid="product-supplier-main"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="product-supplier-main-disabled"]'));
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name));

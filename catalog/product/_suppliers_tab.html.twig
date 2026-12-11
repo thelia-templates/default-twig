@@ -47,7 +47,7 @@
                                 <td>
                                     {{ link.supplier_name }}
                                     {% if link.is_main %}<span class="badge text-bg-primary ms-1" data-testid="product-supplier-main">{{ 'Main'|trans }}</span>{% endif %}
-                                    {% if not link.supplier_active %}<span class="badge text-bg-secondary ms-1">{{ 'Inactive'|trans }}</span>{% endif %}
+                                    {% if not link.supplier_active %}<span class="badge text-bg-secondary ms-1">{{ 'Inactive'|trans }}</span>{% if link.is_main %}<span class="small text-muted ms-1" data-testid="product-supplier-main-disabled">{{ 'disabled, no longer ordered'|trans }}</span>{% endif %}{% endif %}
                                     <div class="small text-muted">
                                         {% if link.retained_lead_time.known %}
                                             {{ 'Lead time: %days% day(s)'|trans({'%days%': link.retained_lead_time.days}) }}
@@ -96,13 +96,15 @@
                                 </td>
                             </tr>
                         {% endfor %}
-                        {% if can_update and supplier_choices is not empty %}
+                        {% set linked_supplier_ids = combination.links|map(link => link.supplier_id) %}
+                        {% set linkable_suppliers = supplier_choices|filter(choice => choice.id not in linked_supplier_ids) %}
+                        {% if can_update and linkable_suppliers is not empty %}
                             {% set formId = 'product-supplier-add-' ~ combination.id %}
                             <tr class="bo-product-supplier-add" data-testid="product-supplier-add-{{ combination.id }}">
                                 <td>
-                                    <select form="{{ formId }}" name="supplier_id" class="form-select form-select-sm" aria-label="{{ 'Supplier to link'|trans }}" required>
+                                    <select form="{{ formId }}" name="supplier_id" class="form-select form-select-sm bo-product-supplier-select" aria-label="{{ 'Supplier to link'|trans }}" required>
                                         <option value="">{{ 'Link a supplier'|trans }}</option>
-                                        {% for choice in supplier_choices %}
+                                        {% for choice in linkable_suppliers %}
                                             <option value="{{ choice.id }}">{{ choice.name }} ({{ choice.currency }})</option>
                                         {% endfor %}
                                     </select>
