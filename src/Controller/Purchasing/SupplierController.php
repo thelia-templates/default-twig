@@ -32,11 +32,13 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Domain\Purchasing\Exception\InvalidSupplierDataException;
+use Thelia\Domain\Purchasing\Exception\SupplierLinkNotFoundException;
 use Thelia\Domain\Purchasing\Exception\SupplierNotFoundException;
 use Thelia\Domain\Purchasing\Supplier\SupplierData;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkData;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkService;
 use Thelia\Domain\Purchasing\Supplier\SupplierService;
+use Thelia\Model\ProductSaleElementsQuery;
 use Twig\Environment;
 
 /**
@@ -133,7 +135,7 @@ final class SupplierController
 
         try {
             $line = $this->quickCreated($request);
-        } catch (InvalidSupplierDataException|SupplierNotFoundException $refusal) {
+        } catch (InvalidSupplierDataException|SupplierNotFoundException|SupplierLinkNotFoundException $refusal) {
             return new JsonResponse(['error' => $this->gate->refusalMessage($refusal)], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -250,6 +252,20 @@ final class SupplierController
 
     private function quickCreated(Request $request): string
     {
+        // The combination is checked before the supplier is created: a refusal leaves nothing behind.
+        $combinationId = (int) $request->request->get('product_sale_elements_id', 0);
+        $productId = (int) $request->request->get('product_id', 0);
+        if ($combinationId > 0) {
+            $combination = ProductSaleElementsQuery::create()->filterById($combinationId);
+            if ($productId > 0) {
+                $combination->filterByProductId($productId);
+            }
+
+            if (!$combination->exists()) {
+                throw SupplierLinkNotFoundException::forSaleElements($combinationId);
+            }
+        }
+
         $currencyId = (int) $request->request->get('currency_id', 0);
         $supplier = $this->service->create(new SupplierData(
             name: (string) $request->request->get('name', ''),
@@ -257,7 +273,6 @@ final class SupplierController
         ));
         $request->attributes->set('_created_supplier_id', (int) $supplier->getId());
 
-        $combinationId = (int) $request->request->get('product_sale_elements_id', 0);
         if ($combinationId > 0) {
             $this->links->attach((int) $supplier->getId(), $combinationId, new SupplierLinkData());
         }

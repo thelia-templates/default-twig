@@ -235,6 +235,21 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(1, (int) ProductSaleElementsSupplierQuery::create()->filterBySupplierId($supplier->getId())->findOne()?->getIsMain());
     }
 
+    public function testAQuickCreationForAnUnknownCombinationCreatesNothing(): void
+    {
+        [$product] = $this->product(1);
+        [, $otherSaleElements] = $this->product(1);
+        $token = $this->sessionToken();
+
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $token, 'name' => 'Ghost One', 'product_id' => $product->getId(), 'product_sale_elements_id' => 999999]);
+        self::assertTrue($this->client->getResponse()->isRedirect(), 'Back on the product, the refusal shown.');
+        self::assertNull(SupplierQuery::create()->findOneByName('Ghost One'));
+
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $token, 'name' => 'Ghost Two', 'product_id' => $product->getId(), 'product_sale_elements_id' => $otherSaleElements[0]->getId()], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(422, $this->client->getResponse()->getStatusCode(), 'A combination of another product is refused, not a server error.');
+        self::assertNull(SupplierQuery::create()->findOneByName('Ghost Two'));
+    }
+
     public function testAQuickCreationAskedInJsonAnswersTheNewSupplier(): void
     {
         $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $this->sessionToken(), 'name' => 'Json One'], [], ['HTTP_ACCEPT' => 'application/json']);
