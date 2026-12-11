@@ -88,6 +88,7 @@ import BoVirtualToggleController from './controllers/bo-virtual-toggle_controlle
 import BootstrapBridgeController from './controllers/bootstrap-bridge_controller.js';
 import BoPostLinkController from './controllers/bo-post-link_controller.js';
 import BoFreeShippingController from './controllers/bo-free-shipping_controller.js';
+import BoReplenishmentGroupController from './controllers/bo-replenishment-group_controller.js';
 import ConfirmModalController from './controllers/confirm-modal_controller.js';
 import BoSearchShortcutController from './controllers/bo-search-shortcut_controller.js';
 import BoSettingsFilterController from './controllers/bo-settings-filter_controller.js';
@@ -179,6 +180,7 @@ app.register('bo-virtual-toggle', BoVirtualToggleController);
 app.register('bootstrap-bridge', BootstrapBridgeController);
 app.register('bo-post-link', BoPostLinkController);
 app.register('bo-free-shipping', BoFreeShippingController);
+app.register('bo-replenishment-group', BoReplenishmentGroupController);
 app.register('confirm-modal', ConfirmModalController);
 app.register('bo-search-shortcut', BoSearchShortcutController);
 app.register('bo-settings-filter', BoSettingsFilterController);

@@ -1,0 +1,224 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'To order'|trans }}{% endblock %}
+{% block body_testid %}replenishment-list{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Purchasing'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'To order'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% set token = assignToken() %}
+    <div class="container-fluid" data-testid="replenishment-page">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h1 class="h3 mb-0">{{ 'To order'|trans }}</h1>
+            <span class="text-body-secondary small" data-testid="replenishment-count">{{ '%count% article(s) to order'|trans({'%count%': to_order_count}) }}</span>
+        </div>
+
+        <p class="text-muted">{{ 'The articles whose stock and expected quantity are at their low stock threshold, or do not cover the sales forecast until a delivery. The quantity covers the average daily sales of the last %forecast% days, until the delivery and over %coverage% days after it; it is raised to the minimum of the supplier, then rounded up to its pack. Nothing is sent: the orders are created as drafts.'|trans({'%forecast%': forecast_days, '%coverage%': coverage_days}) }}</p>
+
+        {% if paged %}
+            <form method="get" action="{{ path('admin.replenishment.list') }}" class="row g-2 mb-3" data-testid="replenishment-supplier-filter">
+                <div class="col-md-6">
+                    <label class="form-label" for="replenishment-supplier">{{ 'Supplier'|trans }}</label>
+                    <select name="supplier" id="replenishment-supplier" class="form-select">
+                        {% for choice in choices %}
+                            <option value="{{ choice.key }}"{% if choice.key == shown %} selected{% endif %}>{{ choice.name ?? 'Without supplier'|trans }} ({{ choice.count }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-outline-primary w-100">{{ 'Show'|trans }}</button>
+                </div>
+            </form>
+        {% endif %}
+
+        {% if groups is empty %}
+            <div class="card" data-testid="replenishment-empty">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-check2-circle fs-1 text-muted" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">{{ 'Nothing to order'|trans }}</h2>
+                    <p class="text-muted mb-0">{{ 'Every article is above its low stock threshold and covers its sales until a delivery.'|trans }}</p>
+                </div>
+            </div>
+        {% else %}
+            <form method="post" action="{{ path('admin.replenishment.create-orders') }}" data-testid="replenishment-form">
+                <input type="hidden" name="_token" value="{{ token }}">
+
+                {% for group in groups %}
+                    {% set with_supplier = group.supplier_id is not null %}
+                    <div class="card shadow-sm mb-3" data-testid="replenishment-group" data-group="{{ group.key }}"
+                         {% if with_supplier %}data-controller="bo-replenishment-group" data-bo-replenishment-group-supplier-value="{{ group.supplier_id }}" data-bo-replenishment-group-free-shipping-value="{{ group.free_shipping ?? '' }}" data-bo-replenishment-group-currency-value="{{ group.currency_code ?? '' }}" data-bo-replenishment-group-locale-value="{{ app.request.locale|replace({'_': '-'}) }}"{% endif %}>
+                        <div class="card-header bg-body-tertiary d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <h2 class="h6 mb-0 d-flex align-items-center gap-2">
+                                {% if with_supplier and can_create %}
+                                    <input type="checkbox" class="form-check-input mt-0" data-bo-replenishment-group-target="all" data-action="change->bo-replenishment-group#toggleAll" aria-label="{{ 'Select the lines of %name%'|trans({'%name%': group.name}) }}" data-testid="replenishment-group-check">
+                                {% endif %}
+                                {% if with_supplier %}
+                                    <a href="{{ path('admin.supplier.view', {id: group.supplier_id}) }}" class="text-decoration-none">{{ group.name }}</a>
+                                {% else %}
+                                    {{ 'Without supplier'|trans }}
+                                {% endif %}
+                                <span class="badge text-bg-light">{{ group.lines|length }}</span>
+                            </h2>
+                            {% if with_supplier and group.total is not null %}
+                                <div class="small text-end" data-testid="replenishment-group-totals">
+                                    {{ 'Total'|trans }} <strong data-bo-replenishment-group-target="total" data-testid="replenishment-group-total">{{ group.total|format_currency(group.currency_code ?? 'EUR') }}</strong>
+                                    {% if group.free_shipping is not null %}
+                                        <span class="ms-2 text-body-secondary" data-testid="replenishment-group-free-shipping">
+                                            {{ 'Free shipping from %amount%'|trans({'%amount%': group.free_shipping|format_currency(group.currency_code ?? 'EUR')}) }} ·
+                                            <span data-bo-replenishment-group-target="remaining" data-left-template="{{ '%amount% left'|trans }}" data-reached-text="{{ 'reached'|trans }}">{% if group.remaining > 0 %}{{ '%amount% left'|trans({'%amount%': group.remaining|format_currency(group.currency_code ?? 'EUR')}) }}{% else %}{{ 'reached'|trans }}{% endif %}</span>
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        {% if group.closure %}
+                            <div class="alert alert-warning rounded-0 border-start-0 border-end-0 mb-0 py-2 small" data-testid="replenishment-group-closure">
+                                <i class="bi bi-calendar-x me-1" aria-hidden="true"></i>
+                                {% if group.order_before %}
+                                    {{ 'Closed from %start% to %end%, order before %before%.'|trans({'%start%': group.closure.startsOn|format_date('medium'), '%end%': group.closure.endsOn|format_date('medium'), '%before%': group.order_before|format_date('medium')}) }}
+                                {% else %}
+                                    {{ 'Closed from %start% to %end%.'|trans({'%start%': group.closure.startsOn|format_date('medium'), '%end%': group.closure.endsOn|format_date('medium')}) }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        {% if not with_supplier %}
+                            <p class="small text-body-secondary px-3 pt-2 mb-0">{{ 'These articles have no active supplier to order from: attach one on the product sheet.'|trans }}</p>
+                        {% endif %}
+
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        {% if with_supplier and can_create %}<th scope="col" class="text-center" style="width: 2.5rem"><span class="visually-hidden">{{ 'Select'|trans }}</span></th>{% endif %}
+                                        <th scope="col">{{ 'Article'|trans }}</th>
+                                        <th scope="col" class="text-end">{{ 'Stock'|trans }}</th>
+                                        <th scope="col" class="text-end">{{ 'Expected'|trans }}</th>
+                                        <th scope="col" class="text-end">{{ 'Sales per day'|trans }}</th>
+                                        <th scope="col" class="text-end">{{ 'Lead time'|trans }}</th>
+                                        <th scope="col" class="text-end" style="width: 9rem">{{ 'Quantity'|trans }}</th>
+                                        {% if with_supplier %}<th scope="col" style="width: 13rem">{{ 'Order from'|trans }}</th>{% endif %}
+                                        {% if with_supplier and show_prices %}<th scope="col" class="text-end">{{ 'Unit price'|trans }}</th>{% endif %}
+                                        {% if not with_supplier and can_link %}<th scope="col"><span class="visually-hidden">{{ 'Actions'|trans }}</span></th>{% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for line in group.lines %}
+                                        <tr data-testid="replenishment-line" data-combination="{{ line.id }}"{% if with_supplier %} data-bo-replenishment-group-target="line" data-price="{{ line.unit_price ?? '' }}"{% endif %}>
+                                            {% if with_supplier and can_create %}
+                                                <td class="text-center">
+                                                    <input type="checkbox" class="form-check-input" name="lines[{{ line.id }}][selected]" value="1"{% if line.checked %} checked{% endif %}
+                                                           data-bo-replenishment-group-target="check" data-action="change->bo-replenishment-group#refresh"
+                                                           aria-label="{{ 'Order %ref%'|trans({'%ref%': line.ref}) }}" data-testid="replenishment-line-check">
+                                                </td>
+                                            {% endif %}
+                                            <td>
+                                                <a href="{{ path('admin.products.update', {product_id: line.product_id}) }}" class="text-decoration-none">{{ line.title }}</a>
+                                                {% if line.label %}<span class="text-body-secondary"> · {{ line.label }}</span>{% endif %}
+                                                <div class="small text-body-secondary">{{ line.ref }}{% if line.supplier_ref %} · {{ 'Supplier ref.'|trans }} {{ line.supplier_ref }}{% endif %}</div>
+                                            </td>
+                                            <td class="text-end" dir="ltr">
+                                                {{ line.stock|format_quantity(line.decimals, line.unit_code) }}
+                                                <div class="small text-body-secondary">{{ 'threshold %threshold%'|trans({'%threshold%': line.threshold|format_quantity(line.decimals, line.unit_code)}) }}</div>
+                                            </td>
+                                            <td class="text-end" dir="ltr" data-testid="replenishment-line-expected">
+                                                {{ line.expected|format_quantity(line.decimals, line.unit_code) }}
+                                                {% if line.in_draft > 0 %}
+                                                    <div><span class="badge text-bg-info" data-testid="replenishment-line-in-draft">{{ '%quantity% in draft'|trans({'%quantity%': line.in_draft|format_quantity(line.decimals, line.unit_code)}) }}</span></div>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end" dir="ltr">{{ line.per_day|format_number({fraction_digit: 2}) }}</td>
+                                            <td class="text-end" data-testid="replenishment-line-lead-time">
+                                                {% if line.lead_days is null %}
+                                                    <span class="text-body-secondary">{{ 'unknown lead time'|trans }}</span>
+                                                {% else %}
+                                                    {{ '%count% day(s)'|trans({'%count%': line.lead_days}) }}
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end">
+                                                {% if with_supplier and can_create %}
+                                                    <input type="number" class="form-control form-control-sm text-end" name="lines[{{ line.id }}][quantity]" value="{{ line.quantity }}" min="0" step="{{ line.step }}"
+                                                           data-bo-replenishment-group-target="quantity" data-action="input->bo-replenishment-group#refresh"
+                                                           aria-label="{{ 'Quantity of %ref%'|trans({'%ref%': line.ref}) }}" data-testid="replenishment-line-quantity">
+                                                {% else %}
+                                                    <span data-testid="replenishment-line-quantity">{{ line.quantity|format_quantity(line.decimals, line.unit_code) }}</span>
+                                                {% endif %}
+                                                {% if line.minimum or line.pack %}
+                                                    <div class="small text-body-secondary">
+                                                        {% if line.minimum %}{{ 'min. %quantity%'|trans({'%quantity%': line.minimum|format_quantity(line.decimals, line.unit_code)}) }}{% endif %}
+                                                        {% if line.pack %}{{ 'by %quantity%'|trans({'%quantity%': line.pack|format_quantity(line.decimals, line.unit_code)}) }}{% endif %}
+                                                    </div>
+                                                {% endif %}
+                                            </td>
+                                            {% if with_supplier %}
+                                                <td>
+                                                    {% if can_create and line.linked|length > 1 %}
+                                                        <select class="form-select form-select-sm" name="lines[{{ line.id }}][supplier]" data-bo-replenishment-group-target="supplier" data-action="change->bo-replenishment-group#refresh" aria-label="{{ 'Supplier of %ref%'|trans({'%ref%': line.ref}) }}" data-testid="replenishment-line-supplier">
+                                                            {% for linked in line.linked %}
+                                                                <option value="{{ linked.id }}"{% if linked.id == line.supplier_id %} selected{% endif %}>{{ linked.name }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    {% else %}
+                                                        {% if can_create %}<input type="hidden" name="lines[{{ line.id }}][supplier]" value="{{ line.supplier_id }}" data-bo-replenishment-group-target="supplier">{% endif %}
+                                                        <span class="small">{{ group.name }}</span>
+                                                    {% endif %}
+                                                </td>
+                                            {% endif %}
+                                            {% if with_supplier and show_prices %}
+                                                <td class="text-end" dir="ltr">{{ line.unit_price is null ? '-' : line.unit_price|format_currency(group.currency_code ?? 'EUR') }}</td>
+                                            {% endif %}
+                                            {% if not with_supplier and can_link %}
+                                                <td class="text-end">
+                                                    <a href="{{ path('admin.products.update', {product_id: line.product_id, current_tab: 'suppliers'}) }}" class="btn btn-sm btn-outline-secondary" data-testid="replenishment-line-attach">{{ 'Attach a supplier'|trans }}</a>
+                                                </td>
+                                            {% endif %}
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {% endfor %}
+
+                {% if can_create %}
+                    <div class="d-flex justify-content-end mb-4">
+                        <button type="submit" class="btn btn-primary" data-testid="replenishment-create-orders">
+                            <i class="bi bi-cart-plus" aria-hidden="true"></i> {{ 'Create the orders'|trans }}
+                        </button>
+                    </div>
+                {% endif %}
+            </form>
+        {% endif %}
+
+        {% if can_update %}
+            <div class="card mt-4" data-testid="replenishment-settings">
+                <div class="card-header bg-body-tertiary"><h2 class="h6 mb-0">{{ 'Settings'|trans }}</h2></div>
+                <div class="card-body">
+                    <form method="post" action="{{ path('admin.replenishment.settings') }}" class="row g-3 align-items-end">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <div class="col-md-4">
+                            <label class="form-label" for="replenishment-forecast-days">{{ 'Days of sales averaged'|trans }}</label>
+                            <input type="number" class="form-control" id="replenishment-forecast-days" name="forecast_days" value="{{ forecast_days }}" min="1" step="1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="replenishment-coverage-days">{{ 'Days of sales covered after the delivery'|trans }}</label>
+                            <input type="number" class="form-control" id="replenishment-coverage-days" name="coverage_days" value="{{ coverage_days }}" min="1" step="1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-outline-primary" data-testid="replenishment-settings-save">{{ 'Save'|trans }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
