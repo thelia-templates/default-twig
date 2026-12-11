@@ -20,10 +20,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouterInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Domain\Purchasing\Replenishment\LateSupplierOrderCounter;
-use Thelia\Domain\Purchasing\Replenishment\ReplenishmentCalculator;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentGroup;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentItem;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentPlan;
+use Thelia\Domain\Purchasing\Replenishment\ReplenishmentPlanCache;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
 use Thelia\Model\CurrencyQuery;
 
@@ -51,7 +51,7 @@ final readonly class ReplenishmentScreen
     public const SUPPLIER_ORDER_LIST_ROUTE = 'admin.supplier_order.list';
 
     public function __construct(
-        private ReplenishmentCalculator $calculator,
+        private ReplenishmentPlanCache $plans,
         private LateSupplierOrderCounter $lateOrders,
         private ReplenishmentSettings $settings,
         private ReplenishmentRepository $repository,
@@ -60,9 +60,10 @@ final readonly class ReplenishmentScreen
     ) {
     }
 
+    /** The plan computed now; kept a few minutes for the dashboard. */
     public function plan(): ReplenishmentPlan
     {
-        return $this->calculator->compute(new \DateTimeImmutable('today'));
+        return $this->plans->refresh(new \DateTimeImmutable('today'));
     }
 
     /**
@@ -124,14 +125,15 @@ final readonly class ReplenishmentScreen
 
     /**
      * The figures of the purchasing card of the dashboard: the articles the screen proposes to
-     * order, and the sent supplier orders expected before today.
+     * order, and the sent supplier orders expected before today. The count comes from the plan
+     * kept a few minutes, not computed at each visit.
      *
      * @return array{to_order: int, late_orders: int, to_order_url: string, late_orders_url: string|null}
      */
     public function dashboard(): array
     {
         return [
-            'to_order' => self::toOrderCount($this->plan()),
+            'to_order' => self::toOrderCount($this->plans->plan(new \DateTimeImmutable('today'))),
             'late_orders' => $this->lateOrders->count(new \DateTimeImmutable('today')),
             'to_order_url' => $this->router->generate('admin.replenishment.list'),
             'late_orders_url' => $this->supplierOrderListUrl(),
