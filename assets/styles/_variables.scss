@@ -67,7 +67,7 @@ $input-placeholder-color: #b3b9c0;
 $form-label-margin-bottom: .5rem;
 $form-label-font-weight: 500;
 $form-label-color: #2c2c2c;
-$form-text-color: #6c757d;
+$form-text-color: $body-secondary-color;
 $form-text-margin-top: .4rem;
 $form-text-font-size: .8rem;
 
@@ -103,7 +103,7 @@ $breadcrumb-padding-x: 0;
 $breadcrumb-margin-bottom: 1.25rem;
 $breadcrumb-font-size: .85rem;
 $breadcrumb-divider-color: #adb5bd;
-$breadcrumb-active-color: #6c757d;
+$breadcrumb-active-color: $body-secondary-color;
 
 // Tables - zebra + hover + neutral header
 $table-bg: transparent;

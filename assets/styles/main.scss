@@ -116,7 +116,7 @@ main[data-testid="bo-main"] h1 {
     &:disabled,
     &[readonly] {
         background-color: #f5f6f8;
-        color: #6c757d;
+        color: $body-secondary-color;
         box-shadow: none;
     }
 }
@@ -129,7 +129,7 @@ textarea.form-control {
 .input-group-text {
     background-color: #fafbfc;
     border-color: #c6cbd1;
-    color: #6c757d;
+    color: $body-secondary-color;
 }
 
 .form-check-input {
@@ -437,7 +437,7 @@ button.btn {
             font-size: .85rem;
             text-transform: uppercase;
             letter-spacing: .03em;
-            color: #6c757d;
+            color: $body-secondary-color;
             white-space: nowrap;
         }
     }
@@ -550,7 +550,7 @@ td.bo-datatable__details-col {
     dt {
         font-size: .8rem;
         font-weight: 600;
-        color: #6c757d;
+        color: $body-secondary-color;
         margin-bottom: .15rem;
     }
 
@@ -1537,7 +1537,8 @@ $bo-sortable-sticky-state: inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-
 }
 
 .btn-check:checked + .btn .bo-segmented__count {
-    background: rgba(255, 255, 255, .3);
+    // Darker than the selected button, not lighter: a white count on a light veil read 3.74.
+    background: rgba(0, 0, 0, .25);
 }
 
 // A single, dense list row — one line, ~40px tall.
@@ -1638,7 +1639,7 @@ $bo-sortable-sticky-state: inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-
         padding: .05rem .4rem;
         border-radius: 4px;
         background: #f0f2f4;
-        color: #6c757d;
+        color: $body-secondary-color;
     }
 
     // Marks a module past orders were placed with: it can be deactivated, never deleted.
@@ -1669,7 +1670,7 @@ $bo-sortable-sticky-state: inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-
         white-space: nowrap;
         font-size: .78rem;
         font-weight: 400;
-        color: #9aa0a8;
+        color: $body-secondary-color;
 
         // A faint separator makes the code name clearly lead, ahead of the title.
         &::before {
@@ -2354,15 +2355,15 @@ tr.bo-order-row--urgent {
 }
 .bo-kpi__delta--up {
     background-color: rgba(92, 184, 92, 0.12);
-    color: #2e7d32;
+    color: #1e6b26; // 5.57 on its tinted background
 }
 .bo-kpi__delta--down {
     background-color: rgba(220, 53, 69, 0.12);
-    color: #c62828;
+    color: #b3261e; // 5.14 on its tinted background
 }
 .bo-kpi__delta--flat {
     background-color: rgba(108, 117, 125, 0.12);
-    color: #6c757d;
+    color: $body-secondary-color;
 }
 .bo-kpi__delta i {
     font-size: 1rem;
