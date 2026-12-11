@@ -25,6 +25,7 @@ use Thelia\Domain\Purchasing\Supplier\SupplierService;
 use Thelia\Model\Admin;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
+use Thelia\Model\ImportQuery;
 use Thelia\Model\Map\ProductSaleElementsSupplierTableMap;
 use Thelia\Model\Map\SupplierTableMap;
 use Thelia\Model\Product;
@@ -313,6 +314,26 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString((string) $other->getRef(), $table, 'The filter is ignored: the products of no supplier are listed too.');
         self::assertCount(0, $crawler->filter('[data-testid="product-filter-supplier"]'), 'The selector is not rendered.');
         self::assertStringNotContainsString('Hidden Filter', (string) $this->client->getResponse()->getContent(), 'The name of the supplier is not sent.');
+    }
+
+    public function testTheSupplierLinksImportNeedsTheRightToUpdateTheSuppliers(): void
+    {
+        $import = ImportQuery::create()->findOneByRef('thelia.import.supplier_links');
+        self::assertNotNull($import);
+        $token = $this->sessionToken();
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::IMPORT => self::ALL, AdminResources::SUPPLIER => [AccessManager::VIEW]]));
+
+        $crawler = $this->client->request('GET', '/admin/import/'.$import->getId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $formAction = '/admin/import/'.$import->getId();
+        self::assertCount(0, $crawler->filter('form[action$="'.$formAction.'"][method="post"] [type="submit"]'), 'No launch is offered.');
+
+        $this->client->request('POST', $formAction, ['_token' => $token]);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode(), 'The right on the imports is not enough.');
+
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::IMPORT => self::ALL, AdminResources::SUPPLIER => self::ALL]));
+        $this->client->request('POST', $formAction, ['_token' => $token]);
+        self::assertNotSame(403, $this->client->getResponse()->getStatusCode(), 'With the update right on the suppliers it goes on to the file checks.');
     }
 
     private function supplier(string $name): Supplier

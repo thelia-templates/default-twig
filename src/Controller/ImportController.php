@@ -29,7 +29,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\DataTransfer\Import\ResourceRestrictedImportInterface;
 use Thelia\Domain\DataTransfer\ImportHandler;
+use Thelia\Model\Import;
 use Twig\Environment;
 
 /**
@@ -74,8 +76,9 @@ final readonly class ImportController
             'allowed_extensions' => implode(', ', $this->importHandler->getAcceptedExtensions()),
             'allowed_mime_types' => implode(', ', $this->importHandler->getAcceptedMimeTypes()),
             'has_template' => $this->importTemplateBuilder->columnsFor($import) !== [],
-            // Running an import needs the right to change the imports.
-            'can_import' => $this->access->can(AdminResources::IMPORT, AccessManager::UPDATE),
+            // Running an import needs the right to change the imports, and the one on what it writes.
+            'can_import' => $this->access->can(AdminResources::IMPORT, AccessManager::UPDATE)
+                && (null === ($resource = self::restrictedResourceOf($import)) || $this->access->can($resource, AccessManager::UPDATE)),
         ]));
     }
 
@@ -90,6 +93,12 @@ final readonly class ImportController
         $import = $this->importHandler->getImport($id);
         if ($import === null) {
             return new RedirectResponse($this->urls->generate('import.list'));
+        }
+
+        // An import that writes data the right on the imports does not cover needs the update right on it.
+        $resource = self::restrictedResourceOf($import);
+        if (null !== $resource && $denied = $this->access->check($resource, [], AccessManager::UPDATE)) {
+            return $denied;
         }
 
         return $this->launchAction->launch($import, $request);
@@ -132,5 +141,23 @@ final readonly class ImportController
                 'Cache-Control' => 'no-store, private',
             ],
         );
+    }
+
+    /**
+     * The resource an import also needs the update right on, read from its class without building
+     * it; null for an import the right on the imports covers, or on a core without the interface.
+     */
+    private static function restrictedResourceOf(Import $import): ?string
+    {
+        $class = ltrim((string) $import->getHandleClass(), '\\');
+
+        if (!interface_exists(ResourceRestrictedImportInterface::class) || !is_subclass_of($class, ResourceRestrictedImportInterface::class)) {
+            return null;
+        }
+
+        /** @var ResourceRestrictedImportInterface $handler */
+        $handler = new $class();
+
+        return $handler->requiredResource();
     }
 }
