@@ -185,6 +185,8 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
             null,
             null,
             $filters,
+            // The screen is read by an administrator who may see the costs: the file is too.
+            true,
         );
         $this->files[] = $event->getFilePath();
 
