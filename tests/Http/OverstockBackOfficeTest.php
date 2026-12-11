@@ -225,7 +225,8 @@ final class OverstockBackOfficeTest extends WebIntegrationTestCase
         $overstock = $crawler->filter('option[value="thelia.export.overstock"]');
         self::assertCount(1, $overstock);
         self::assertSame('0', $overstock->attr('data-date-range'), 'no date range: the screen hides the period');
-        self::assertStringContainsString('overstock_coverage_days', (string) $overstock->attr('data-period-note'), 'the duration is the setting of the shop');
+        self::assertStringContainsString('coverage duration allowed', (string) $overstock->attr('data-period-note'), 'the duration is the setting of the shop');
+        self::assertStringNotContainsString('overstock_coverage_days', (string) $overstock->attr('data-period-note'), 'a merchant reads no variable name');
         self::assertSame('1', $crawler->filter('option[value="thelia.export.orders"]')->attr('data-date-range'));
         self::assertSame('', (string) $crawler->filter('option[value="thelia.export.orders"]')->attr('data-period-note'));
         self::assertCount(1, $crawler->filter('[data-bo-report-period-target="period"]'));
