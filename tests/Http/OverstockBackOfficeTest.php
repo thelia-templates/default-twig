@@ -91,7 +91,7 @@ final class OverstockBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(0, $crawler->filter('[data-testid="overstock-total-value"]'));
         self::assertCount(0, $crawler->filter('[data-testid="overstock-sort-value"]'));
         self::assertStringNotContainsString('550', $crawler->filter('[data-testid="report-overstock"]')->text());
-        self::assertCount(1, $crawler->filter('[data-testid="bo-nav-overstock-report"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="bo-nav-overstock-report"]'), 'no menu entry of its own: the overstock is a tab of the stock report');
     }
 
     public function testTheValueIsShownWithTheRightOnThePurchasePrices(): void
