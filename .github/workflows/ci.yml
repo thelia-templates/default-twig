@@ -92,6 +92,20 @@ jobs:
             "thelia/email-default-template:dev-main as 1.99.0" \
             "thelia/pdf-default-template:dev-main as 1.99.0"
 
+      - name: Locate the Composer download cache
+        id: composer-cache
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Composer download cache
+        # Only the downloaded archives are kept: `composer update` still resolves
+        # every version, so an old entry never decides what gets installed, it only
+        # saves the downloads it already holds.
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-files-${{ runner.os }}-${{ hashFiles('thelia/composer.json') }}
+          restore-keys: composer-files-${{ runner.os }}-
+
       - name: Install Composer dependencies
         working-directory: thelia
         run: composer update --no-progress --prefer-dist --optimize-autoloader
@@ -177,6 +191,20 @@ jobs:
             "thelia/flexy:dev-main as 1.99.0" \
             "thelia/email-default-template:dev-main as 1.99.0" \
             "thelia/pdf-default-template:dev-main as 1.99.0"
+
+      - name: Locate the Composer download cache
+        id: composer-cache
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Composer download cache
+        # Only the downloaded archives are kept: `composer update` still resolves
+        # every version, so an old entry never decides what gets installed, it only
+        # saves the downloads it already holds.
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-files-${{ runner.os }}-${{ hashFiles('thelia/composer.json') }}
+          restore-keys: composer-files-${{ runner.os }}-
 
       - name: Install Composer dependencies
         working-directory: thelia
