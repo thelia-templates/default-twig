@@ -123,7 +123,7 @@ jobs:
         run: ./vendor/bin/phpstan analyse -c phpstan-botwig.neon --no-progress --error-format=github
 
   theme:
-    name: Theme in a Thelia checkout (PHP ${{ matrix.php }})
+    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, ${{ matrix.part == 'core' && 'core back-office suite' || format('part {0}/4', matrix.part) }})
     runs-on: ubuntu-latest
     # A leaked DB transaction once kept a core DDL test waiting on a metadata
     # lock until the runner limit; keep the same guard here.
@@ -133,8 +133,13 @@ jobs:
       matrix:
         # 8.3 is the supported floor, 8.4 the other version the core is tested on.
         php: [ '8.3', '8.4' ]
+        # The theme's suite takes about eight minutes in one job: it runs in four
+        # parts, split by file as the core splits its own suites (bin/test-shard),
+        # and the core back-office suite runs in a fifth job of its own.
+        part: [ '1', '2', '3', '4', 'core' ]
     env:
       COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+      THEME_SHARDS: 4
     steps:
       - name: Checkout the theme
         uses: actions/checkout@v4
@@ -222,16 +227,25 @@ jobs:
           php bin/console cache:warmup --env=test --no-debug
 
       - name: Lint the theme templates
+        if: matrix.part == 'core'
         working-directory: thelia
         run: php bin/console lint:twig --env=test --no-debug templates/backOffice/default-twig
 
-      - name: Run the theme's own test suite
+      - name: Run the theme's own test suite, part ${{ matrix.part }}
+        if: matrix.part != 'core'
         # A theme has no vendor/ and no kernel of its own, so its suite runs with
-        # the host's PHPUnit and autoloader, from the host root.
+        # the host's PHPUnit and autoloader, from the host root. A file belongs to
+        # one part by the hash of its path: adding a test moves no other. An empty
+        # part fails, since PHPUnit given no file would run the whole suite.
         working-directory: thelia
-        run: php vendor/bin/phpunit -c templates/backOffice/default-twig/phpunit.xml.dist --display-deprecations
+        run: |
+          files=$(php bin/test-shard templates/backOffice/default-twig/tests ${{ matrix.part }} "$THEME_SHARDS")
+          test -n "$files"
+          echo "$(echo "$files" | wc -l) test files in part ${{ matrix.part }}/$THEME_SHARDS"
+          php vendor/bin/phpunit -c templates/backOffice/default-twig/phpunit.xml.dist --display-deprecations $files
 
       - name: Run the core http-backoffice suite against this checkout
+        if: matrix.part == 'core'
         # --fail-on-skipped: a core test that skips because the theme lacks a page
         # is not a pass, it is a test that will run, and may fail, once the theme
         # is merged (it turned main red once). With the assets built this suite
