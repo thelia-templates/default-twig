@@ -84,11 +84,21 @@ final class NavigationBuilderTest extends TestCase
         self::assertTrue($this->section($this->build(granted: ['admin.purchase-price'], path: '/admin/reports/margin'), 'reports')->expanded);
     }
 
-    public function testTheOverstockFollowsTheRightOnTheProductsInTheStatistics(): void
+    public function testTheOverstockIsATabOfTheStockReportAndHasNoEntryOfItsOwn(): void
     {
-        self::assertContains('Overstock', $this->labels($this->section($this->build(granted: ['admin.product']), 'reports')));
-        self::assertNotContains('Overstock', $this->labels($this->section($this->build(granted: ['admin.order', 'admin.purchase-price']), 'reports')), 'The orders and the purchase prices do not open it.');
-        self::assertTrue($this->section($this->build(granted: ['admin.product'], path: '/admin/reports/overstock'), 'reports')->expanded);
+        $reports = $this->section($this->build(granted: ['admin.product']), 'reports');
+
+        self::assertContains('Stock report', $this->labels($reports));
+        self::assertNotContains('Overstock', $this->labels($reports), 'The overstock lives in the stock report tabs.');
+        self::assertNotContains('Stock report', $this->labels($this->section($this->build(granted: ['admin.order', 'admin.purchase-price']), 'reports')), 'The orders and the purchase prices open neither the stock nor the overstock.');
+    }
+
+    public function testTheStockReportStaysCurrentOnTheOverstockScreen(): void
+    {
+        $reports = $this->section($this->build(granted: ['admin.product'], path: '/admin/reports/overstock'), 'reports');
+
+        self::assertTrue($reports->expanded);
+        self::assertSame(['Stock report'], $this->currentLabels($reports));
     }
 
     public function testTheStockReportFollowsTheRightOnTheProductsInTheStatistics(): void
