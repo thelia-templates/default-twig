@@ -137,7 +137,7 @@ jobs:
         run: ./vendor/bin/phpstan analyse -c phpstan-botwig.neon --no-progress --error-format=github
 
   theme:
-    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, ${{ matrix.part == 'core' && 'core back-office suite' || format('part {0}/6', matrix.part) }})
+    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, part ${{ matrix.part }}/8)
     runs-on: ubuntu-latest
     # A leaked DB transaction once kept a core DDL test waiting on a metadata
     # lock until the runner limit; keep the same guard here.
@@ -147,14 +147,15 @@ jobs:
       matrix:
         # 8.3 is the supported floor, 8.4 the other version the core is tested on.
         php: [ '8.3', '8.4' ]
-        # The theme's suite takes about eight minutes in one job: it runs in six
-        # parts, split by file as the core splits its own suites (bin/test-shard),
-        # and the core back-office suite runs in a job of its own. Each job spends
-        # a minute on its setup, so more parts would add jobs more than speed.
-        part: [ '1', '2', '3', '4', '5', '6', 'core' ]
+        # The theme's suite takes about eight minutes in one job, the core
+        # back-office suite two more. Each part plays its share of both, split by
+        # file as the core splits its own suites (bin/test-shard): the split is by
+        # the hash of a path, not by time, and eight parts keep the slowest one
+        # close to the others. Each job spends about a minute on its setup.
+        part: [ '1', '2', '3', '4', '5', '6', '7', '8' ]
     env:
       COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
-      THEME_SHARDS: 6
+      SHARDS: 8
     steps:
       - name: Checkout the theme
         uses: actions/checkout@v4
@@ -256,28 +257,39 @@ jobs:
           php bin/console cache:warmup --env=test --no-debug
 
       - name: Lint the theme templates
-        if: matrix.part == 'core'
+        if: matrix.part == '1'
         working-directory: thelia
         run: php bin/console lint:twig --env=test --no-debug templates/backOffice/default-twig
 
       - name: Run the theme's own test suite, part ${{ matrix.part }}
-        if: matrix.part != 'core'
+        id: theme-tests
         # A theme has no vendor/ and no kernel of its own, so its suite runs with
         # the host's PHPUnit and autoloader, from the host root. A file belongs to
         # one part by the hash of its path: adding a test moves no other. An empty
         # part fails, since PHPUnit given no file would run the whole suite.
         working-directory: thelia
         run: |
-          files=$(php bin/test-shard templates/backOffice/default-twig/tests ${{ matrix.part }} "$THEME_SHARDS")
+          files=$(php bin/test-shard templates/backOffice/default-twig/tests ${{ matrix.part }} "$SHARDS")
           test -n "$files"
-          echo "$(echo "$files" | wc -l) test files in part ${{ matrix.part }}/$THEME_SHARDS"
+          echo "$(echo "$files" | wc -l) test files in part ${{ matrix.part }}/$SHARDS"
           php vendor/bin/phpunit -c templates/backOffice/default-twig/phpunit.xml.dist --display-deprecations $files
 
-      - name: Run the core http-backoffice suite against this checkout
-        if: matrix.part == 'core'
+      - name: Run the core http-backoffice suite against this checkout, part ${{ matrix.part }}
+        # Also when the theme's own tests failed, so that one run reports both.
+        if: ${{ !cancelled() && steps.theme-tests.outcome != 'skipped' }}
         # --fail-on-skipped: a core test that skips because the theme lacks a page
         # is not a pass, it is a test that will run, and may fail, once the theme
         # is merged (it turned main red once). With the assets built this suite
         # has no skip (203 tests, 0 skipped on 17/10/2026).
+        #
+        # The core suite has fewer files than parts may: a part without one has
+        # nothing to run here.
         working-directory: thelia
-        run: composer test:http-backoffice -- --display-deprecations --display-skipped --fail-on-skipped
+        run: |
+          files=$(php bin/test-shard tests/Http/BackOffice ${{ matrix.part }} "$SHARDS")
+          if [ -z "$files" ]; then
+            echo "No core back-office test file in part ${{ matrix.part }}/$SHARDS."
+            exit 0
+          fi
+          echo "$(echo "$files" | wc -l) core test files in part ${{ matrix.part }}/$SHARDS"
+          composer test:http-backoffice -- --display-deprecations --display-skipped --fail-on-skipped $files
