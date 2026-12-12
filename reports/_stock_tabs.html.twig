@@ -1,0 +1,13 @@
+{#
+    The tab bar of the stock report: stock value, rotation, dormant stock and, when the administrator
+    may open it, the overstock. Expects `tabs`, a list of {key, label, url, active}.
+#}
+<div class="bo-tab-bar" data-controller="bo-tab-overflow" data-bo-tab-overflow-more-label-value="{{ 'More'|trans }}">
+    <ul class="nav nav-tabs" data-testid="report-stock-tabs">
+        {% for tab in tabs %}
+            <li class="nav-item">
+                <a class="nav-link {{ tab.active ? 'active' : '' }}" href="{{ tab.url }}" data-testid="report-tab-{{ tab.key }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</div>

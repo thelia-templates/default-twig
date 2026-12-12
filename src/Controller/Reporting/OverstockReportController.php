@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Controller\Reporting;
 
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\OverstockScreens;
+use BackOfficeDefaultTwigBundle\Service\Report\StockReportProvider;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -23,7 +24,7 @@ use Thelia\Core\Security\AccessManager;
 use Twig\Environment;
 
 /**
- * Reports > Overstock: the items whose stock, plus what the supplier orders in progress still expect,
+ * Reports > Stock report > Overstock tab: the items whose stock, plus what the supplier orders in progress still expect,
  * covers more days of forecast sales than the duration chosen, with the surplus and, for the
  * administrators who see the purchase prices, its value.
  */
@@ -34,6 +35,7 @@ final class OverstockReportController
     public function __construct(
         private readonly AdminAccessChecker $access,
         private readonly OverstockScreens $overstock,
+        private readonly StockReportProvider $stockReports,
         private readonly Environment $twig,
     ) {
     }
@@ -53,6 +55,10 @@ final class OverstockReportController
             $request->getLocale(),
         );
 
-        return new Response($this->twig->render(self::TEMPLATE, ['report' => $report]));
+        return new Response($this->twig->render(self::TEMPLATE, [
+            'report' => $report,
+            // The overstock is a tab of the stock report: the same bar, this tab active.
+            'stock_tabs' => $this->stockReports->tabs(StockReportProvider::TAB_OVERSTOCK, null, [], true),
+        ]));
     }
 }

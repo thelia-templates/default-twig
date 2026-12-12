@@ -79,15 +79,7 @@
             {% endif %}
         </div>
 
-        <div class="bo-tab-bar" data-controller="bo-tab-overflow" data-bo-tab-overflow-more-label-value="{{ 'More'|trans }}">
-            <ul class="nav nav-tabs" data-testid="report-stock-tabs">
-                {% for tab in report.tabs %}
-                    <li class="nav-item">
-                        <a class="nav-link {{ tab.active ? 'active' : '' }}" href="{{ tab.url }}" data-testid="report-tab-{{ tab.key }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </div>
+        {% include '@BackOfficeDefaultTwig/reports/_stock_tabs.html.twig' with {tabs: report.tabs} only %}
 
         {% if current_tab == 'valuation' %}
             <div class="alert alert-info d-flex align-items-start gap-2 mt-3" data-testid="report-stock-warning">

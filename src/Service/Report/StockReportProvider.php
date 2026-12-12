@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Service\Report;
 use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\DTO\Report\StockReport;
 use BackOfficeDefaultTwigBundle\Service\Dashboard\PeriodOptions;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\OverstockScreens;
 use Propel\Runtime\Propel;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -45,6 +46,9 @@ final readonly class StockReportProvider
     public const TAB_ROTATION = 'rotation';
 
     public const TAB_DORMANT = 'dormant';
+
+    /** The overstock keeps its own screen and route: the tab only leads to it. */
+    public const TAB_OVERSTOCK = 'overstock';
 
     /** The reference cost of the margins when it is known, else selling price excl. tax. */
     public const METHOD_COST = 'cost';
@@ -86,9 +90,10 @@ final readonly class StockReportProvider
     }
 
     /**
-     * @param bool $mayUseCost whether the administrator may see the purchase prices: without it, the stock is valued at the selling price only
+     * @param bool $mayUseCost       whether the administrator may see the purchase prices: without it, the stock is valued at the selling price only
+     * @param bool $withOverstockTab whether the administrator may open the overstock screen, which then gets its tab beside the stock ones
      */
-    public function compute(string $tab, DateRange $range, int $page, string $locale, ?string $direction = null, ?string $method = null, int $dormantDays = self::DORMANT_DAYS_DEFAULT, bool $mayUseCost = true): StockReport
+    public function compute(string $tab, DateRange $range, int $page, string $locale, ?string $direction = null, ?string $method = null, int $dormantDays = self::DORMANT_DAYS_DEFAULT, bool $mayUseCost = true, bool $withOverstockTab = false): StockReport
     {
         $currencyId = (int) Currency::getDefaultCurrency()->getId();
         $page = max(1, $page);
@@ -119,7 +124,7 @@ final readonly class StockReportProvider
         return new StockReport(
             tab: $tab,
             range: $range,
-            tabs: $this->tabs($tab, $range, $methodParameters),
+            tabs: $this->tabs($tab, $range, $methodParameters, $withOverstockTab),
             method: $method,
             methodOptions: self::TAB_ROTATION === $tab || !$mayUseCost ? [] : $this->methodOptions($tab, $range, $method),
             periodOptions: self::TAB_ROTATION !== $tab ? [] : $this->periodOptions->build($range, self::ROUTES[$tab], $kept),
@@ -330,25 +335,38 @@ final readonly class StockReportProvider
     }
 
     /**
+     * The tab bar shared by the stock screens and the overstock one. The overstock tab is for the
+     * administrators who may open that screen, and the core may not compute it at all.
+     *
      * @param array<string, string> $methodParameters
      *
      * @return list<array{key: string, label: string, url: string, active: bool}>
      */
-    private function tabs(string $current, DateRange $range, array $methodParameters): array
+    public function tabs(string $current, ?DateRange $range, array $methodParameters, bool $withOverstockTab): array
     {
         $labels = [
             self::TAB_VALUATION => $this->translator->trans('Stock value'),
             self::TAB_ROTATION => $this->translator->trans('Stock rotation'),
             self::TAB_DORMANT => $this->translator->trans('Dormant stock'),
         ];
+        $period = null === $range ? [] : ReportScreen::periodParameters($range);
 
         $tabs = [];
         foreach ($labels as $key => $label) {
             $tabs[] = [
                 'key' => $key,
                 'label' => $label,
-                'url' => $this->urls->generate(self::ROUTES[$key], self::TAB_VALUATION === $key ? $methodParameters : (self::TAB_DORMANT === $key ? $methodParameters : []) + ReportScreen::periodParameters($range)),
+                'url' => $this->urls->generate(self::ROUTES[$key], self::TAB_VALUATION === $key ? $methodParameters : (self::TAB_DORMANT === $key ? $methodParameters : []) + $period),
                 'active' => $key === $current,
+            ];
+        }
+
+        if ($withOverstockTab) {
+            $tabs[] = [
+                'key' => self::TAB_OVERSTOCK,
+                'label' => $this->translator->trans('Overstock'),
+                'url' => $this->urls->generate(OverstockScreens::ROUTE),
+                'active' => self::TAB_OVERSTOCK === $current,
             ];
         }
 
