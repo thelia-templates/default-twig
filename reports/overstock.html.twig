@@ -1,14 +1,15 @@
 {% extends '@BackOfficeDefaultTwig/base.html.twig' %}
 
 {#
-    Reports > Overstock.
+    Reports > Stock report > Overstock tab.
 
-    Expects `report`, the array OverstockScreens::report() builds. The value of the surplus and the
+    Expects `report`, the array OverstockScreens::report() builds, and `stock_tabs`, the tab bar of the
+    stock report with the overstock tab active. The value of the surplus and the
     unit cost are in it only for an administrator who holds the right on the purchase prices.
     Amounts exclude taxes, in the default currency.
 #}
 
-{% block title %}{{ 'Overstock'|trans }}{% endblock %}
+{% block title %}{{ 'Stock report'|trans }}{% endblock %}
 {% block body_testid %}reports-overstock{% endblock %}
 
 {% block breadcrumb %}
@@ -16,6 +17,7 @@
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
             <li class="breadcrumb-item">{{ 'Reports'|trans }}</li>
+            <li class="breadcrumb-item"><a href="{{ path('admin.reports.stock.valuation') }}">{{ 'Stock report'|trans }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ 'Overstock'|trans }}</li>
         </ol>
     </nav>
@@ -34,8 +36,11 @@
 {% block content %}
     {% set currency = report.currency %}
     <div class="container-fluid" data-testid="report-overstock">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h1 class="h3 mb-0">{{ 'Overstock'|trans }}</h1>
+        <h1 class="h3 mb-3">{{ 'Stock report'|trans }}</h1>
+
+        {% include '@BackOfficeDefaultTwig/reports/_stock_tabs.html.twig' with {tabs: stock_tabs} only %}
+
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 my-3">
             {% if report.export is not null %}
                 <form method="post" action="{{ report.export.url }}" data-testid="report-export-form">
                     <input type="hidden" name="_token" value="{{ assignToken() }}">
