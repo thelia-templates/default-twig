@@ -38,11 +38,9 @@
     <div class="container-fluid" data-testid="report-overstock">
         <h1 class="h3 mb-3">{{ 'Stock report'|trans }}</h1>
 
-        {% include '@BackOfficeDefaultTwig/reports/_stock_tabs.html.twig' with {tabs: stock_tabs} only %}
-
-        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 my-3">
-            {% if report.export is not null %}
-                <form method="post" action="{{ report.export.url }}" data-testid="report-export-form">
+        {% if report.export is not null %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <form method="post" action="{{ report.export.url }}" class="ms-auto" data-testid="report-export-form">
                     <input type="hidden" name="_token" value="{{ assignToken() }}">
                     <input type="hidden" name="serializer" value="thelia.csv">
                     <input type="hidden" name="language" value="{{ report.export.languageId }}">
@@ -52,10 +50,12 @@
                         {{ 'Export'|trans }}
                     </button>
                 </form>
-            {% endif %}
-        </div>
+            </div>
+        {% endif %}
 
-        <p class="text-muted" data-testid="overstock-intro">
+        {% include '@BackOfficeDefaultTwig/reports/_stock_tabs.html.twig' with {tabs: stock_tabs} only %}
+
+        <p class="text-muted mt-3" data-testid="overstock-intro">
             {{ 'The articles whose stock, plus what the supplier orders already sent still expect, covers more days of forecast sales than the duration below. The surplus is the quantity beyond that duration; the articles with no forecast sales are not listed.'|trans }}
         </p>
 

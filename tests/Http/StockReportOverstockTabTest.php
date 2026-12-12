@@ -68,6 +68,23 @@ final class StockReportOverstockTabTest extends WebIntegrationTestCase
         self::assertCount(1, $crawler->filter('[data-testid="report-overstock"]'), 'the overstock screen itself is unchanged');
     }
 
+    public function testTheExportButtonSitsAboveTheTabsOnEveryScreenOfTheReport(): void
+    {
+        $this->skipWithoutOverstock();
+
+        foreach ([self::VALUATION_URL, self::OVERSTOCK_URL] as $url) {
+            $crawler = $this->client->request('GET', $url);
+
+            self::assertSame(200, $this->client->getResponse()->getStatusCode(), $url);
+            self::assertCount(1, $crawler->filter('[data-testid="report-export-form"]'), $url);
+            self::assertCount(
+                1,
+                $crawler->filterXPath('//*[@data-testid="report-stock-tabs"]/preceding::form[@data-testid="report-export-form"]'),
+                $url.': the export comes before the tab bar',
+            );
+        }
+    }
+
     public function testTheMenuHasNoOverstockEntryAndKeepsTheStockReportCurrentOnTheOverstockScreen(): void
     {
         $this->skipWithoutOverstock();
