@@ -21,7 +21,6 @@ use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationMatch;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSection;
 use BackOfficeDefaultTwigBundle\DTO\Navigation\NavigationSlot;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\MarginScreens;
-use BackOfficeDefaultTwigBundle\Service\Purchasing\OverstockScreens;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -392,18 +391,15 @@ final readonly class NavigationBuilder
         }
 
         // The stock is read with the product right; the cost in it needs the right on the purchase prices, checked by the screen.
+        // The overstock is a tab of this report and needs the same right (OverstockScreens::RESOURCE is the product right too):
+        // no administrator reads it without the stock, so it has no entry of its own and keeps this one highlighted.
         if ($this->granted(self::PRODUCT)) {
-            $entries[] = $this->entry('Stock report', 'admin.reports.stock.valuation', new NavigationMatch(pathPrefixes: ['/admin/reports/stock']), 'bo-nav-stock-report');
+            $entries[] = $this->entry('Stock report', 'admin.reports.stock.valuation', new NavigationMatch(pathPrefixes: ['/admin/reports/stock', '/admin/reports/overstock']), 'bo-nav-stock-report');
         }
 
         // The margins show what the shop pays for its goods: the right on the purchase prices alone opens them.
         if ($this->purchasing->isAvailable() && MarginScreens::coreComputesMargins() && $this->granted(MarginScreens::RESOURCE)) {
             $entries[] = $this->entry('Margins', MarginScreens::ROUTE, new NavigationMatch(pathPrefixes: ['/admin/reports/margin']), 'bo-nav-margin-report');
-        }
-
-        // The overstock is read with the right on the products; its value needs the right on the purchase prices on top.
-        if (OverstockScreens::coreComputesOverstock() && $this->granted(OverstockScreens::RESOURCE)) {
-            $entries[] = $this->entry('Overstock', OverstockScreens::ROUTE, new NavigationMatch(pathPrefixes: ['/admin/reports/overstock']), 'bo-nav-overstock-report');
         }
 
         if ($this->facts->customerReportsAvailable() && $readsCustomers) {
