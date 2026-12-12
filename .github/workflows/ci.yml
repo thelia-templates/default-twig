@@ -137,7 +137,7 @@ jobs:
         run: ./vendor/bin/phpstan analyse -c phpstan-botwig.neon --no-progress --error-format=github
 
   theme:
-    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, ${{ matrix.part == 'core' && 'core back-office suite' || format('part {0}/4', matrix.part) }})
+    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, ${{ matrix.part == 'core' && 'core back-office suite' || format('part {0}/6', matrix.part) }})
     runs-on: ubuntu-latest
     # A leaked DB transaction once kept a core DDL test waiting on a metadata
     # lock until the runner limit; keep the same guard here.
@@ -147,13 +147,14 @@ jobs:
       matrix:
         # 8.3 is the supported floor, 8.4 the other version the core is tested on.
         php: [ '8.3', '8.4' ]
-        # The theme's suite takes about eight minutes in one job: it runs in four
+        # The theme's suite takes about eight minutes in one job: it runs in six
         # parts, split by file as the core splits its own suites (bin/test-shard),
-        # and the core back-office suite runs in a fifth job of its own.
-        part: [ '1', '2', '3', '4', 'core' ]
+        # and the core back-office suite runs in a job of its own. Each job spends
+        # a minute on its setup, so more parts would add jobs more than speed.
+        part: [ '1', '2', '3', '4', '5', '6', 'core' ]
     env:
       COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
-      THEME_SHARDS: 4
+      THEME_SHARDS: 6
     steps:
       - name: Checkout the theme
         uses: actions/checkout@v4
