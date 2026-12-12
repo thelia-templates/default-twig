@@ -293,7 +293,10 @@ final class StockDormantReportTest extends WebIntegrationTestCase
     private function sell(Product $product, int $daysAgo): void
     {
         $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => OrderStatus::CODE_PAID]);
-        $order->setCreatedAt(new \DateTimeImmutable("-{$daysAgo} days"))->save($this->getPropelConnection());
+        // A whole second: MySQL rounds the microseconds Propel sends, so an order of "now" could land one second
+        // after the end of the window the screen reads, which is cut to the second.
+        $soldAt = new \DateTimeImmutable("-{$daysAgo} days");
+        $order->setCreatedAt($soldAt->setTime((int) $soldAt->format('H'), (int) $soldAt->format('i'), (int) $soldAt->format('s')))->save($this->getPropelConnection());
         $this->factory->orderProduct($order, ['quantity' => 1, 'productSaleElementsRef' => $this->pse($product)->getRef()]);
     }
 }
