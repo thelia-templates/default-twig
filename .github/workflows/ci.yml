@@ -137,7 +137,7 @@ jobs:
         run: ./vendor/bin/phpstan analyse -c phpstan-botwig.neon --no-progress --error-format=github
 
   theme:
-    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, part ${{ matrix.part }}/8)
+    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, job ${{ matrix.part }}/4)
     runs-on: ubuntu-latest
     # A leaked DB transaction once kept a core DDL test waiting on a metadata
     # lock until the runner limit; keep the same guard here.
@@ -147,12 +147,14 @@ jobs:
       matrix:
         # 8.3 is the supported floor, 8.4 the other version the core is tested on.
         php: [ '8.3', '8.4' ]
-        # The theme's suite takes about eight minutes in one job, the core
-        # back-office suite two more. Each part plays its share of both, split by
-        # file as the core splits its own suites (bin/test-shard): the split is by
-        # the hash of a path, not by time, and eight parts keep the slowest one
-        # close to the others. Each job spends about a minute on its setup.
-        part: [ '1', '2', '3', '4', '5', '6', '7', '8' ]
+        # The theme's suite takes about eight minutes in one process, the core
+        # back-office suite two more. Both are split into eight parts by file, as
+        # the core splits its own suites (bin/test-shard): the split is by the hash
+        # of a path, not by time, and eight parts keep the slowest one close to the
+        # others. Each job plays two parts at once, in two processes with their own
+        # database (TEST_TOKEN): a runner has four cores, and half as many jobs
+        # wait half as long for a runner and spend half as much on their setup.
+        part: [ '1', '2', '3', '4' ]
     env:
       COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
       SHARDS: 8
@@ -228,10 +230,24 @@ jobs:
         working-directory: thelia
         run: printf 'DATABASE_HOST=127.0.0.1\nDATABASE_PORT=3306\nDATABASE_USER=root\nDATABASE_PASSWORD=root\nDATABASE_NAME=test\n' > .env.test.local
 
-      - name: Install the test database
-        # Everything below reads the active templates from the database.
+      - name: Install one test database per process
+        # Everything below reads the active templates from the database. Process 1
+        # works on test_1, process 2 on test_2, each with its own container cache
+        # and Propel models (Thelia\Test\TestToken): the two are prepared at once.
         working-directory: thelia
-        run: composer test:prepare
+        run: |
+          TEST_TOKEN=1 php bin/test-prepare > ../prepare-1.log 2>&1 &
+          one=$!
+          TEST_TOKEN=2 php bin/test-prepare > ../prepare-2.log 2>&1 &
+          two=$!
+          status=0
+          wait "$one" || status=1
+          wait "$two" || status=1
+          for token in 1 2; do
+            echo "=== test database of process $token"
+            cat "../prepare-$token.log"
+          done
+          exit "$status"
 
       - name: Restore the Sass and Tailwind binaries
         # sass:build and tailwind:build download their binary from the GitHub
@@ -245,51 +261,80 @@ jobs:
           key: asset-binaries-${{ runner.os }}-${{ hashFiles('thelia/composer.json') }}
           restore-keys: asset-binaries-${{ runner.os }}-
 
-      - name: Build the theme assets and warm the test container
+      - name: Build the theme assets and warm the test containers
         # A back-office page whose assets are missing raises an exception that
         # the core's assertPageRenders() turns into a skipped test; building the
-        # assets is what keeps the suite from proving nothing.
+        # assets is what keeps the suite from proving nothing. The assets are
+        # shared by both processes, the containers are not.
         working-directory: thelia
+        env:
+          TEST_TOKEN: '1'
         run: |
           php bin/console importmap:install --env=test --no-debug
           php bin/console tailwind:build --env=test --no-debug
           php bin/console sass:build --env=test --no-debug
           php bin/console cache:warmup --env=test --no-debug
+          TEST_TOKEN=2 php bin/console cache:warmup --env=test --no-debug
 
       - name: Lint the theme templates
         if: matrix.part == '1'
         working-directory: thelia
+        env:
+          TEST_TOKEN: '1'
         run: php bin/console lint:twig --env=test --no-debug templates/backOffice/default-twig
 
-      - name: Run the theme's own test suite, part ${{ matrix.part }}
-        id: theme-tests
+      - name: Run two parts of the theme suite and of the core http-backoffice suite, one per process
         # A theme has no vendor/ and no kernel of its own, so its suite runs with
         # the host's PHPUnit and autoloader, from the host root. A file belongs to
         # one part by the hash of its path: adding a test moves no other. An empty
-        # part fails, since PHPUnit given no file would run the whole suite.
-        working-directory: thelia
-        run: |
-          files=$(php bin/test-shard templates/backOffice/default-twig/tests ${{ matrix.part }} "$SHARDS")
-          test -n "$files"
-          echo "$(echo "$files" | wc -l) test files in part ${{ matrix.part }}/$SHARDS"
-          php vendor/bin/phpunit -c templates/backOffice/default-twig/phpunit.xml.dist --display-deprecations $files
-
-      - name: Run the core http-backoffice suite against this checkout, part ${{ matrix.part }}
-        # Also when the theme's own tests failed, so that one run reports both.
-        if: ${{ !cancelled() && steps.theme-tests.outcome != 'skipped' }}
-        # --fail-on-skipped: a core test that skips because the theme lacks a page
-        # is not a pass, it is a test that will run, and may fail, once the theme
-        # is merged (it turned main red once). With the assets built this suite
-        # has no skip (203 tests, 0 skipped on 17/10/2026).
+        # theme part fails, since PHPUnit given no file would run the whole suite;
+        # the core suite has fewer files than parts may, and a part without one
+        # has nothing to run there.
         #
-        # The core suite has fewer files than parts may: a part without one has
-        # nothing to run here.
+        # The core suite runs also when the theme's tests of the same part failed,
+        # so that one run reports both. --fail-on-skipped: a core test that skips
+        # because the theme lacks a page is not a pass, it is a test that will run,
+        # and may fail, once the theme is merged (it turned main red once). With
+        # the assets built this suite has no skip (203 tests, 0 skipped on
+        # 17/10/2026).
+        #
+        # Each process writes to its own log, printed once both are done, so that
+        # the two outputs do not interleave. No result cache: both processes would
+        # write the same file.
         working-directory: thelia
         run: |
-          files=$(php bin/test-shard tests/Http/BackOffice ${{ matrix.part }} "$SHARDS")
-          if [ -z "$files" ]; then
-            echo "No core back-office test file in part ${{ matrix.part }}/$SHARDS."
-            exit 0
-          fi
-          echo "$(echo "$files" | wc -l) core test files in part ${{ matrix.part }}/$SHARDS"
-          composer test:http-backoffice -- --display-deprecations --display-skipped --fail-on-skipped $files
+          run_part() {
+            local part=$1 status=0 files
+            files=$(php bin/test-shard templates/backOffice/default-twig/tests "$part" "$SHARDS")
+            if [ -z "$files" ]; then
+              echo "No theme test file in part $part/$SHARDS."
+              return 1
+            fi
+            echo "$(echo "$files" | wc -l) theme test files in part $part/$SHARDS"
+            php vendor/bin/phpunit -c templates/backOffice/default-twig/phpunit.xml.dist --do-not-cache-result --display-deprecations $files || status=1
+
+            files=$(php bin/test-shard tests/Http/BackOffice "$part" "$SHARDS")
+            if [ -z "$files" ]; then
+              echo "No core back-office test file in part $part/$SHARDS."
+              return "$status"
+            fi
+            echo "$(echo "$files" | wc -l) core test files in part $part/$SHARDS"
+            composer test:http-backoffice -- --do-not-cache-result --display-deprecations --display-skipped --fail-on-skipped $files || status=1
+
+            return "$status"
+          }
+
+          first=$(( ${{ matrix.part }} * 2 - 1 ))
+          second=$(( first + 1 ))
+          ( export TEST_TOKEN=1; run_part "$first" ) > "../part-$first.log" 2>&1 &
+          one=$!
+          ( export TEST_TOKEN=2; run_part "$second" ) > "../part-$second.log" 2>&1 &
+          two=$!
+          status=0
+          wait "$one" || { status=1; echo "::error::Part $first/$SHARDS failed"; }
+          wait "$two" || { status=1; echo "::error::Part $second/$SHARDS failed"; }
+          for part in "$first" "$second"; do
+            echo "=== part $part/$SHARDS"
+            cat "../part-$part.log"
+          done
+          exit "$status"
