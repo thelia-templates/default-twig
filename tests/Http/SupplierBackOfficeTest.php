@@ -511,6 +511,24 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertNotNull(SupplierQuery::create()->findOneByName('Quick Alone'));
     }
 
+    public function testAProfileThatMayUpdateThePricesWithoutSeeingThemKeepsThePriceOfALink(): void
+    {
+        [$product, $saleElements] = $this->product(1);
+        $link = $this->links->attach((int) $this->supplier('Blind writer')->getId(), (int) $saleElements[0]->getId(), new SupplierLinkData(price: '12.34'));
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => self::ALL, AdminResources::PRODUCT => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::UPDATE]]));
+
+        $crawler = $this->client->request('GET', '/admin/products/'.$product->getId().'/suppliers');
+        self::assertCount(0, $crawler->filter('[data-testid="product-supplier-price"]'), 'the field is not shown without the right to see it');
+
+        // What the tab posts: no price field.
+        $this->client->request('POST', '/admin/products/'.$product->getId().'/suppliers', ['_token' => $this->sessionToken(), 'link_id' => $link->getId(), 'supplier_ref' => [(string) $link->getId() => 'KEPT']]);
+
+        ProductSaleElementsSupplierTableMap::clearInstancePool();
+        $stored = ProductSaleElementsSupplierQuery::create()->findPk($link->getId());
+        self::assertSame('KEPT', $stored?->getSupplierRef());
+        self::assertSame('12.340000', $stored?->getPrice(), 'a price that was not posted is not cleared');
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name));

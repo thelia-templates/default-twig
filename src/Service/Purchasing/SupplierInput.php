@@ -81,7 +81,8 @@ final class SupplierInput
 
     /**
      * The fields of one link, named `<field>[<key>]`. The price is only read when the
-     * administrator may see the purchase prices; otherwise the one already stored is kept.
+     * administrator may write the purchase prices and the form sent it (a profile that may not see
+     * the field does not get it); otherwise the one already stored is kept.
      */
     public static function link(Request $request, string $key, ?string $storedPrice, bool $mayWritePrice): SupplierLinkData
     {
@@ -93,7 +94,7 @@ final class SupplierInput
 
         return new SupplierLinkData(
             supplierRef: self::text($value('supplier_ref')),
-            price: $mayWritePrice ? self::text($value('price')) : $storedPrice,
+            price: $mayWritePrice && \array_key_exists($key, $request->request->all('price')) ? self::text($value('price')) : $storedPrice,
             packQuantity: self::decimal($value('pack_quantity'), 'packQuantity'),
             minimumQuantity: self::decimal($value('minimum_quantity'), 'minimumQuantity'),
             leadTimeDays: self::wholeNumber($value('lead_time_days'), 'leadTimeDays'),
