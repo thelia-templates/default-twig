@@ -490,6 +490,27 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $this->client->request('GET', $sheet)->filter('#supplier-minimum'));
     }
 
+    public function testTheQuickCreationAlsoNeedsTheRightToLinkASupplierToACombination(): void
+    {
+        [$product, $saleElements] = $this->product(1);
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => [AccessManager::VIEW, AccessManager::CREATE], AdminResources::PRODUCT => self::ALL]));
+        $token = $this->sessionToken();
+
+        // The product tab links with the right to update the suppliers: so does the quick creation.
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $token, 'name' => 'Quick Denied', 'product_id' => $product->getId(), 'product_sale_elements_id' => $saleElements[0]->getId()]);
+        self::assertNull(SupplierQuery::create()->findOneByName('Quick Denied'), 'nothing is created');
+        self::assertSame(0, ProductSaleElementsSupplierQuery::create()->filterByProductSaleElementsId($saleElements[0]->getId())->count());
+
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $token, 'name' => 'Quick Denied Json', 'product_id' => $product->getId(), 'product_sale_elements_id' => $saleElements[0]->getId()], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(422, $this->client->getResponse()->getStatusCode());
+        self::assertNull(SupplierQuery::create()->findOneByName('Quick Denied Json'));
+
+        // Creating a supplier alone stays what the right to create allows.
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $token, 'name' => 'Quick Alone'], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertNotNull(SupplierQuery::create()->findOneByName('Quick Alone'));
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name));

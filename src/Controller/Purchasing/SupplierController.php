@@ -261,6 +261,11 @@ final class SupplierController
         $combinationId = (int) $request->request->get('product_sale_elements_id', 0);
         $productId = (int) $request->request->get('product_id', 0);
         if ($combinationId > 0) {
+            // The suppliers tab of the product links with the right to update the suppliers: so does this.
+            if (!$this->access->can(SupplierWriteGate::RESOURCE, AccessManager::UPDATE)) {
+                throw new InvalidSupplierDataException('You are not allowed to link a supplier to a combination.', 'product_sale_elements_id');
+            }
+
             $combination = ProductSaleElementsQuery::create()->filterById($combinationId);
             if ($productId > 0) {
                 $combination->filterByProductId($productId);
