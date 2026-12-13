@@ -23,6 +23,8 @@ use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Runtime\Propel;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Model\Map\OrderProductAttributeCombinationTableMap;
 use Thelia\Model\Map\OrderTableMap;
@@ -63,6 +65,8 @@ final class OrderRepository
 
     private const AWAITING_SHIPMENT_STATUS_CODES = [OrderStatus::CODE_PAID, OrderStatus::CODE_PROCESSING];
 
+    private const BOUNDS_KEPT_SECONDS = 3600;
+
     private const FALLBACK_STATUS_COLOR = '#6c757d';
 
     /** @var array<string, list<array{id: int, code: string, title: string, color: string, count: int}>> */
@@ -70,6 +74,7 @@ final class OrderRepository
 
     public function __construct(
         private readonly OrderAccess $access,
+        private readonly ?CacheInterface $cache = null,
     ) {
     }
 
@@ -836,10 +841,7 @@ final class OrderRepository
             FROM `order`'.$this->access->sqlWhere().'
         ) AS sub';
 
-        $statement = Propel::getConnection()->prepare($sql);
-        $statement->execute();
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        $rawMax = (float) ($row['max_val'] ?? 0);
+        $rawMax = $this->maxValueOf($sql);
 
         $niceMax = self::roundUpToNice($rawMax);
         $step = $niceMax >= 5000 ? 100 : ($niceMax >= 1000 ? 50 : 10);
@@ -859,14 +861,38 @@ final class OrderRepository
             GROUP BY order_id
         ) AS sub';
 
-        $statement = Propel::getConnection()->prepare($sql);
-        $statement->execute();
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        $rawMax = (int) ($row['max_val'] ?? 0);
+        $rawMax = (int) $this->maxValueOf($sql);
 
         $niceMax = max(10, (int) (ceil(max(1, $rawMax) / 5) * 5));
 
         return ['min' => 0, 'max' => $niceMax, 'step' => 1];
+    }
+
+    /**
+     * The `max_val` of a bounds statement. These figures only size a range slider and
+     * reading them walks every order, so the answer is kept for an hour. The key is the
+     * statement itself: it carries the sale units the administrator reaches, the statuses
+     * and the rounding pivots, so a change of any of them reads its own figure.
+     */
+    public function maxValueOf(string $sql): float
+    {
+        $read = static function () use ($sql): float {
+            $statement = Propel::getConnection()->prepare($sql);
+            $statement->execute();
+            $row = $statement->fetch(\PDO::FETCH_ASSOC);
+
+            return (float) ($row['max_val'] ?? 0);
+        };
+
+        if (null === $this->cache) {
+            return $read();
+        }
+
+        return $this->cache->get('bo_bounds_'.hash('xxh128', $sql), static function (ItemInterface $item) use ($read): float {
+            $item->expiresAfter(self::BOUNDS_KEPT_SECONDS);
+
+            return $read();
+        });
     }
 
     /**
