@@ -49,6 +49,17 @@ final class StockDormantReportTest extends WebIntegrationTestCase
         self::assertContains('DOR-D190', $refs);
     }
 
+    public function testTwoCombinationsSharingAReferenceDoNotShareTheirSales(): void
+    {
+        $this->sell($this->product('DOR-TWIN', 10.0, 3), 1);
+        $twin = $this->product('DOR-TWIN-OTHER', 10.0, 3);
+        $this->pse($twin)->setRef('DOR-TWIN')->save($this->getPropelConnection());
+
+        $refs = $this->dormantRefs();
+
+        self::assertSame(1, \count(array_keys($refs, 'DOR-TWIN', true)), 'the twin that sold nothing is dormant, the one that sold is not');
+    }
+
     public function testAReferenceSoldYesterdayIsNotDormant(): void
     {
         $this->sell($this->product('DOR-YESTERDAY', 10.0, 3), 1);
@@ -297,6 +308,6 @@ final class StockDormantReportTest extends WebIntegrationTestCase
         // after the end of the window the screen reads, which is cut to the second.
         $soldAt = new \DateTimeImmutable("-{$daysAgo} days");
         $order->setCreatedAt($soldAt->setTime((int) $soldAt->format('H'), (int) $soldAt->format('i'), (int) $soldAt->format('s')))->save($this->getPropelConnection());
-        $this->factory->orderProduct($order, ['quantity' => 1, 'productSaleElementsRef' => $this->pse($product)->getRef()]);
+        $this->factory->orderProduct($order, ['quantity' => 1, 'productSaleElementsRef' => $this->pse($product)->getRef(), 'productSaleElementsId' => $this->pse($product)->getId()]);
     }
 }

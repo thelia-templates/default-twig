@@ -99,6 +99,27 @@ final class StockRotationReportTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('VIRT-ROT', $this->rowsText());
     }
 
+    public function testTwoCombinationsSharingAReferenceDoNotShareTheirSales(): void
+    {
+        $sold = $this->product('ROT-TWIN', 10.0, 10);
+        $this->sell($sold, 20);
+        $twin = $this->product('ROT-TWIN-OTHER', 10.0, 10);
+        $this->pse($twin)->setRef('ROT-TWIN')->save($this->getPropelConnection());
+
+        $this->assertPageRenders(self::ROTATION_URL_HIGHEST_FIRST);
+
+        $rotations = [];
+        foreach ($this->client->getCrawler()->filter('[data-testid="report-stock-row"]') as $row) {
+            $cells = new Crawler($row);
+            if ('ROT-TWIN' === $cells->filter('td:first-child code')->text('', true)) {
+                $rotations[] = $cells->filter('td')->last()->text('', true);
+            }
+        }
+        sort($rotations);
+
+        self::assertSame(['0,00', '1,00'], $rotations, 'one sale, counted for the combination it names');
+    }
+
     public function testAReferenceWithoutSaleTurnsOverZeroTimesAndIsDormant(): void
     {
         // AC-005: no order line at all, so the period has no sale for it. The stock puts it first of the
@@ -260,7 +281,7 @@ final class StockRotationReportTest extends WebIntegrationTestCase
         // after the end of the window the screen reads, which is cut to the second.
         $soldAt = new \DateTimeImmutable("-{$daysAgo} days");
         $order->setCreatedAt($soldAt->setTime((int) $soldAt->format('H'), (int) $soldAt->format('i'), (int) $soldAt->format('s')))->save($this->getPropelConnection());
-        $this->factory->orderProduct($order, ['quantity' => $quantity, 'productSaleElementsRef' => $this->pse($product)->getRef()]);
+        $this->factory->orderProduct($order, ['quantity' => $quantity, 'productSaleElementsRef' => $this->pse($product)->getRef(), 'productSaleElementsId' => $this->pse($product)->getId()]);
     }
 
     private function rotationOf(string $ref): string

@@ -26,6 +26,7 @@ use Thelia\Model\LangQuery;
 use Thelia\Model\OrderStatus;
 use Thelia\Model\Product;
 use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsQuery;
 use Thelia\Model\ProductSaleElementsSupplier;
 use Thelia\Model\Supplier;
 use Thelia\Test\FixtureFactory;
@@ -233,6 +234,6 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => OrderStatus::CODE_PAID, 'postage' => '0.000000']);
         $order->setCreatedAt(new \DateTime($at));
         $order->save($this->getPropelConnection());
-        $this->factory->orderProduct($order, ['productSaleElementsRef' => $combinationRef, 'quantity' => $quantity]);
+        $this->factory->orderProduct($order, ['productSaleElementsRef' => $combinationRef, 'productSaleElementsId' => ProductSaleElementsQuery::create()->findOneByRef($combinationRef)?->getId(), 'quantity' => $quantity]);
     }
 }

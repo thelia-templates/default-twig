@@ -215,12 +215,33 @@ final readonly class StockReportProvider
     }
 
     /**
-     * The sales of every combination in the period, by the reference its order lines kept.
+     * The orders of the period whose status is paid, processing or sent, for an order line named op.
      */
     private function salesJoin(): string
     {
         return 'JOIN `order` o ON o.id = op.order_id AND o.created_at BETWEEN :from AND :to
             JOIN order_status os ON os.id = o.status_id AND os.code IN ('.$this->statusPlaceholders().')';
+    }
+
+    /**
+     * The quantity sold in the period by the combination named $combination, zero when it sold nothing.
+     * A line is the sale of the combination whose id it kept; the lines that kept none (NULL or 0: the
+     * wrappings, the orders of the oldest versions) are matched by reference, so that two combinations
+     * sharing a reference do not share the sales of the lines that do name them.
+     */
+    private function soldSql(string $combination): string
+    {
+        return 'COALESCE((SELECT SUM(op.quantity) FROM order_product op '.$this->salesJoin().' WHERE op.product_sale_elements_id = '.$combination.'.id), 0)
+            + COALESCE((SELECT SUM(op.quantity) FROM order_product op '.$this->salesJoin().' WHERE COALESCE(op.product_sale_elements_id, 0) = 0 AND op.product_sale_elements_ref = '.$combination.'.ref), 0)';
+    }
+
+    /**
+     * The condition that the combination named $combination has no sale in the period.
+     */
+    private function withoutSaleSql(string $combination): string
+    {
+        return 'NOT EXISTS (SELECT 1 FROM order_product op '.$this->salesJoin().' WHERE op.product_sale_elements_id = '.$combination.'.id)
+            AND NOT EXISTS (SELECT 1 FROM order_product op '.$this->salesJoin().' WHERE COALESCE(op.product_sale_elements_id, 0) = 0 AND op.product_sale_elements_ref = '.$combination.'.ref)';
     }
 
     private function statusPlaceholders(): string
@@ -248,21 +269,18 @@ final readonly class StockReportProvider
      */
     private function rotationSql(): string
     {
-        // The sales are read per combination, by the index of the order line reference: a join to
+        // The sales are read per combination, by the index of the order line: a join to
         // a grouped subquery has no key and took 108 s over 100,000 combinations and as many lines.
-        return 'SELECT t.ref, t.product_id, pi.title, t.quantity, COALESCE(t.sold, 0) AS sold,
-                COALESCE(t.sold, 0) / NULLIF(t.quantity + COALESCE(t.sold, 0) / 2, 0) AS rotation
+        return 'SELECT t.ref, t.product_id, pi.title, t.quantity, t.sold,
+                t.sold / NULLIF(t.quantity + t.sold / 2, 0) AS rotation
             FROM (
-                SELECT pse.ref, pse.product_id, pse.quantity, (
-                    SELECT SUM(op.quantity) FROM order_product op '.$this->salesJoin().'
-                    WHERE op.product_sale_elements_ref = pse.ref
-                ) AS sold
+                SELECT pse.ref, pse.product_id, pse.quantity, '.$this->soldSql('pse').' AS sold
                 FROM product_sale_elements pse
                 JOIN product p ON p.id = pse.product_id
                 WHERE p.virtual = 0
             ) t
             LEFT JOIN product_i18n pi ON pi.id = t.product_id AND pi.locale = :locale
-            WHERE t.sold IS NOT NULL OR t.quantity > 0';
+            WHERE t.sold > 0 OR t.quantity > 0';
     }
 
     private function dormantSql(int $currencyId, string $method): string
@@ -273,10 +291,7 @@ final readonly class StockReportProvider
             JOIN product p ON p.id = pse.product_id
             LEFT JOIN product_i18n pi ON pi.id = p.id AND pi.locale = :locale
             LEFT JOIN product_price pp ON pp.product_sale_elements_id = pse.id AND pp.currency_id = '.$currencyId.'
-            WHERE p.virtual = 0 AND NOT EXISTS (
-                SELECT 1 FROM order_product op '.$this->salesJoin().'
-                WHERE op.product_sale_elements_ref = pse.ref
-            )';
+            WHERE p.virtual = 0 AND '.$this->withoutSaleSql('pse');
     }
 
     /**

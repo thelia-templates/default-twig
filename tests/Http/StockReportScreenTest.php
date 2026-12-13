@@ -21,6 +21,7 @@ use Thelia\Model\Admin;
 use Thelia\Model\ExportQuery;
 use Thelia\Model\OrderStatus;
 use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsQuery;
 use Thelia\Test\WebIntegrationTestCase;
 
 /**
@@ -181,6 +182,6 @@ final class StockReportScreenTest extends WebIntegrationTestCase
     {
         $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => $statusCode]);
         $order->setCreatedAt(new \DateTimeImmutable($when))->save($this->getPropelConnection());
-        $this->factory->orderProduct($order, ['quantity' => $quantity, 'productSaleElementsRef' => $pseRef]);
+        $this->factory->orderProduct($order, ['quantity' => $quantity, 'productSaleElementsRef' => $pseRef, 'productSaleElementsId' => ProductSaleElementsQuery::create()->findOneByRef($pseRef)?->getId()]);
     }
 }
