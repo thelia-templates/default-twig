@@ -187,6 +187,14 @@ final readonly class SupplierOrderRepository
         return $rows;
     }
 
+    /** The price a line carries now, as stored: what a write that does not touch the price must give back. */
+    public function unitPriceOfLine(int $lineId): ?string
+    {
+        $price = SupplierOrderLineQuery::create()->findPk($lineId)?->getUnitPrice();
+
+        return null === $price ? null : (string) $price;
+    }
+
     /** Whether the line belongs to the order, read from the database. */
     public function hasLine(int $orderId, int $lineId): bool
     {
@@ -236,11 +244,11 @@ final readonly class SupplierOrderRepository
     /**
      * Articles to add to a draft, by the start of a reference (of the combination or of the
      * product), of a product name or of an EAN code. The reference and the price of the supplier
-     * of the order come with each.
+     * of the order come with each, and its price for who may see the purchase prices.
      *
-     * @return list<array{id: int, ref: string, title: string, ean: string, supplier_ref: string, price: ?string, in_order: bool}>
+     * @return list<array{id: int, ref: string, title: string, ean: string, supplier_ref: string, price?: ?string, in_order: bool}>
      */
-    public function searchSaleElements(int $orderId, int $supplierId, string $term, string $locale): array
+    public function searchSaleElements(int $orderId, int $supplierId, string $term, string $locale, bool $withPrice): array
     {
         $term = trim($term);
         if ('' === $term) {
@@ -264,15 +272,20 @@ final readonly class SupplierOrderRepository
 
         $results = [];
         foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            $results[] = [
+            $result = [
                 'id' => (int) $row['id'],
                 'ref' => (string) $row['ref'],
                 'title' => (string) ($row['title'] ?? $row['product_ref']),
                 'ean' => (string) $row['ean_code'],
                 'supplier_ref' => (string) $row['supplier_ref'],
-                'price' => null === $row['price'] ? null : (string) $row['price'],
                 'in_order' => 1 === (int) $row['in_order'],
             ];
+
+            if ($withPrice) {
+                $result['price'] = null === $row['price'] ? null : (string) $row['price'];
+            }
+
+            $results[] = $result;
         }
 
         return $results;

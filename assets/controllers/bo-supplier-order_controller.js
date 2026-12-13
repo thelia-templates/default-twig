@@ -186,7 +186,10 @@ export default class extends Controller {
 
         region.querySelectorAll('[data-so-line]').forEach((row) => {
             const quantity = parseFloat((row.querySelector('[data-so-qty]')?.value ?? '').replace(',', '.')) || 0;
-            const price = parseFloat((row.querySelector('[data-so-price]')?.value ?? '').replace(',', '.')) || 0;
+            // The price is a field for who may change it, a fixed text for who may only see it.
+            const priceField = row.querySelector('[data-so-price]');
+            const priceText = priceField ? priceField.value : (row.querySelector('[data-so-fixed-price]')?.dataset.soFixedPrice ?? '');
+            const price = parseFloat(priceText.replace(',', '.')) || 0;
             total += quantity * price;
             const cell = row.querySelector('[data-so-line-total]');
             if (cell) {
@@ -231,7 +234,10 @@ export default class extends Controller {
 
         if (response.ok && data.ok) {
             row.querySelector('[data-so-qty]').value = data.quantity;
-            row.querySelector('[data-so-price]').value = data.unit_price;
+            const priceField = row.querySelector('[data-so-price]');
+            if (priceField && data.unit_price !== undefined) {
+                priceField.value = data.unit_price;
+            }
             this.#say(data.notice ?? '', false);
         } else {
             this.#say(data.error ?? '', true);

@@ -92,6 +92,7 @@ final readonly class SupplierOrderPresenter
     public function rows(array $orders, string $locale): array
     {
         $labels = $this->stateLabels();
+        $showPrices = $this->access->canView(self::PRICE_RESOURCE);
         $rows = [];
 
         foreach ($orders as $order) {
@@ -105,7 +106,7 @@ final readonly class SupplierOrderPresenter
                 'state' => $late ? 'late' : $state,
                 'state_label' => $late ? $this->translator->trans('Late') : ($labels[$state] ?? $state),
                 'lines' => (int) $order['line_count'],
-                'total' => $this->money((float) $order['total'], (string) $order['currency_code'], $locale),
+                'total' => $showPrices ? $this->money((float) $order['total'], (string) $order['currency_code'], $locale) : null,
                 'sent_at' => $this->date($order['sent_at'], $locale),
                 'expected_on' => $this->date($order['expected_on'], $locale),
                 '_actions' => [
@@ -186,6 +187,8 @@ final readonly class SupplierOrderPresenter
             'has_confirmation' => null !== $order->getAcknowledgedOn() || null !== $order->getAcknowledgementRef() || [] !== array_filter($lines, static fn (array $line): bool => null !== $line['confirmed_quantity'] || null !== $line['confirmed_on']),
             'alert' => (string) $order->getAlert(),
             'store_email' => trim((string) ConfigQuery::getStoreEmail()),
+            'show_prices' => $this->access->canView(self::PRICE_RESOURCE),
+            'can_edit_prices' => $this->access->canUpdate(self::PRICE_RESOURCE),
             'can_update_purchase_price' => $this->costs->hasPurchasePriceColumn() && $this->access->canUpdate(self::PRICE_RESOURCE),
             'receive_ean_map' => $this->eanMap($lines),
         ];

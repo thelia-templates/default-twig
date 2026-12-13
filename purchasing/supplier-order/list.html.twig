@@ -58,6 +58,7 @@
 
         <p class="text-body-secondary small" data-testid="supplier-orders-total">{{ '%count% order(s)'|trans({'%count%': total}) }}</p>
 
+        {% set total_column = show_prices ? [column('total', 'Total excl. tax'|trans, 'end', 'total', leftToRight: true)] : [] %}
         {{ component('BoDataTable', {
             id: 'supplier-orders',
             columns: [
@@ -65,11 +66,11 @@
                 column('supplier', 'Supplier'|trans, 'start'),
                 column_badge('state', 'Status'|trans, { draft: 'secondary', sent: 'primary', partially_received: 'info', received: 'success', closed: 'dark', cancelled: 'secondary', late: 'danger' }, 'center', 'state_label', sortKey: 'state'),
                 column('lines', 'Lines'|trans, 'end', hideBelow: 'md'),
-                column('total', 'Total excl. tax'|trans, 'end', 'total', leftToRight: true),
+            ]|merge(total_column)|merge([
                 column('sent_at', 'Sent on'|trans, 'start', 'sent_at', hideBelow: 'lg'),
                 column('expected_on', 'Expected on'|trans, 'start', 'expected_on', hideBelow: 'md'),
                 column_actions('_actions', 'Actions'|trans),
-            ],
+            ]),
             rows: rows,
             emptyMessage: 'No supplier order matches.'|trans,
             sortField: sort_field,

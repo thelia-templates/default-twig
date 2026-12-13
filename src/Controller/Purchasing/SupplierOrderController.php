@@ -79,7 +79,9 @@ final class SupplierOrderController
             return $denied;
         }
 
-        $sort = ListSort::fromRequest($request, SupplierOrderRepository::SORTABLE_FIELDS, 'id', 'desc');
+        // The total is a purchase figure: without the right on the prices it neither shows nor sorts.
+        $showPrices = $this->access->canView(SupplierOrderPresenter::PRICE_RESOURCE);
+        $sort = ListSort::fromRequest($request, $showPrices ? SupplierOrderRepository::SORTABLE_FIELDS : array_values(array_diff(SupplierOrderRepository::SORTABLE_FIELDS, ['total'])), 'id', 'desc');
         $states = array_keys($this->presenter->stateLabels());
         $state = (string) $request->query->get('state', '');
         $filters = [
@@ -99,6 +101,7 @@ final class SupplierOrderController
             'sort_field' => $sort->field,
             'sort_direction' => $sort->direction,
             'states' => $this->presenter->stateLabels(),
+            'show_prices' => $showPrices,
             'supplier_choices' => $this->suppliers->allChoices(),
             'active_suppliers' => $this->suppliers->activeChoices(),
         ]));
@@ -147,7 +150,7 @@ final class SupplierOrderController
             return new JsonResponse(['error' => $this->translator->trans('This supplier order does not exist.')], Response::HTTP_NOT_FOUND);
         }
 
-        return new JsonResponse(['results' => $this->orders->searchSaleElements($id, (int) $order->getSupplierId(), (string) $request->query->get('q', ''), $request->getLocale())]);
+        return new JsonResponse(['results' => $this->orders->searchSaleElements($id, (int) $order->getSupplierId(), (string) $request->query->get('q', ''), $request->getLocale(), $this->access->canView(SupplierOrderPresenter::PRICE_RESOURCE))]);
     }
 
     /**
@@ -176,9 +179,8 @@ final class SupplierOrderController
     {
         return $this->gate->run($request, AccessManager::UPDATE, 'Supplier order update', $this->viewUrl($id), $id, 'Line saved.', function () use ($id, $lineId, $request): array {
             $this->requireOwnLine($id, $lineId);
-            $price = trim(str_replace(',', '.', (string) $request->request->get('unit_price', '')));
             $entered = $this->number($request->request->get('quantity')) ?? 0.0;
-            $line = $this->service->updateLine($lineId, $entered, '' === $price ? null : $price);
+            $line = $this->service->updateLine($lineId, $entered, $this->priceToWrite($request, $lineId));
 
             $notice = null;
             if (abs((float) $line->getQuantity() - $entered) > 0.000001) {
@@ -189,11 +191,12 @@ final class SupplierOrderController
                 }
             }
 
-            return [\sprintf('Line %d of supplier order %d saved', $lineId, $id), null, [
-                'notice' => $notice,
-                'quantity' => (float) $line->getQuantity(),
-                'unit_price' => null === $line->getUnitPrice() ? '' : rtrim(rtrim((string) $line->getUnitPrice(), '0'), '.'),
-            ]];
+            $answer = ['notice' => $notice, 'quantity' => (float) $line->getQuantity()];
+            if ($this->access->canView(SupplierOrderPresenter::PRICE_RESOURCE)) {
+                $answer['unit_price'] = null === $line->getUnitPrice() ? '' : rtrim(rtrim((string) $line->getUnitPrice(), '0'), '.');
+            }
+
+            return [\sprintf('Line %d of supplier order %d saved', $lineId, $id), null, $answer];
         });
     }
 
@@ -383,6 +386,21 @@ final class SupplierOrderController
         if ([] !== $surplus) {
             $this->flash->add($request, 'warning', $this->translator->trans('More than expected was received on: %lines%. It is in stock all the same.', ['%lines%' => implode(', ', $surplus)]));
         }
+    }
+
+    /**
+     * The price a line is saved with: the one posted when the administrator may change the purchase
+     * prices and the sheet sent it, else the one the line already has.
+     */
+    private function priceToWrite(Request $request, int $lineId): ?string
+    {
+        if (!$this->access->canUpdate(SupplierOrderPresenter::PRICE_RESOURCE) || !$request->request->has('unit_price')) {
+            return $this->orders->unitPriceOfLine($lineId);
+        }
+
+        $price = trim(str_replace(',', '.', (string) $request->request->get('unit_price', '')));
+
+        return '' === $price ? null : $price;
     }
 
     private function updatesPurchasePrice(Request $request): bool

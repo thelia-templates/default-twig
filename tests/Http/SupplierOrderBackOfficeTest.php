@@ -450,6 +450,94 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('sent', $this->reload($order)->getState());
     }
 
+    public function testWithoutTheRightOnPurchasePricesTheListAndTheSheetShowNeitherPriceNorTotalNorTradeTerms(): void
+    {
+        $supplier = $this->suppliers->create(new SupplierData(name: 'Blind '.uniqid('', false), currencyId: (int) Currency::getDefaultCurrency()->getId(), minimumOrderAmount: '500.5', freeShippingAmount: '900.9'));
+        [$dear] = $this->article($supplier, 'BLIND-A', price: '7.77');
+        [$cheap] = $this->article($supplier, 'BLIND-B', price: '1.11');
+        $big = $this->draft($supplier, [$dear], 4.0);
+        $small = $this->draft($supplier, [$cheap], 1.0);
+        $buyer = [AdminResources::SUPPLIER_ORDER => self::ALL];
+
+        // With the right on the prices: the total is there and sorts the list.
+        $crawler = $this->client->request('GET', self::LIST_URL.'?order=total&direction=desc');
+        self::assertStringContainsString('31.08', $crawler->filter('table tbody')->text());
+        self::assertSame($big->getRef(), trim($crawler->filter('table tbody tr')->eq(0)->filter('td')->eq(0)->text()), 'sorted by total, the dearest first');
+
+        $this->injector->setAdmin($this->restrictedAdmin($buyer));
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'?order=total&direction=desc');
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringNotContainsString('Total excl. tax', $crawler->filter('table thead')->text(), 'no total column');
+        self::assertStringNotContainsString('31.08', (string) $this->client->getResponse()->getContent());
+        self::assertSame($small->getRef(), trim($crawler->filter('table tbody tr')->eq(0)->filter('td')->eq(0)->text()), 'the sort by total is not available: the list keeps its default order, the latest first');
+
+        $url = self::LIST_URL.'/'.$big->getId();
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $html = (string) $this->client->getResponse()->getContent();
+        foreach (['7.77', '31.08', '500.5', '900.9'] as $figure) {
+            self::assertStringNotContainsString($figure, $html, $figure.' is a purchase figure');
+        }
+        self::assertCount(0, $crawler->filter('[data-testid="line-price"], [data-testid="line-total"], [data-testid="supplier-order-total"], [data-so-price]'));
+        self::assertStringNotContainsString('Unit price excl. tax', $crawler->filter('[data-testid="supplier-order-lines"] thead')->text());
+
+        $this->client->request('GET', $url.'/search?q=BLIND-A');
+        $found = json_decode((string) $this->client->getResponse()->getContent(), true)['results'];
+        self::assertNotEmpty($found);
+        self::assertArrayNotHasKey('price', $found[0], 'the search does not give the price of the supplier');
+
+        $this->injector->setAdmin($this->factory->admin());
+        $this->client->request('GET', $url.'/search?q=BLIND-A');
+        $found = json_decode((string) $this->client->getResponse()->getContent(), true)['results'];
+        self::assertArrayHasKey('price', $found[0]);
+    }
+
+    public function testAPriceIsOnlyWrittenOnALineByWhoMayUpdateThePurchasePrices(): void
+    {
+        $supplier = $this->supplier('Writer');
+        [$article] = $this->article($supplier, 'WRITER-A', price: '7.77');
+        $order = $this->draft($supplier, [$article], 4.0);
+        $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne();
+        $url = self::LIST_URL.'/'.$order->getId().'/lines/'.$line?->getId();
+        $buyer = [AdminResources::SUPPLIER_ORDER => self::ALL];
+
+        // No right on the prices: the price posted is ignored, the line keeps its own.
+        $this->injector->setAdmin($this->restrictedAdmin($buyer));
+        $this->client->request('POST', $url, ['_token' => $this->sessionToken(), 'quantity' => '4', 'unit_price' => '0.01'], [], ['HTTP_ACCEPT' => 'application/json']);
+        $answer = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertTrue($answer['ok']);
+        self::assertArrayNotHasKey('unit_price', $answer, 'the answer does not give the price back');
+        self::assertSame('7.77', $this->priceOfLine($line));
+
+        // The field is not even posted by the sheet: the quantity alone does not clear the price.
+        $this->client->request('POST', $url, ['_token' => $this->sessionToken(), 'quantity' => '5']);
+        self::assertSame('7.77', $this->priceOfLine($line));
+
+        // The right to see them is not the right to change them.
+        $this->injector->setAdmin($this->restrictedAdmin($buyer + [AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]));
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$order->getId());
+        self::assertCount(0, $crawler->filter('[data-testid="line-price"]'), 'the price is shown, not editable');
+        self::assertStringContainsString('7.77', $crawler->filter('[data-testid="supplier-order-lines"]')->text());
+        $this->client->request('POST', $url, ['_token' => $this->sessionToken(), 'quantity' => '4', 'unit_price' => '0.01']);
+        self::assertSame('7.77', $this->priceOfLine($line));
+
+        // With the right to change them, the price posted is the price of the line.
+        $this->injector->setAdmin($this->restrictedAdmin($buyer + [AdminResources::PURCHASE_PRICE => [AccessManager::VIEW, AccessManager::UPDATE]]));
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$order->getId());
+        self::assertCount(1, $crawler->filter('[data-testid="line-price"]'));
+        $this->client->request('POST', $url, ['_token' => $this->sessionToken(), 'quantity' => '4', 'unit_price' => '3,5']);
+        self::assertSame('3.5', $this->priceOfLine($line));
+    }
+
+    private function priceOfLine(?\Thelia\Model\SupplierOrderLine $line): ?string
+    {
+        SupplierOrderLineTableMap::clearInstancePool();
+        $price = SupplierOrderLineQuery::create()->findPk($line?->getId())?->getUnitPrice();
+
+        return null === $price ? null : rtrim(rtrim((string) $price, '0'), '.');
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name.' '.uniqid('', false), currencyId: (int) Currency::getDefaultCurrency()->getId()));

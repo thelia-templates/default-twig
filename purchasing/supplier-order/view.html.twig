@@ -141,7 +141,7 @@
         {% endif %}
 
         <div data-bo-supplier-order-target="region" data-testid="supplier-order-region"
-             data-so-minimum="{{ minimum is null ? '' : minimum }}" data-so-free="{{ free_shipping is null ? '' : free_shipping }}">
+             data-so-minimum="{{ show_prices and minimum is not null ? minimum : '' }}" data-so-free="{{ show_prices and free_shipping is not null ? free_shipping : '' }}">
             <div class="card mb-3">
                 <div class="table-responsive">
                     <table class="table align-middle mb-0" data-testid="supplier-order-lines">
@@ -151,8 +151,10 @@
                                 <th>{{ 'Supplier reference'|trans }}</th>
                                 <th>{{ 'Designation'|trans }}</th>
                                 <th class="text-end">{{ 'Quantity'|trans }}</th>
-                                <th class="text-end">{{ 'Unit price excl. tax'|trans }}</th>
-                                <th class="text-end">{{ 'Total'|trans }}</th>
+                                {% if show_prices %}
+                                    <th class="text-end">{{ 'Unit price excl. tax'|trans }}</th>
+                                    <th class="text-end">{{ 'Total'|trans }}</th>
+                                {% endif %}
                                 <th>{{ 'Expected on'|trans }}</th>
                                 {% if editable %}<th><span class="visually-hidden">{{ 'Actions'|trans }}</span></th>{% endif %}
                             </tr>
@@ -174,14 +176,16 @@
                                             <div><span class="badge text-bg-warning" data-testid="line-gap">{{ 'Confirmed: %quantity%'|trans({ '%quantity%': line.confirmed_quantity_label }) }}</span></div>
                                         {% endif %}
                                     </td>
-                                    <td class="text-end">
-                                        {% if editable %}
-                                            <input type="text" inputmode="decimal" form="so-line-form-{{ line.id }}" name="unit_price" class="form-control form-control-sm text-end ms-auto" style="max-width: 8rem;" value="{{ line.unit_price }}" data-so-price data-action="input->bo-supplier-order#recompute change->bo-supplier-order#saveLine" data-testid="line-price" aria-label="{{ 'Unit price excl. tax'|trans }}">
-                                        {% else %}
-                                            <span dir="ltr">{{ line.unit_price_label }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-end"><span dir="ltr" data-so-line-total data-testid="line-total">{{ line.total_label }}</span></td>
+                                    {% if show_prices %}
+                                        <td class="text-end">
+                                            {% if editable and can_edit_prices %}
+                                                <input type="text" inputmode="decimal" form="so-line-form-{{ line.id }}" name="unit_price" class="form-control form-control-sm text-end ms-auto" style="max-width: 8rem;" value="{{ line.unit_price }}" data-so-price data-action="input->bo-supplier-order#recompute change->bo-supplier-order#saveLine" data-testid="line-price" aria-label="{{ 'Unit price excl. tax'|trans }}">
+                                            {% else %}
+                                                <span dir="ltr" data-so-fixed-price="{{ line.unit_price }}">{{ line.unit_price_label }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end"><span dir="ltr" data-so-line-total data-testid="line-total">{{ line.total_label }}</span></td>
+                                    {% endif %}
                                     <td>
                                         {{ line.expected_on_label }}
                                         {% if line.gap and line.confirmed_on and line.confirmed_on != line.expected_on %}<span class="badge text-bg-warning" data-testid="line-date-gap">{{ 'Confirmed'|trans }}</span>{% endif %}
@@ -206,23 +210,25 @@
                 </div>
             </div>
 
-            <div class="row justify-content-end mb-3" data-testid="supplier-order-totals">
-                <div class="col-md-5 col-lg-4">
-                    <dl class="row mb-2">
-                        <dt class="col-7">{{ 'Total excl. tax'|trans }}</dt>
-                        <dd class="col-5 text-end fw-semibold" dir="ltr" data-so-total data-testid="supplier-order-total">{{ total_label }}</dd>
-                        {% if free_shipping is not null %}
-                            <dt class="col-7">{{ 'Left for free shipping'|trans }} <span class="text-muted small">({{ free_shipping_label }})</span></dt>
-                            <dd class="col-5 text-end" dir="ltr" data-so-franco data-testid="supplier-order-franco">{{ left_for_free_shipping_label }}</dd>
+            {% if show_prices %}
+                <div class="row justify-content-end mb-3" data-testid="supplier-order-totals">
+                    <div class="col-md-5 col-lg-4">
+                        <dl class="row mb-2">
+                            <dt class="col-7">{{ 'Total excl. tax'|trans }}</dt>
+                            <dd class="col-5 text-end fw-semibold" dir="ltr" data-so-total data-testid="supplier-order-total">{{ total_label }}</dd>
+                            {% if free_shipping is not null %}
+                                <dt class="col-7">{{ 'Left for free shipping'|trans }} <span class="text-muted small">({{ free_shipping_label }})</span></dt>
+                                <dd class="col-5 text-end" dir="ltr" data-so-franco data-testid="supplier-order-franco">{{ left_for_free_shipping_label }}</dd>
+                            {% endif %}
+                        </dl>
+                        {% if minimum is not null %}
+                            <div class="alert alert-warning py-2{% if not below_minimum %} d-none{% endif %}" role="status" data-so-minimum-alert data-testid="supplier-order-minimum-alert">
+                                {{ 'Under the minimum order of the supplier (%minimum%). The order can still be sent.'|trans({ '%minimum%': minimum_label }) }}
+                            </div>
                         {% endif %}
-                    </dl>
-                    {% if minimum is not null %}
-                        <div class="alert alert-warning py-2{% if not below_minimum %} d-none{% endif %}" role="status" data-so-minimum-alert data-testid="supplier-order-minimum-alert">
-                            {{ 'Under the minimum order of the supplier (%minimum%). The order can still be sent.'|trans({ '%minimum%': minimum_label }) }}
-                        </div>
-                    {% endif %}
+                    </div>
                 </div>
-            </div>
+            {% endif %}
         </div>
 
         {% if awaits_goods or has_confirmation %}
