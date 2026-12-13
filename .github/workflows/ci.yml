@@ -58,7 +58,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: thelia/thelia
-          ref: main
+          # The 1.4 branch is the theme of the 3.4 core: run it against that core,
+          # not against main, whose new features the 1.4 theme does not know.
+          ref: '3.4'
           path: thelia
 
       - name: Start MySQL
@@ -74,18 +76,14 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, mysql, gd, zip
           coverage: none
 
-      - name: Resolve this theme from the checkout and the others from their branch
+      - name: Resolve this theme from the checkout and the others from their release
         # A Composer path repository with a forced version, as for the core's own
         # `core/` directory: without it `composer update` would pull the published
         # tag and the pull request under test would never be analysed. The other
-        # themes come from their development branch, as in the core workflow.
+        # themes come from their releases for the 3.4 core (its composer.json).
         working-directory: thelia
         run: |
           composer config repositories.default-twig-checkout '{"type":"path","url":"../theme","options":{"symlink":false,"versions":{"thelia/backoffice-default-twig-template":"1.99.0"}}}'
-          composer require --no-update --no-scripts --no-audit \
-            "thelia/flexy:dev-main as 1.99.0" \
-            "thelia/email-default-template:dev-main as 1.99.0" \
-            "thelia/pdf-default-template:dev-main as 1.99.0"
 
       - name: Install Composer dependencies
         working-directory: thelia
@@ -143,7 +141,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: thelia/thelia
-          ref: main
+          # The 1.4 branch is the theme of the 3.4 core: run it against that core,
+          # not against main, whose new features the 1.4 theme does not know.
+          ref: '3.4'
           path: thelia
 
       - name: Start MySQL
@@ -157,16 +157,13 @@ jobs:
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, mysql, gd, zip
           coverage: none
 
-      - name: Resolve this theme from the checkout and the others from their branch
+      - name: Resolve this theme from the checkout and the others from their release
         # The front-office suites of the core are not run here, but the project
-        # needs a front theme, and an e-mail and a PDF theme, to install.
+        # needs a front theme, and an e-mail and a PDF theme, to install: their
+        # releases for the 3.4 core (its composer.json).
         working-directory: thelia
         run: |
           composer config repositories.default-twig-checkout '{"type":"path","url":"../theme","options":{"symlink":false,"versions":{"thelia/backoffice-default-twig-template":"1.99.0"}}}'
-          composer require --no-update --no-scripts --no-audit \
-            "thelia/flexy:dev-main as 1.99.0" \
-            "thelia/email-default-template:dev-main as 1.99.0" \
-            "thelia/pdf-default-template:dev-main as 1.99.0"
 
       - name: Install Composer dependencies
         working-directory: thelia
