@@ -385,10 +385,7 @@ final readonly class CustomerRepository
             GROUP BY customer_id
         ) AS sub';
 
-        $statement = Propel::getConnection()->prepare($sql);
-        $statement->execute();
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        $rawMax = (float) ($row['max_val'] ?? 0);
+        $rawMax = $this->orders->maxValueOf($sql);
 
         $niceMax = self::roundUpToNice($rawMax);
         $step = $niceMax >= 5000 ? 100 : ($niceMax >= 1000 ? 50 : 10);
@@ -407,10 +404,7 @@ final readonly class CustomerRepository
             GROUP BY customer_id
         ) AS sub';
 
-        $statement = Propel::getConnection()->prepare($sql);
-        $statement->execute();
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        $rawMax = (int) ($row['max_val'] ?? 0);
+        $rawMax = (int) $this->orders->maxValueOf($sql);
         $niceMax = max(5, (int) (ceil(max(1, $rawMax) / 5) * 5));
 
         return ['min' => 0, 'max' => $niceMax, 'step' => 1];
