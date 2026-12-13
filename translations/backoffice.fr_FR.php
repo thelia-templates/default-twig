@@ -4929,6 +4929,7 @@ return [
     'Keep it' => 'La garder',
     'Cancel the reception' => 'Annuler la réception',
     'This supplier order does not exist.' => 'Cette commande fournisseur n\'existe pas.',
+    'The request failed. Check your connection and try again.' => 'La requête a échoué. Vérifiez votre connexion et réessayez.',
     'You are not allowed to link a supplier to a combination.' => 'Vous n’avez pas le droit de lier un fournisseur à une déclinaison.',
     'This is not a valid number.' => 'Ce nombre n’est pas valide.',
     'This is not a valid date.' => 'Cette date n’est pas valide.',

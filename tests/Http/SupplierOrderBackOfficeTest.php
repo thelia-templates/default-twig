@@ -620,6 +620,19 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $this->client->request('GET', self::LIST_URL)->filter('#supplier-order-filter-supplier'));
     }
 
+    public function testTheSheetCarriesTheTextTheScriptSaysWhenARequestFails(): void
+    {
+        $supplier = $this->supplier('Failing');
+        [$article] = $this->article($supplier, 'FAILING-A', price: '1');
+        $order = $this->draft($supplier, [$article]);
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$order->getId().'?lang=en');
+        self::assertSame('The request failed. Check your connection and try again.', $crawler->filter('[data-controller="bo-supplier-order"]')->attr('data-bo-supplier-order-error-value'));
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$order->getId().'?lang=fr');
+        self::assertStringContainsString('La requête a échoué', (string) $crawler->filter('[data-controller="bo-supplier-order"]')->attr('data-bo-supplier-order-error-value'));
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name.' '.uniqid('', false), currencyId: (int) Currency::getDefaultCurrency()->getId()));

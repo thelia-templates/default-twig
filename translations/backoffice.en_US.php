@@ -1709,6 +1709,7 @@ return [
     'Keep it' => 'Keep it',
     'Cancel the reception' => 'Cancel the reception',
     'This supplier order does not exist.' => 'This supplier order does not exist.',
+    'The request failed. Check your connection and try again.' => 'The request failed. Check your connection and try again.',
     'You are not allowed to link a supplier to a combination.' => 'You are not allowed to link a supplier to a combination.',
     'This is not a valid number.' => 'This is not a valid number.',
     'This is not a valid date.' => 'This is not a valid date.',

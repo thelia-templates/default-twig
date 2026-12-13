@@ -27,6 +27,7 @@ export default class extends Controller {
         unknownEan: String,
         surplus: String,
         noResult: String,
+        error: String,
     };
 
     #timer = null;
@@ -86,19 +87,32 @@ export default class extends Controller {
     }
 
     async #fetchResults(term) {
-        const response = await fetch(`${this.searchUrlValue}?q=${encodeURIComponent(term)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        const data = response.ok ? await response.json() : { results: [] };
+        let data;
+        try {
+            const response = await fetch(`${this.searchUrlValue}?q=${encodeURIComponent(term)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            data = response.ok ? await response.json() : null;
+        } catch {
+            data = null;
+        }
+
+        // A failed search is not an empty one: say so instead of "no article found".
+        if (data === null) {
+            this.#renderResults([], this.errorValue, true);
+
+            return [];
+        }
+
         this.#renderResults(data.results);
 
         return data.results;
     }
 
-    #renderResults(results) {
+    #renderResults(results, emptyMessage = this.noResultValue, isError = false) {
         this.resultsTarget.replaceChildren();
         if (results.length === 0) {
             const empty = document.createElement('div');
-            empty.className = 'list-group-item text-muted';
-            empty.textContent = this.noResultValue;
+            empty.className = `list-group-item ${isError ? 'text-danger' : 'text-muted'}`;
+            empty.textContent = emptyMessage;
             this.resultsTarget.append(empty);
         }
 
@@ -128,12 +142,20 @@ export default class extends Controller {
             body.append('quantity', this.quantityTarget.value.trim());
         }
 
-        const response = await fetch(this.addUrlValue, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            body,
-        });
+        let response;
+        try {
+            response = await fetch(this.addUrlValue, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body,
+            });
+        } catch {
+            // Nothing reached the server: the field keeps what was typed.
+            this.#say(this.errorValue, true);
+
+            return;
+        }
         const data = await response.json().catch(() => ({}));
 
         this.searchTarget.value = '';
@@ -143,7 +165,7 @@ export default class extends Controller {
         this.#hideResults();
 
         if (!response.ok || !data.ok) {
-            this.#say(data.error ?? '', true);
+            this.#say(data.error ?? this.errorValue, true);
             this.searchTarget.focus();
 
             return;
@@ -161,11 +183,15 @@ export default class extends Controller {
     }
 
     async #refreshRegion() {
-        const response = await fetch(window.location.href, { credentials: 'same-origin' });
-        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const fresh = html.querySelector('[data-bo-supplier-order-target="region"]');
-        if (fresh) {
-            this.regionTarget.replaceWith(fresh);
+        try {
+            const response = await fetch(window.location.href, { credentials: 'same-origin' });
+            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const fresh = html.querySelector('[data-bo-supplier-order-target="region"]');
+            if (fresh) {
+                this.regionTarget.replaceWith(fresh);
+            }
+        } catch {
+            this.#say(this.errorValue, true);
         }
     }
 
@@ -223,12 +249,20 @@ export default class extends Controller {
             return;
         }
 
-        const response = await fetch(form.action, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            body: new FormData(form),
-        });
+        let response;
+        try {
+            response = await fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+            });
+        } catch {
+            // The line was not saved: the page must not look as if it was.
+            this.#say(this.errorValue, true);
+
+            return;
+        }
         const data = await response.json().catch(() => ({}));
         const row = field.closest('[data-so-line]');
 
@@ -240,7 +274,7 @@ export default class extends Controller {
             }
             this.#say(data.notice ?? '', false);
         } else {
-            this.#say(data.error ?? '', true);
+            this.#say(data.error ?? this.errorValue, true);
         }
 
         this.recompute();
