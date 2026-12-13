@@ -122,6 +122,8 @@ final readonly class SupplierOrderWriteGate
         if ($refusal instanceof InvalidSupplierOrderInputException) {
             return match ($refusal->getReason()) {
                 InvalidSupplierOrderInputException::RECEPTION_NOT_LAST => $this->translator->trans('This reception is no longer the last one: reload the page.'),
+                InvalidSupplierOrderInputException::INVALID_DATE => $this->translator->trans('This is not a valid date.'),
+                InvalidSupplierOrderInputException::INVALID_NUMBER => $this->translator->trans('This is not a valid number.'),
                 default => $this->translator->trans($refusal->getMessage()),
             };
         }

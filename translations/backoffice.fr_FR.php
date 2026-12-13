@@ -4929,6 +4929,8 @@ return [
     'Keep it' => 'La garder',
     'Cancel the reception' => 'Annuler la réception',
     'This supplier order does not exist.' => 'Cette commande fournisseur n\'existe pas.',
+    'This is not a valid number.' => 'Ce nombre n’est pas valide.',
+    'This is not a valid date.' => 'Cette date n’est pas valide.',
     'This reception is no longer the last one: reload the page.' => 'Cette réception n’est plus la dernière : rechargez la page.',
     'The purchase order could not be produced.' => 'Le bon de commande n\'a pas pu être produit.',
     'More than expected was received on: %lines%. It is in stock all the same.' => 'Plus que prévu a été reçu sur : %lines%. Le tout est en stock.',

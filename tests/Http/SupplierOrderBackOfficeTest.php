@@ -577,6 +577,35 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(0, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->filterByCancelledAt(null, Criteria::ISNULL)->count());
     }
 
+    public function testADateOrANumberThatIsNotOneIsRefusedAndNothingIsWritten(): void
+    {
+        $supplier = $this->supplier('Invalid input');
+        [$article] = $this->article($supplier, 'INVALID-A', price: '1');
+        $order = $this->sentOrder($supplier, [$article]);
+        $url = self::LIST_URL.'/'.$order->getId();
+        $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne();
+        $token = $this->sessionToken();
+        $expected = $this->reload($order)->getExpectedOn('Y-m-d');
+
+        $this->client->request('POST', $url.'/settings', ['_token' => $token, 'expected_on' => '2026-02-31', 'updates_restock_date' => '0']);
+        $page = $this->client->followRedirect();
+        self::assertStringContainsString('not a valid date', $page->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertCount(0, $page->filter('[data-testid="bo-flash-success"]'), 'no success is announced');
+        self::assertSame($expected, $this->reload($order)->getExpectedOn('Y-m-d'));
+        self::assertSame(1, (int) $this->reload($order)->getUpdatesRestockDate(), 'nothing of the form is written');
+
+        $this->client->request('POST', $url.'/confirm', ['_token' => $token, 'acknowledgement_ref' => 'AR-9', 'lines' => [(string) $line?->getId() => ['quantity' => 'abc', 'date' => '']]]);
+        self::assertStringContainsString('not a valid number', $this->client->followRedirect()->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertSame('', (string) $this->reload($order)->getAcknowledgementRef(), 'the confirmation is not noted');
+
+        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '1x'], 'received_seen' => [(string) $line?->getId() => '0']]);
+        self::assertStringContainsString('not a valid number', $this->client->followRedirect()->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertSame(0, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->count());
+
+        $this->client->request('POST', $url.'/settings', ['_token' => $token, 'expected_on' => '2027-03-04', 'updates_restock_date' => '0']);
+        self::assertSame('2027-03-04', $this->reload($order)->getExpectedOn('Y-m-d'), 'a valid date is still written');
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name.' '.uniqid('', false), currencyId: (int) Currency::getDefaultCurrency()->getId()));

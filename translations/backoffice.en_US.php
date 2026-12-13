@@ -1709,6 +1709,8 @@ return [
     'Keep it' => 'Keep it',
     'Cancel the reception' => 'Cancel the reception',
     'This supplier order does not exist.' => 'This supplier order does not exist.',
+    'This is not a valid number.' => 'This is not a valid number.',
+    'This is not a valid date.' => 'This is not a valid date.',
     'This reception is no longer the last one: reload the page.' => 'This reception is no longer the last one: reload the page.',
     'The purchase order could not be produced.' => 'The purchase order could not be produced.',
     'More than expected was received on: %lines%. It is in stock all the same.' => 'More than expected was received on: %lines%. It is in stock all the same.',

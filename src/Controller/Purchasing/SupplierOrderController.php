@@ -425,19 +425,30 @@ final class SupplierOrderController
         return null === $admin ? null : (int) $admin->getId();
     }
 
+    /** Null for an empty field; a text that is not a number is refused, not read as empty. */
     private function number(mixed $value): ?float
     {
         $value = trim(str_replace(',', '.', (string) $value));
 
-        return '' === $value || !is_numeric($value) ? null : (float) $value;
+        if ('' === $value) {
+            return null;
+        }
+
+        return is_numeric($value) ? (float) $value : throw InvalidSupplierOrderInputException::invalidNumber($value);
     }
 
+    /** Null for an empty field; a text that is not a day of the calendar (31 February) is refused, not read as empty. */
     private function date(mixed $value): ?\DateTimeImmutable
     {
         $value = trim((string) $value);
-        $date = '' === $value ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
-        return false === $date ? null : $date;
+        if ('' === $value) {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return false !== $date && $date->format('Y-m-d') === $value ? $date : throw InvalidSupplierOrderInputException::invalidDate($value);
     }
 
     private function viewUrl(int $id): string

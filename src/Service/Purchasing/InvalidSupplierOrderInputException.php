@@ -22,6 +22,8 @@ namespace BackOfficeDefaultTwigBundle\Service\Purchasing;
 final class InvalidSupplierOrderInputException extends \DomainException
 {
     public const string RECEPTION_NOT_LAST = 'reception_not_last';
+    public const string INVALID_DATE = 'invalid_date';
+    public const string INVALID_NUMBER = 'invalid_number';
 
     private function __construct(private readonly string $reason, string $message)
     {
@@ -31,6 +33,16 @@ final class InvalidSupplierOrderInputException extends \DomainException
     public static function receptionNotLast(int $shown): self
     {
         return new self(self::RECEPTION_NOT_LAST, \sprintf('Reception %d is not the last standing reception of the order.', $shown));
+    }
+
+    public static function invalidDate(string $value): self
+    {
+        return new self(self::INVALID_DATE, \sprintf('"%s" is not a date of the form Y-m-d.', $value));
+    }
+
+    public static function invalidNumber(string $value): self
+    {
+        return new self(self::INVALID_NUMBER, \sprintf('"%s" is not a number.', $value));
     }
 
     public function getReason(): string
