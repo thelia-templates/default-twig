@@ -209,6 +209,14 @@ final readonly class SupplierOrderRepository
         return iterator_to_array(SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($orderId)->orderById(Criteria::DESC)->find(), false);
     }
 
+    /** The reception a cancellation would undo: the latest one not cancelled yet. */
+    public function lastStandingReceptionId(int $orderId): ?int
+    {
+        $reception = SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($orderId)->filterByCancelledAt(null, Criteria::ISNULL)->orderById(Criteria::DESC)->findOne();
+
+        return null === $reception ? null : (int) $reception->getId();
+    }
+
     /**
      * What a reception brought in, by line.
      *

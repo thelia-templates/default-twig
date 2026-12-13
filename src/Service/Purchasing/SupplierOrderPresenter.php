@@ -144,7 +144,8 @@ final readonly class SupplierOrderPresenter
         $freeShipping = null !== $supplier->getFreeShippingAmount() ? (float) $supplier->getFreeShippingAmount() : null;
         $nextClosure = $this->calendar->nextClosure((int) $order->getSupplierId(), new \DateTimeImmutable());
         $receptions = $this->receptions($id, $locale);
-        $hasReception = [] !== array_filter($receptions, static fn (array $reception): bool => !$reception['cancelled']);
+        $standing = array_values(array_filter($receptions, static fn (array $reception): bool => !$reception['cancelled']));
+        $hasReception = [] !== $standing;
         $labels = $this->stateLabels();
         $late = $state->isAwaitingGoods() && $this->isLate($lines);
 
@@ -178,6 +179,7 @@ final readonly class SupplierOrderPresenter
             'next_closure_start_label' => null === $nextClosure ? '' : $this->date($nextClosure->startsOn, $locale),
             'next_closure_end_label' => null === $nextClosure ? '' : $this->date($nextClosure->endsOn, $locale),
             'receptions' => $receptions,
+            'last_reception_id' => $hasReception ? $standing[0]['id'] : null,
             'last_reception_warnings' => $hasReception ? $this->lastReceptionWarnings($lines, $receptions) : [],
             'sent_at' => $this->date($order->getSentAt(), $locale),
             'expected_on' => $order->getExpectedOn('Y-m-d'),

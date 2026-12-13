@@ -404,8 +404,9 @@
     {% if can_update and can_cancel_reception %}
         <div class="modal fade" id="supplier-order-cancel-reception-modal" tabindex="-1" aria-labelledby="supplier-order-cancel-reception-title" aria-hidden="true" data-testid="cancel-reception-modal">
             <div class="modal-dialog">
-                <form method="post" action="{{ path('admin.supplier_order.cancel-reception', { id: order_id }) }}" class="modal-content">
+                <form method="post" action="{{ path('admin.supplier_order.cancel-reception', { id: order_id }) }}" class="modal-content" data-controller="bo-submit-once" data-action="submit->bo-submit-once#lock pageshow@window->bo-submit-once#unlock">
                     {{ ui.token() }}
+                    <input type="hidden" name="reception_id" value="{{ last_reception_id }}">
                     <div class="modal-header">
                         <h2 class="modal-title h5" id="supplier-order-cancel-reception-title">{{ 'Cancel the last reception'|trans }}</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>

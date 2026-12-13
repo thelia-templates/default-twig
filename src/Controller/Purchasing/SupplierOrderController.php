@@ -18,6 +18,7 @@ use BackOfficeDefaultTwigBundle\Repository\SupplierOrderRepository;
 use BackOfficeDefaultTwigBundle\Repository\SupplierRepository;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFlash;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\InvalidSupplierOrderInputException;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderPresenter;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderWriteGate;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\ListSort;
@@ -308,7 +309,14 @@ final class SupplierOrderController
     #[Route('/{id}/cancel-reception', name: 'cancel-reception', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function cancelReception(int $id, Request $request): Response
     {
-        return $this->gate->run($request, AccessManager::UPDATE, 'Supplier order reception', $this->viewUrl($id), $id, 'The last reception is cancelled.', function () use ($id): string {
+        return $this->gate->run($request, AccessManager::UPDATE, 'Supplier order reception', $this->viewUrl($id), $id, 'The last reception is cancelled.', function () use ($id, $request): string {
+            // The page names the reception it shows as the last: a form sent twice, or after another
+            // administrator cancelled or received, would otherwise take back another reception.
+            $shown = (int) $request->request->get('reception_id', 0);
+            if ($shown <= 0 || $shown !== $this->orders->lastStandingReceptionId($id)) {
+                throw InvalidSupplierOrderInputException::receptionNotLast($shown);
+            }
+
             $this->receiver->cancelLastReception($id, $this->adminId());
 
             return \sprintf('Last reception of supplier order %d cancelled', $id);

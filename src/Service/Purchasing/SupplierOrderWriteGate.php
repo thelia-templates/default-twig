@@ -69,7 +69,7 @@ final readonly class SupplierOrderWriteGate
 
         try {
             $written = $write();
-        } catch (SupplierOrderRefusedException|SupplierOrderNotSentException $refusal) {
+        } catch (SupplierOrderRefusedException|SupplierOrderNotSentException|InvalidSupplierOrderInputException $refusal) {
             if ($json) {
                 return new JsonResponse(['error' => $this->refusalMessage($refusal)], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
@@ -116,6 +116,13 @@ final readonly class SupplierOrderWriteGate
                 SupplierOrderNotSentException::INVALID_ADDRESS => $this->translator->trans('The order e-mail address of the supplier is not valid.'),
                 SupplierOrderNotSentException::DOCUMENT_NOT_RENDERED => $this->translator->trans('The purchase order could not be produced. Nothing was sent.'),
                 default => $this->translator->trans('The e-mail could not be sent. The order was not changed: try again, or mark it as sent.'),
+            };
+        }
+
+        if ($refusal instanceof InvalidSupplierOrderInputException) {
+            return match ($refusal->getReason()) {
+                InvalidSupplierOrderInputException::RECEPTION_NOT_LAST => $this->translator->trans('This reception is no longer the last one: reload the page.'),
+                default => $this->translator->trans($refusal->getMessage()),
             };
         }
 

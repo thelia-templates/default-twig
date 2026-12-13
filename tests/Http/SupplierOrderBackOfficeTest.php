@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
@@ -185,7 +186,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $crawler->filter('[data-testid="supplier-order-receptions"] tbody tr'));
 
         // Cancelling the reception puts the order back to sent and the stock back.
-        $this->client->request('POST', $url.'/cancel-reception', ['_token' => $token]);
+        $this->client->request('POST', $url.'/cancel-reception', ['_token' => $token, 'reception_id' => (string) SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->orderById('desc')->findOne()?->getId()]);
         self::assertSame('sent', $this->reload($order)->getState());
         self::assertSame(10.0, $this->stockOf($pack));
         $crawler = $this->client->request('GET', $url);
@@ -536,6 +537,44 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         $price = SupplierOrderLineQuery::create()->findPk($line?->getId())?->getUnitPrice();
 
         return null === $price ? null : rtrim(rtrim((string) $price, '0'), '.');
+    }
+
+    public function testOnlyTheLastReceptionShownCanBeCancelledAndOnlyOnce(): void
+    {
+        $supplier = $this->supplier('Cancelling');
+        [$article] = $this->article($supplier, 'CANCELLING-A', price: '1', stock: 0);
+        $order = $this->sentOrder($supplier, [$article], 4.0);
+        $url = self::LIST_URL.'/'.$order->getId();
+        $line = SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne();
+        $token = $this->sessionToken();
+
+        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '1'], 'received_seen' => [(string) $line?->getId() => '0']]);
+        $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '1'], 'received_seen' => [(string) $line?->getId() => '1']]);
+        $receptions = SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->orderById()->find();
+        self::assertCount(2, $receptions);
+        [$first, $second] = [$receptions[0], $receptions[1]];
+
+        // The form names the reception it asks to cancel, and cannot be sent twice.
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->filter('[data-testid="cancel-reception-modal"] form');
+        self::assertSame((string) $second->getId(), $form->filter('input[name="reception_id"]')->attr('value'));
+        self::assertStringContainsString('bo-submit-once', (string) $form->attr('data-controller'));
+
+        // Twice the same form: one reception is cancelled, not two.
+        $this->client->request('POST', $url.'/cancel-reception', ['_token' => $token, 'reception_id' => (string) $second->getId()]);
+        $this->client->request('POST', $url.'/cancel-reception', ['_token' => $token, 'reception_id' => (string) $second->getId()]);
+        self::assertSame(1, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->filterByCancelledAt(null, Criteria::ISNULL)->count(), 'the first reception stands');
+        self::assertStringContainsString('no longer the last', $this->client->followRedirect()->filter('[data-testid="bo-flash-danger"]')->text(), 'a refusal is shown, not a server error');
+        self::assertSame(1.0, $this->stockOf($article));
+
+        // Without any id nothing is cancelled either.
+        $this->client->request('POST', $url.'/cancel-reception', ['_token' => $token]);
+        self::assertSame(1, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->filterByCancelledAt(null, Criteria::ISNULL)->count());
+        self::assertSame(1.0, $this->stockOf($article));
+
+        // The one standing now is the first: its id cancels it.
+        $this->client->request('POST', $url.'/cancel-reception', ['_token' => $token, 'reception_id' => (string) $first->getId()]);
+        self::assertSame(0, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->filterByCancelledAt(null, Criteria::ISNULL)->count());
     }
 
     private function supplier(string $name): Supplier
