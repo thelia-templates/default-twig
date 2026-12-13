@@ -54,7 +54,7 @@
         {% if next_closure %}
             <div class="alert alert-info py-2" role="status" data-testid="supplier-next-closure">
                 <i class="bi bi-calendar-x" aria-hidden="true"></i>
-                {{ 'Next closure: from %start% to %end%. The lead time does not run during it.'|trans({'%start%': next_closure.startsOn|date('d/m/Y'), '%end%': next_closure.endsOn|date('d/m/Y')}) }}
+                {{ 'Next closure: from %start% to %end%. The lead time does not run during it.'|trans({'%start%': next_closure.startsOn|format_date('medium'), '%end%': next_closure.endsOn|format_date('medium')}) }}
             </div>
         {% endif %}
 
@@ -214,7 +214,7 @@
                             {% set over = closure.endsOn|date('Y-m-d') < today %}
                             <li class="list-group-item d-flex justify-content-between align-items-center gap-2{{ over ? ' text-muted' : '' }}" data-testid="supplier-closure-{{ closure.id }}">
                                 <span>
-                                    {{ 'From %start% to %end%'|trans({'%start%': closure.startsOn|date('d/m/Y'), '%end%': closure.endsOn|date('d/m/Y')}) }}
+                                    {{ 'From %start% to %end%'|trans({'%start%': closure.startsOn|format_date('medium'), '%end%': closure.endsOn|format_date('medium')}) }}
                                     {% if closure.label %}<span class="ms-1">{{ closure.label }}</span>{% endif %}
                                     {% if over %}<span class="badge text-bg-light border ms-1">{{ 'Over'|trans }}</span>{% endif %}
                                 </span>
@@ -279,8 +279,8 @@
                                     <td><a href="{{ path('admin.products.update', { product_id: row.product_id, current_tab: 'suppliers' }) }}">{{ row.product_title }}</a></td>
                                     <td>{{ row.pse_ref }}</td>
                                     <td>{{ row.supplier_ref }}</td>
-                                    {% if can_see_prices %}<td class="text-end">{{ row.price is null ? '-' : row.price|number_format(2, ',', ' ') ~ ' ' ~ supplier.currency.code|default('') }}</td>{% endif %}
-                                    <td class="text-end">{{ row.quantity|number_format(0, ',', ' ') }}</td>
+                                    {% if can_see_prices %}<td class="text-end">{{ row.price is null ? '-' : row.price|format_currency(supplier.currency.code|default('EUR'), {min_fraction_digit: 2, max_fraction_digit: 6}) }}</td>{% endif %}
+                                    <td class="text-end">{{ row.quantity|format_number({max_fraction_digit: 6}) }}</td>
                                     <td>
                                         {% if row.is_main %}<span class="badge text-bg-primary">{{ 'Main'|trans }}</span>{% endif %}
                                         {% if row.do_not_reorder %}<span class="badge text-bg-light border">{{ 'Do not reorder'|trans }}</span>{% endif %}

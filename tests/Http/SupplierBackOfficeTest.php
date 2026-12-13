@@ -30,6 +30,7 @@ use Thelia\Model\Map\ProductSaleElementsSupplierTableMap;
 use Thelia\Model\Map\SupplierTableMap;
 use Thelia\Model\Product;
 use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsQuery;
 use Thelia\Model\ProductSaleElementsSupplierQuery;
 use Thelia\Model\Supplier;
 use Thelia\Model\SupplierClosureQuery;
@@ -527,6 +528,27 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         $stored = ProductSaleElementsSupplierQuery::create()->findPk($link->getId());
         self::assertSame('KEPT', $stored?->getSupplierRef());
         self::assertSame('12.340000', $stored?->getPrice(), 'a price that was not posted is not cleared');
+    }
+
+    public function testTheSheetFormatsItsDatesAndFiguresInTheLanguageOfTheBackOffice(): void
+    {
+        $supplier = $this->suppliers->create(new SupplierData(name: 'Formats '.uniqid('', false), currencyId: (int) Currency::getDefaultCurrency()->getId()));
+        [, $saleElements] = $this->product(1);
+        $this->links->attach((int) $supplier->getId(), (int) $saleElements[0]->getId(), new SupplierLinkData(price: '1.234567'));
+        ProductSaleElementsQuery::create()->filterById($saleElements[0]->getId())->update(['Quantity' => 1234.5], $this->getPropelConnection());
+        $this->suppliers->addClosure((int) $supplier->getId(), new \DateTimeImmutable('2031-03-04'), new \DateTimeImmutable('2031-03-18'), 'Holidays');
+        $sheet = self::LIST_URL.'/'.$supplier->getId();
+
+        $english = $this->client->request('GET', $sheet.'?lang=en')->filter('body')->text();
+        self::assertStringContainsString('1.234567', $english, 'the price keeps its decimals');
+        self::assertStringContainsString('1,234.5', $english, 'the stock keeps its decimals');
+        self::assertStringContainsString('Mar 4, 2031', $english);
+        self::assertStringNotContainsString('04/03/2031', $english);
+
+        $french = $this->client->request('GET', $sheet.'?lang=fr')->filter('body')->text();
+        self::assertStringContainsString('1,234567', $french);
+        self::assertMatchesRegularExpression('/1[\x{202F}\x{00A0} ]234,5/u', $french);
+        self::assertStringContainsString('4 mars 2031', $french);
     }
 
     private function supplier(string $name): Supplier
