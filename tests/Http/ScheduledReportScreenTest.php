@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Mailer\MailerInterface;
@@ -458,6 +459,30 @@ final class ScheduledReportScreenTest extends WebIntegrationTestCase
         self::assertStringContainsString('The period applies only to the exports that have a date range.', $this->html());
         // The dormant stock reads its own number of days, 180 in a scheduled report: no period.
         self::assertCount(1, $crawler->filter('select[name="thelia_scheduled_report[export_ref]"] option[value="thelia.export.dormant_stock"][data-date-range="0"]'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function exportsHoldingPurchasePrices(): iterable
+    {
+        yield 'margin by product' => ['thelia.export.margin_by_product'];
+        yield 'margin by category' => ['thelia.export.margin_by_category'];
+        yield 'margin by supplier' => ['thelia.export.margin_by_supplier'];
+        yield 'supplier references' => ['thelia.export.supplier_links'];
+    }
+
+    #[DataProvider('exportsHoldingPurchasePrices')]
+    public function testAnExportHoldingPurchasePricesIsNeitherOfferedNorAcceptedForAMailing(string $ref): void
+    {
+        $crawler = $this->client->request('GET', '/admin/scheduled-reports/new');
+
+        self::assertCount(0, $crawler->filter('select[name="thelia_scheduled_report[export_ref]"] option[value="'.$ref.'"]'), 'costs and margins are never mailed');
+        self::assertCount(1, $crawler->filter('select[name="thelia_scheduled_report[export_ref]"] option[value="thelia.export.orders"]'));
+
+        $this->post('/admin/scheduled-reports/create', $this->values(['title' => 'Costs by mail', 'export_ref' => $ref, 'administrators' => [(string) $this->admin?->getEmail()]]));
+
+        self::assertNull(ReportMailingQuery::create()->findOneByTitle('Costs by mail'));
     }
 
     /**

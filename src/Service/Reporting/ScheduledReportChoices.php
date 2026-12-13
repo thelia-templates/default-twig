@@ -16,6 +16,8 @@ namespace BackOfficeDefaultTwigBundle\Service\Reporting;
 
 use BackOfficeDefaultTwigBundle\Repository\DataTransferRepository;
 use BackOfficeDefaultTwigBundle\Service\Admin\ExportAccess;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\DataTransfer\Export\ResourceRestrictedExportInterface;
 use Thelia\Model\Admin;
 use Thelia\Model\AdminQuery;
 use Thelia\Model\ExportQuery;
@@ -26,7 +28,8 @@ use Thelia\Model\LangQuery;
  * bounded by a date range, the shop languages and the administrators who can be written to.
  *
  * An export of a resource the administrator does not hold is not offered, as on the export
- * screens: the form refuses it as any choice it does not list.
+ * screens: the form refuses it as any choice it does not list. Nor is an export that holds
+ * costs and margins, whoever asks: the core never mails one, whom the recipients are.
  */
 final readonly class ScheduledReportChoices
 {
@@ -42,15 +45,35 @@ final readonly class ScheduledReportChoices
     public function exports(string $locale): array
     {
         $groups = [];
+        $notMailable = $this->refsHoldingPurchasePrices();
         foreach ($this->transfers->findExportCatalogue($locale, $this->exportAccess->mayRun(...)) as $category) {
             foreach ($category['exports'] as $export) {
-                if ($export['handler_available']) {
+                if ($export['handler_available'] && !\in_array($export['ref'], $notMailable, true)) {
                     $groups[$category['title']][$export['title']] = $export['ref'];
                 }
             }
         }
 
         return $groups;
+    }
+
+    /**
+     * @return list<string> the refs of the available exports restricted to the right on the purchase prices and margins
+     */
+    private function refsHoldingPurchasePrices(): array
+    {
+        $refs = [];
+        foreach (ExportQuery::create()->find() as $export) {
+            if ($export->isHandlerAvailable()) {
+                $handler = $export->getHandleClassInstance();
+
+                if ($handler instanceof ResourceRestrictedExportInterface && AdminResources::PURCHASE_PRICE === $handler->requiredResource()) {
+                    $refs[] = (string) $export->getRef();
+                }
+            }
+        }
+
+        return $refs;
     }
 
     /**
