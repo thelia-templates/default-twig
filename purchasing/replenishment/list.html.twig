@@ -22,7 +22,7 @@
         </div>
 
         {% if forecast_mode == 'seasonal' %}
-            <p class="text-muted" data-testid="replenishment-intro">{{ 'The articles whose stock and expected quantity are at their low stock threshold, or do not cover the sales forecast until a delivery. The quantity covers the sales of the same period last year, until the delivery and over %coverage% days after it, scaled by how the last 90 days compare with the same days last year (from half to double); an article less than a year old, or without sales on these periods, keeps the average daily sales of the last %forecast% days. The quantity is raised to the minimum of the supplier, then rounded up to its pack. Nothing is sent: the orders are created as drafts.'|trans({'%forecast%': forecast_days, '%coverage%': coverage_days}) }}</p>
+            <p class="text-muted" data-testid="replenishment-intro">{{ 'The articles whose stock and expected quantity are at their low stock threshold, or do not cover the sales forecast until a delivery. The quantity covers the sales of the same period last year, until the delivery and over %coverage% days after it, scaled by how the last 90 days compare with the same days last year (from half to double); an article created less than fifteen months ago, or without sales on these periods, keeps the average daily sales of the last %forecast% days. The quantity is raised to the minimum of the supplier, then rounded up to its pack. Nothing is sent: the orders are created as drafts.'|trans({'%forecast%': forecast_days, '%coverage%': coverage_days}) }}</p>
         {% else %}
             <p class="text-muted" data-testid="replenishment-intro">{{ 'The articles whose stock and expected quantity are at their low stock threshold, or do not cover the sales forecast until a delivery. The quantity covers the average daily sales of the last %forecast% days, until the delivery and over %coverage% days after it; it is raised to the minimum of the supplier, then rounded up to its pack. Nothing is sent: the orders are created as drafts.'|trans({'%forecast%': forecast_days, '%coverage%': coverage_days}) }}</p>
         {% endif %}
@@ -147,7 +147,7 @@
                                                         {%- if line.forecast_method == 'seasonal' -%}
                                                             {{ 'seasonal'|trans }}
                                                         {%- elseif line.forecast_fallback == 'new_article' -%}
-                                                            {{ 'simple, article less than a year old'|trans }}
+                                                            {{ 'simple, article less than fifteen months old'|trans }}
                                                         {%- elseif line.forecast_fallback == 'no_sales_same_period_last_year' -%}
                                                             {{ 'simple, no sales in this period last year'|trans }}
                                                         {%- elseif line.forecast_fallback == 'no_sales_trend_period_last_year' -%}

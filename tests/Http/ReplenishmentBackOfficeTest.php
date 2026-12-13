@@ -232,7 +232,7 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         $youngLine = $crawler->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-forecast"]', $young->getId()));
         self::assertSame('simple', $youngLine->attr('data-method'));
         self::assertSame(SeasonalSalesForecast::NEW_ARTICLE, $youngLine->attr('data-fallback'));
-        self::assertStringContainsString('article less than a year old', $youngLine->text());
+        self::assertStringContainsString('article less than fifteen months old', $youngLine->text());
         $seasonalLine = $crawler->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-forecast"]', $seasonal->getId()));
         self::assertSame('seasonal', $seasonalLine->attr('data-method'));
         self::assertNull($seasonalLine->attr('data-fallback'));
