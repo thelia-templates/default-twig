@@ -187,7 +187,7 @@ final readonly class StockReportProvider
             JOIN product p ON p.id = pse.product_id
             LEFT JOIN product_i18n pi ON pi.id = p.id AND pi.locale = :locale
             LEFT JOIN product_price pp ON pp.product_sale_elements_id = pse.id AND pp.currency_id = :currency
-            WHERE p.virtual = 0 AND pse.quantity > 0';
+            WHERE p.virtual = 0 AND p.is_bundle = 0 AND pse.quantity > 0';
     }
 
     /**
@@ -280,7 +280,7 @@ final readonly class StockReportProvider
                 SELECT pse.ref, pse.product_id, pse.quantity, '.$this->soldSql('pse').' AS sold
                 FROM product_sale_elements pse
                 JOIN product p ON p.id = pse.product_id
-                WHERE p.virtual = 0
+                WHERE p.virtual = 0 AND p.is_bundle = 0
             ) t
             LEFT JOIN product_i18n pi ON pi.id = t.product_id AND pi.locale = :locale
             WHERE t.sold > 0 OR t.quantity > 0';
@@ -294,7 +294,7 @@ final readonly class StockReportProvider
             JOIN product p ON p.id = pse.product_id
             LEFT JOIN product_i18n pi ON pi.id = p.id AND pi.locale = :locale
             LEFT JOIN product_price pp ON pp.product_sale_elements_id = pse.id AND pp.currency_id = '.$currencyId.'
-            WHERE p.virtual = 0 AND '.$this->withoutSaleSql('pse');
+            WHERE p.virtual = 0 AND p.is_bundle = 0 AND '.$this->withoutSaleSql('pse');
     }
 
     /**

@@ -74,6 +74,17 @@ final class StockDormantReportTest extends WebIntegrationTestCase
         self::assertSame(1, \count(array_keys($refs, 'DOR-TWIN', true)), 'the twin that sold nothing is dormant, the one that sold is not');
     }
 
+    public function testABundleIsNotListed(): void
+    {
+        $this->product('DOR-BUNDLE', 10.0, 3)->setIsBundle(1)->save($this->getPropelConnection());
+        $this->product('DOR-PLAIN', 10.0, 3);
+
+        $refs = $this->dormantRefs();
+
+        self::assertContains('DOR-PLAIN', $refs);
+        self::assertNotContains('DOR-BUNDLE', $refs, 'the stock of a bundle is the one of its components');
+    }
+
     public function testAReferenceSoldYesterdayIsNotDormant(): void
     {
         $this->sell($this->product('DOR-YESTERDAY', 10.0, 3), 1);

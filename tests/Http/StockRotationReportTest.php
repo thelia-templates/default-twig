@@ -135,6 +135,19 @@ final class StockRotationReportTest extends WebIntegrationTestCase
         self::assertSame(['0,00', '1,00'], $rotations, 'one sale, counted for the combination it names');
     }
 
+    public function testABundleIsNotListed(): void
+    {
+        $bundle = $this->product('ROT-BUNDLE', 10.0, 10);
+        $bundle->setIsBundle(1)->save($this->getPropelConnection());
+        $this->sell($bundle, 5);
+        $this->sell($this->product('ROT-PLAIN', 10.0, 10), 5);
+
+        $this->assertPageRenders(self::ROTATION_URL_HIGHEST_FIRST);
+
+        self::assertStringContainsString('ROT-PLAIN', $this->rowsText());
+        self::assertStringNotContainsString('ROT-BUNDLE', $this->rowsText(), 'the stock of a bundle is the one of its components');
+    }
+
     public function testAReferenceWithoutSaleTurnsOverZeroTimesAndIsDormant(): void
     {
         // AC-005: no order line at all, so the period has no sale for it. The stock puts it first of the

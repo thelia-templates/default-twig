@@ -48,6 +48,15 @@ final class StockValuationReportTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('VAL-VIRTUAL', $refs);
     }
 
+    public function testABundleIsNotListedNorCountedInTheTotal(): void
+    {
+        $before = $this->valuationTotal();
+        $this->product('VAL-BUNDLE', 10.0, 5)->setIsBundle(1)->save($this->getPropelConnection());
+
+        self::assertEqualsWithDelta($before, $this->valuationTotal(), 0.001, 'the stock of a bundle is the one of its components');
+        self::assertStringNotContainsString('VAL-BUNDLE', implode(' | ', array_column($this->listing(self::VALUATION_URL), 'text')));
+    }
+
     public function testAnEmptyOrNegativeStockAndAVirtualProductAddNothingToTheTotal(): void
     {
         $before = $this->valuationTotal();
