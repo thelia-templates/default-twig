@@ -300,6 +300,19 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(403, $this->client->getResponse()->getStatusCode());
     }
 
+    public function testTheFormThatCreatesTheOrdersCannotBeSentTwice(): void
+    {
+        $supplier = $this->supplier('Replenishment once');
+        $this->link($supplier, $this->stocked(1.0));
+
+        $form = $this->client->request('GET', self::LIST_URL)->filter('[data-testid="replenishment-form"]');
+
+        self::assertCount(1, $form);
+        self::assertStringContainsString('bo-submit-once', (string) $form->attr('data-controller'), 'a double click creates the drafts twice');
+        self::assertStringContainsString('submit->bo-submit-once#lock', (string) $form->attr('data-action'));
+        self::assertStringContainsString('bo-replenishment', (string) $form->attr('data-controller'), 'the preview keeps its controller');
+    }
+
     /**
      * @param array<string, string> $values
      */

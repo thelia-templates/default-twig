@@ -52,7 +52,7 @@
                 </div>
             </div>
         {% else %}
-            <form method="post" action="{{ path('admin.replenishment.create-orders') }}" data-testid="replenishment-form" data-controller="bo-replenishment" data-bo-replenishment-locale-value="{{ app.request.locale|replace({'_': '-'}) }}">
+            <form method="post" action="{{ path('admin.replenishment.create-orders') }}" data-testid="replenishment-form" data-controller="bo-replenishment bo-submit-once" data-action="submit->bo-submit-once#lock pageshow@window->bo-submit-once#unlock" data-bo-replenishment-locale-value="{{ app.request.locale|replace({'_': '-'}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
 
                 {% for group in groups %}
