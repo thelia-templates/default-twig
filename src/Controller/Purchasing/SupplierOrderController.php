@@ -21,6 +21,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminFlash;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\InvalidSupplierOrderInputException;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderPresenter;
 use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierOrderWriteGate;
+use BackOfficeDefaultTwigBundle\Service\Purchasing\SupplierWriteGate;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\ListSort;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -103,6 +104,8 @@ final class SupplierOrderController
             'sort_direction' => $sort->direction,
             'states' => $this->presenter->stateLabels(),
             'show_prices' => $showPrices,
+            // The supplier filter is dropped for who may not read the suppliers (SupplierFilterGuardListener): it is not offered.
+            'can_filter_by_supplier' => $this->access->can(SupplierWriteGate::RESOURCE, AccessManager::VIEW),
             'supplier_choices' => $this->suppliers->allChoices(),
             'active_suppliers' => $this->suppliers->activeChoices(),
         ]));

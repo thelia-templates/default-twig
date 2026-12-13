@@ -606,6 +606,20 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('2027-03-04', $this->reload($order)->getExpectedOn('Y-m-d'), 'a valid date is still written');
     }
 
+    public function testTheSupplierFilterOfTheListIsOnlyOfferedToWhoMayReadTheSuppliers(): void
+    {
+        $this->supplier('Filter right');
+
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER_ORDER => self::ALL]));
+        $crawler = $this->client->request('GET', self::LIST_URL);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('#supplier-order-filter-supplier'), 'the filter would be dropped on the way: it is not offered');
+        self::assertCount(1, $crawler->filter('#supplier-order-filter-state'));
+
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER_ORDER => self::ALL, AdminResources::SUPPLIER => [AccessManager::VIEW]]));
+        self::assertCount(1, $this->client->request('GET', self::LIST_URL)->filter('#supplier-order-filter-supplier'));
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name.' '.uniqid('', false), currencyId: (int) Currency::getDefaultCurrency()->getId()));
