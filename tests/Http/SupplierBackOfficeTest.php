@@ -462,6 +462,34 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('Le délai doit être un nombre de jours positif ou nul', $this->client->followRedirect()->filter('body')->text());
     }
 
+    public function testTheTradeTermsOfTheSheetNeedTheRightOnThePurchasePricesAndAreKeptWithoutIt(): void
+    {
+        $supplier = $this->suppliers->create(new SupplierData(name: 'Terms '.uniqid('', false), minimumOrderAmount: '500.5', freeShippingAmount: '900.9'));
+        $sheet = self::LIST_URL.'/'.$supplier->getId();
+
+        $crawler = $this->client->request('GET', $sheet);
+        self::assertSame('500.50', $crawler->filter('#supplier-minimum')->attr('value'));
+        self::assertSame('900.90', $crawler->filter('#supplier-free-shipping')->attr('value'));
+
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => self::ALL]));
+        $crawler = $this->client->request('GET', $sheet);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('#supplier-minimum, #supplier-free-shipping'));
+        self::assertStringNotContainsString('500.5', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('900.9', (string) $this->client->getResponse()->getContent());
+
+        // The sheet saved without the fields does not clear them; posting them is ignored too.
+        $this->client->request('POST', $sheet.'/save', ['_token' => $this->sessionToken(), 'name' => 'Terms renamed', 'minimum_order_amount' => '1', 'free_shipping_amount' => '2']);
+        SupplierTableMap::clearInstancePool();
+        $stored = SupplierQuery::create()->findPk($supplier->getId());
+        self::assertSame('Terms renamed', $stored?->getName());
+        self::assertSame('500.500000', $stored?->getMinimumOrderAmount());
+        self::assertSame('900.900000', $stored?->getFreeShippingAmount());
+
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => self::ALL, AdminResources::PURCHASE_PRICE => [AccessManager::VIEW]]));
+        self::assertCount(1, $this->client->request('GET', $sheet)->filter('#supplier-minimum'));
+    }
+
     private function supplier(string $name): Supplier
     {
         return $this->suppliers->create(new SupplierData(name: $name));

@@ -105,7 +105,7 @@ final class SupplierController
     public function create(Request $request): Response
     {
         return $this->gate->run($request, AccessManager::CREATE, 'Supplier creation', $this->urls->generate(self::LIST_ROUTE), null, 'Supplier created.', function () use ($request): array {
-            $supplier = $this->service->create(SupplierInput::supplier($request));
+            $supplier = $this->service->create(SupplierInput::supplier($request, true, $this->access->canView(ProductSupplierController::PRICE_RESOURCE)));
 
             return [\sprintf('Supplier %s created', (string) $supplier->getName()), $this->urls->generate(self::VIEW_ROUTE, ['id' => $supplier->getId()])];
         });
@@ -175,7 +175,7 @@ final class SupplierController
         return $this->gate->run($request, AccessManager::UPDATE, 'Supplier update', $this->viewUrl($id), $id, 'Supplier saved.', function () use ($id, $request): string {
             $supplier = $this->suppliers->find($id) ?? throw SupplierNotFoundException::withId($id);
             $previousCurrencyId = (int) $supplier->getCurrencyId();
-            $data = SupplierInput::supplier($request, 1 === (int) $supplier->getActive());
+            $data = SupplierInput::supplier($request, 1 === (int) $supplier->getActive(), $this->access->canView(ProductSupplierController::PRICE_RESOURCE), $supplier->getMinimumOrderAmount(), $supplier->getFreeShippingAmount());
 
             $this->service->update($id, $data);
 

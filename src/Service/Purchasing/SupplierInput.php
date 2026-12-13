@@ -27,7 +27,11 @@ use Thelia\Domain\Purchasing\Supplier\SupplierLinkData;
  */
 final class SupplierInput
 {
-    public static function supplier(Request $request, bool $active = true): SupplierData
+    /**
+     * The minimum order and the free shipping amount are purchase figures: they are only read when
+     * the administrator may see them (the sheet does not post them otherwise), else the stored ones are kept.
+     */
+    public static function supplier(Request $request, bool $active = true, bool $mayWriteAmounts = true, ?string $storedMinimum = null, ?string $storedFreeShipping = null): SupplierData
     {
         $input = $request->request;
 
@@ -43,8 +47,8 @@ final class SupplierInput
             phone: self::text($input->get('phone')),
             currencyId: self::positiveInt($input->get('currency_id')),
             leadTimeDays: self::wholeNumber($input->get('lead_time_days'), 'leadTimeDays'),
-            minimumOrderAmount: self::text($input->get('minimum_order_amount')),
-            freeShippingAmount: self::text($input->get('free_shipping_amount')),
+            minimumOrderAmount: $mayWriteAmounts && $input->has('minimum_order_amount') ? self::text($input->get('minimum_order_amount')) : $storedMinimum,
+            freeShippingAmount: $mayWriteAmounts && $input->has('free_shipping_amount') ? self::text($input->get('free_shipping_amount')) : $storedFreeShipping,
             paymentTerms: self::text($input->get('payment_terms')),
             note: self::text($input->get('note')),
             sendingMode: SupplierSendingMode::fromStored((string) $input->get('sending_mode', SupplierSendingMode::Manual->value)),

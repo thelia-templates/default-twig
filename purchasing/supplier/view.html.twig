@@ -17,7 +17,7 @@
     {% set token = assignToken() %}
     {% set disabled = can_update ? '' : ' disabled' %}
     {% set has_address = supplier.address1 or supplier.address2 or supplier.zipcode or supplier.city or supplier.countryId or supplier.phone or supplier.orderEmail %}
-    {% set has_terms = supplier.leadTimeDays is not null or supplier.minimumOrderAmount is not null or supplier.freeShippingAmount is not null or supplier.paymentTerms or supplier.currencyId != default_currency_id or supplier.sendingMode != 'manual' %}
+    {% set has_terms = supplier.leadTimeDays is not null or (can_see_prices and (supplier.minimumOrderAmount is not null or supplier.freeShippingAmount is not null)) or supplier.paymentTerms or supplier.currencyId != default_currency_id or supplier.sendingMode != 'manual' %}
     <div class="container-fluid" data-testid="supplier-page">
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-2">
             <h1 class="h3 mb-0">
@@ -140,14 +140,16 @@
                                         {% endfor %}
                                     </select>
                                 </div>
-                                <div class="col-md-4">
-                                    <label class="form-label" for="supplier-minimum">{{ 'Minimum order excl. tax'|trans }}</label>
-                                    <input type="text" inputmode="decimal" name="minimum_order_amount" id="supplier-minimum" class="form-control" value="{{ supplier.minimumOrderAmount is null ? '' : supplier.minimumOrderAmount|number_format(2, '.', '') }}"{{ disabled }}>
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label" for="supplier-free-shipping">{{ 'Free shipping from excl. tax'|trans }}</label>
-                                    <input type="text" inputmode="decimal" name="free_shipping_amount" id="supplier-free-shipping" class="form-control" value="{{ supplier.freeShippingAmount is null ? '' : supplier.freeShippingAmount|number_format(2, '.', '') }}"{{ disabled }}>
-                                </div>
+                                {% if can_see_prices %}
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="supplier-minimum">{{ 'Minimum order excl. tax'|trans }}</label>
+                                        <input type="text" inputmode="decimal" name="minimum_order_amount" id="supplier-minimum" class="form-control" value="{{ supplier.minimumOrderAmount is null ? '' : supplier.minimumOrderAmount|number_format(2, '.', '') }}"{{ disabled }}>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="supplier-free-shipping">{{ 'Free shipping from excl. tax'|trans }}</label>
+                                        <input type="text" inputmode="decimal" name="free_shipping_amount" id="supplier-free-shipping" class="form-control" value="{{ supplier.freeShippingAmount is null ? '' : supplier.freeShippingAmount|number_format(2, '.', '') }}"{{ disabled }}>
+                                    </div>
+                                {% endif %}
                                 <div class="col-md-4">
                                     <label class="form-label" for="supplier-payment-terms">{{ 'Payment terms'|trans }}</label>
                                     <input type="text" name="payment_terms" id="supplier-payment-terms" class="form-control" value="{{ supplier.paymentTerms }}" maxlength="255"{{ disabled }}>
