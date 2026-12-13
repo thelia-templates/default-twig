@@ -99,6 +99,21 @@ final class StockRotationReportTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('VIRT-ROT', $this->rowsText());
     }
 
+    public function testASaleInAStatusEquivalentToPaidIsASaleForTheRotation(): void
+    {
+        // partially_shipped is equivalent to paid out of the box: 20 / (10 + 20 / 2) = 1.
+        $this->factory->orderStatus(['code' => 'rot_custom', 'equivalentCode' => OrderStatus::CODE_PAID]);
+        $this->sell($this->product('ROT-PARTIAL', 10.0, 10), 20, 2, 'partially_shipped');
+        $this->sell($this->product('ROT-CUSTOM', 10.0, 10), 20, 2, 'rot_custom');
+        $this->sell($this->product('ROT-UNPAID', 10.0, 10), 20, 2, OrderStatus::CODE_NOT_PAID);
+
+        $this->assertPageRenders(self::ROTATION_URL_HIGHEST_FIRST);
+
+        self::assertSame('1,00', $this->rotationOf('ROT-PARTIAL'));
+        self::assertSame('1,00', $this->rotationOf('ROT-CUSTOM'));
+        self::assertSame('0,00', $this->rotationOf('ROT-UNPAID'));
+    }
+
     public function testTwoCombinationsSharingAReferenceDoNotShareTheirSales(): void
     {
         $sold = $this->product('ROT-TWIN', 10.0, 10);
@@ -274,9 +289,9 @@ final class StockRotationReportTest extends WebIntegrationTestCase
         return \sprintf('period=custom&from=%s&to=%s', date('Y-m-d', strtotime("-{$fromDaysAgo} days")), date('Y-m-d', strtotime("-{$toDaysAgo} days")));
     }
 
-    private function sell(Product $product, int $quantity, int $daysAgo = 2): void
+    private function sell(Product $product, int $quantity, int $daysAgo = 2, string $statusCode = OrderStatus::CODE_PAID): void
     {
-        $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => OrderStatus::CODE_PAID]);
+        $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => $statusCode]);
         // A whole second: MySQL rounds the microseconds Propel sends, so an order of "now" could land one second
         // after the end of the window the screen reads, which is cut to the second.
         $soldAt = new \DateTimeImmutable("-{$daysAgo} days");

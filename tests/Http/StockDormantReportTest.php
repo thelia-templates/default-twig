@@ -49,6 +49,20 @@ final class StockDormantReportTest extends WebIntegrationTestCase
         self::assertContains('DOR-D190', $refs);
     }
 
+    public function testASaleInAStatusEquivalentToPaidIsASaleForTheDormantStock(): void
+    {
+        $this->factory->orderStatus(['code' => 'dor_custom', 'equivalentCode' => OrderStatus::CODE_PAID]);
+        $this->sell($this->product('DOR-PARTIAL', 10.0, 3), 1, 'partially_shipped');
+        $this->sell($this->product('DOR-CUSTOM', 10.0, 3), 1, 'dor_custom');
+        $this->sell($this->product('DOR-UNPAID', 10.0, 3), 1, OrderStatus::CODE_NOT_PAID);
+
+        $refs = $this->dormantRefs();
+
+        self::assertNotContains('DOR-PARTIAL', $refs);
+        self::assertNotContains('DOR-CUSTOM', $refs);
+        self::assertContains('DOR-UNPAID', $refs, 'an unpaid order is not a sale');
+    }
+
     public function testTwoCombinationsSharingAReferenceDoNotShareTheirSales(): void
     {
         $this->sell($this->product('DOR-TWIN', 10.0, 3), 1);
@@ -301,9 +315,9 @@ final class StockDormantReportTest extends WebIntegrationTestCase
         return ('' === $query ? '?' : $query.'&').'page='.$page;
     }
 
-    private function sell(Product $product, int $daysAgo): void
+    private function sell(Product $product, int $daysAgo, string $statusCode = OrderStatus::CODE_PAID): void
     {
-        $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => OrderStatus::CODE_PAID]);
+        $order = $this->factory->order($this->factory->customer($this->factory->customerTitle()), ['statusCode' => $statusCode]);
         // A whole second: MySQL rounds the microseconds Propel sends, so an order of "now" could land one second
         // after the end of the window the screen reads, which is cut to the second.
         $soldAt = new \DateTimeImmutable("-{$daysAgo} days");

@@ -215,12 +215,15 @@ final readonly class StockReportProvider
     }
 
     /**
-     * The orders of the period whose status is paid, processing or sent, for an order line named op.
+     * The orders of the period whose status stands for paid, processing or sent, for an order line named op.
+     * A custom status stands for the code it declares as its equivalent (a native one for its own), as the
+     * core reads it: a sale in a status equivalent to paid is a sale, as in the margins and the forecast.
      */
     private function salesJoin(): string
     {
         return 'JOIN `order` o ON o.id = op.order_id AND o.created_at BETWEEN :from AND :to
-            JOIN order_status os ON os.id = o.status_id AND os.code IN ('.$this->statusPlaceholders().')';
+            JOIN order_status os ON os.id = o.status_id
+                AND IF(os.protected_status = 1, os.code, COALESCE(NULLIF(os.equivalent_code, \'\'), os.code)) IN ('.$this->statusPlaceholders().')';
     }
 
     /**
