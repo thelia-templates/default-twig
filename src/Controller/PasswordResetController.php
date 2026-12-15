@@ -34,6 +34,7 @@ use Thelia\Core\Event\Administrator\AdministratorUpdatePasswordEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\HttpFoundation\Session\Session as TheliaSession;
 use Thelia\Core\Security\SecurityContext;
+use Thelia\Model\Admin;
 use Thelia\Model\AdminLog;
 use Thelia\Model\AdminQuery;
 use Thelia\Model\ConfigQuery;
@@ -107,7 +108,7 @@ final class PasswordResetController
             return $denied;
         }
 
-        $admin = AdminQuery::create()->findOneByPasswordRenewToken($token);
+        $admin = $this->findAdministratorByRenewToken($token);
         if ($admin === null) {
             return $this->renderLostPassword(
                 $this->forms->create(LostPasswordType::class),
@@ -201,7 +202,7 @@ final class PasswordResetController
     {
         $session = $request->getSession();
         $token = $session instanceof TheliaSession ? (string) ($session->get(self::TOKEN_KEY) ?? '') : '';
-        $admin = $token === '' ? null : AdminQuery::create()->findOneByPasswordRenewToken($token);
+        $admin = $this->findAdministratorByRenewToken($token);
 
         if ($admin === null) {
             $form->addError(new FormError(
@@ -220,6 +221,26 @@ final class PasswordResetController
         $this->throttle->reset(self::THROTTLE_CREATE_PASSWORD);
 
         return new RedirectResponse($this->urls->generate('admin.password-renewed-success'));
+    }
+
+    /**
+     * The administrator a password renewal token was mailed to, or null.
+     *
+     * The core writes a token as 32 lowercase hexadecimal characters: anything else
+     * names nobody, without a query.
+     */
+    private function findAdministratorByRenewToken(string $token): ?Admin
+    {
+        if (preg_match('/^[0-9a-f]{32}$/D', $token) !== 1) {
+            return null;
+        }
+
+        $admin = AdminQuery::create()->findOneByPasswordRenewToken($token);
+        if ($admin === null || !hash_equals((string) $admin->getPasswordRenewToken(), $token)) {
+            return null;
+        }
+
+        return $admin;
     }
 
     /** @param array<string, mixed> $extra */
