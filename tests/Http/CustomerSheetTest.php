@@ -41,6 +41,7 @@ use Thelia\Model\OrderReturnStatusQuery;
 use Thelia\Model\OrderStatus;
 use Thelia\Model\Product;
 use Thelia\Test\FixtureFactory;
+use Thelia\Test\Trait\ForgetsPooledModels;
 use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
@@ -50,6 +51,7 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class CustomerSheetTest extends WebIntegrationTestCase
 {
+    use ForgetsPooledModels;
     private AdminSessionInjector $injector;
 
     private FixtureFactory $factory;
@@ -560,6 +562,9 @@ final class CustomerSheetTest extends WebIntegrationTestCase
             \TheliaBlocks\TheliaBlocks::$pageNeedTheliaBlockAssets = false;
         }
 
+        // A browser opens the sheet with nothing pooled; the fixtures of each measure would
+        // otherwise leave different rows in the pools, and the count would compare them.
+        self::forgetPooledModels();
         $cold = QueryCounter::count(function () use ($url): void {
             $this->client->request('GET', $url);
         });

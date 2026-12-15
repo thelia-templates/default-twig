@@ -36,6 +36,7 @@ use Thelia\Model\OrderQuery;
 use Thelia\Model\OrderReturnLineQuery;
 use Thelia\Model\OrderShipmentItemQuery;
 use Thelia\Model\OrderStatus;
+use Thelia\Model\OrderStatusI18nQuery;
 use Thelia\Model\OrderStatusQuery;
 
 /**
@@ -504,7 +505,36 @@ final class OrderRepository
             ->limit($perPage)
             ->find();
 
+        $this->readTheStatusTitlesOf($result);
+
         return $result;
+    }
+
+    /**
+     * The title of each status of these orders, read in one query: asked one status at a
+     * time, a page of orders in six statuses cost six.
+     *
+     * @param ObjectCollection<int, Order> $orders
+     */
+    private function readTheStatusTitlesOf(ObjectCollection $orders): void
+    {
+        $statusesByLocale = [];
+
+        foreach ($orders as $order) {
+            $status = $order->getOrderStatus();
+            $statusesByLocale[$status->getLocale()][(int) $status->getId()] = $status;
+        }
+
+        foreach ($statusesByLocale as $locale => $statuses) {
+            $translations = OrderStatusI18nQuery::create()
+                ->filterById(array_keys($statuses))
+                ->filterByLocale($locale)
+                ->find();
+
+            foreach ($translations as $translation) {
+                $statuses[(int) $translation->getId()]->addOrderStatusI18n($translation);
+            }
+        }
     }
 
     /**
