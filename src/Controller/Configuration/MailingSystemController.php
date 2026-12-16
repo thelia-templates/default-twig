@@ -225,8 +225,6 @@ final class MailingSystemController
             return false;
         }
 
-        $cipher = \call_user_func([self::STORED_SECRET, 'cipher']);
-
-        return \is_object($cipher) && method_exists($cipher, 'hasKey') && !$cipher->hasKey();
+        return !\call_user_func([self::STORED_SECRET, 'cipher'])->hasKey();
     }
 }
