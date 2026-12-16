@@ -261,6 +261,21 @@ final class OrderApprovalBackOfficeTest extends WebIntegrationTestCase
         self::assertNotNull(AdminLogQuery::create()->filterByResource(AdminResources::ORDER)->filterByResourceId($closed->getId())->findOne());
     }
 
+    public function testOnlyARequestStillPendingOffersToExtendItsDelay(): void
+    {
+        $company = $this->company('Expiry Approvals');
+        $buyer = $this->buyer($company, 'Exa', 'Expiry');
+        $late = $this->request($company, $buyer, ['expiresAt' => new \DateTimeImmutable('-1 day')]);
+        $expired = $this->request($company, $buyer, ['status' => OrderApprovalStatus::Expired->value, 'expiresAt' => new \DateTimeImmutable('-1 day')]);
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$late->getId());
+        self::assertCount(1, $crawler->filter('[data-testid="order-approval-extend-form"]'), 'A request past its deadline but not yet marked expired can still be extended.');
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$expired->getId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid="order-approval-extend-form"]'), 'The core refuses to extend an expired request: the screen does not offer it.');
+    }
+
     public function testNoActionIsTakenWithoutTheToken(): void
     {
         [$request] = $this->decidableRequest('Tokenless');
