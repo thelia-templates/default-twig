@@ -35,7 +35,16 @@ final readonly class CompanyInput
             notificationEmail: self::text($post->get('notification_email')),
             internalNote: self::text($post->get('internal_note')),
             billingAddressId: $billingAddressId,
+            approvalThreshold: self::amount($post->get('approval_threshold')),
         );
+    }
+
+    /**
+     * Whether the box "every order waits for approval" is ticked: an unticked box is not sent.
+     */
+    public static function approvalAlways(Request $request): bool
+    {
+        return $request->request->getBoolean('approval_always');
     }
 
     public static function billingAddressId(Request $request): ?int

@@ -18,6 +18,7 @@
                                 <th scope="col">{{ 'Limit per order'|trans }}</th>
                                 <th scope="col">{{ 'Limit per period'|trans }}</th>
                                 <th scope="col">{{ 'Period'|trans }}</th>
+                                <th scope="col">{{ 'Always approve'|trans }}</th>
                                 <th scope="col"></th>
                             </tr>
                         </thead>
@@ -46,6 +47,11 @@
                                             <option value="month"{% if buyer.period == 'month' %} selected{% endif %}>{{ 'Month'|trans }}</option>
                                             <option value="year"{% if buyer.period == 'year' %} selected{% endif %}>{{ 'Year'|trans }}</option>
                                         </select>
+                                    </td>
+                                    <td>
+                                        <div class="form-check mb-0">
+                                            <input type="checkbox" name="approval_always" value="1" class="form-check-input" form="{{ form_id }}" aria-label="{{ 'Always approve'|trans }}" title="{{ 'Every order of this buyer waits for an approver of the company, whatever its amount.'|trans }}" data-testid="company-buyer-approval-{{ buyer.customerId }}"{% if buyer.approvalAlways %} checked{% endif %}{% if not can_update %} disabled{% endif %}>
+                                        </div>
                                     </td>
                                     <td class="text-end text-nowrap">
                                         {% if can_update %}

@@ -174,7 +174,7 @@ final readonly class CompanyRepository
     /**
      * One page of the buyers, with the customer and the role each holds, read by one query.
      *
-     * @return list<array{linkId: int, customerId: int, roleId: int, roleCode: string, roleCompanyId: int|null, ref: string, firstname: string, lastname: string, email: string, enabled: bool, orderLimit: string|null, periodLimit: string|null, period: string|null}>
+     * @return list<array{linkId: int, customerId: int, roleId: int, roleCode: string, roleCompanyId: int|null, ref: string, firstname: string, lastname: string, email: string, enabled: bool, orderLimit: string|null, periodLimit: string|null, period: string|null, approvalAlways: bool}>
      */
     public function buyersPage(int $companyId, int $page): array
     {
@@ -192,7 +192,7 @@ final readonly class CompanyRepository
             ->orderById()
             ->offset((max(1, $page) - 1) * self::BUYER_PAGE_SIZE)
             ->limit(self::BUYER_PAGE_SIZE)
-            ->select(['Id', 'CustomerId', 'CompanyRoleId', 'OrderLimit', 'PeriodLimit', 'Period', 'CustomerRef', 'CustomerFirstname', 'CustomerLastname', 'CustomerEmail', 'CustomerEnable', 'RoleCode', 'RoleCompanyId'])
+            ->select(['Id', 'CustomerId', 'CompanyRoleId', 'OrderLimit', 'PeriodLimit', 'Period', 'ApprovalAlways', 'CustomerRef', 'CustomerFirstname', 'CustomerLastname', 'CustomerEmail', 'CustomerEnable', 'RoleCode', 'RoleCompanyId'])
             ->find();
 
         $buyers = [];
@@ -211,6 +211,7 @@ final readonly class CompanyRepository
                 'orderLimit' => null === $row['OrderLimit'] ? null : (string) $row['OrderLimit'],
                 'periodLimit' => null === $row['PeriodLimit'] ? null : (string) $row['PeriodLimit'],
                 'period' => null === $row['Period'] ? null : (string) $row['Period'],
+                'approvalAlways' => 1 === (int) $row['ApprovalAlways'],
             ];
         }
 
@@ -380,7 +381,7 @@ final readonly class CompanyRepository
     /**
      * What a customer holds in a company: the company, the role and the limits, or null.
      *
-     * @return array{companyId: int, companyName: string, companyActive: bool, roleCode: string, roleId: int, orderLimit: string|null, periodLimit: string|null, period: string|null}|null
+     * @return array{companyId: int, companyName: string, companyActive: bool, roleCode: string, roleId: int, orderLimit: string|null, periodLimit: string|null, period: string|null, approvalAlways: bool}|null
      */
     public function membershipOfCustomer(int $customerId): ?array
     {
@@ -391,7 +392,7 @@ final readonly class CompanyRepository
             ->withColumn('Company.Name', 'CompanyName')
             ->withColumn('Company.Active', 'CompanyActive')
             ->withColumn('CompanyRole.Code', 'RoleCode')
-            ->select(['CompanyId', 'CompanyRoleId', 'OrderLimit', 'PeriodLimit', 'Period', 'CompanyName', 'CompanyActive', 'RoleCode'])
+            ->select(['CompanyId', 'CompanyRoleId', 'OrderLimit', 'PeriodLimit', 'Period', 'ApprovalAlways', 'CompanyName', 'CompanyActive', 'RoleCode'])
             ->findOne();
 
         if (null === $row) {
@@ -407,6 +408,7 @@ final readonly class CompanyRepository
             'orderLimit' => null === $row['OrderLimit'] ? null : (string) $row['OrderLimit'],
             'periodLimit' => null === $row['PeriodLimit'] ? null : (string) $row['PeriodLimit'],
             'period' => null === $row['Period'] ? null : (string) $row['Period'],
+            'approvalAlways' => 1 === (int) $row['ApprovalAlways'],
         ];
     }
 

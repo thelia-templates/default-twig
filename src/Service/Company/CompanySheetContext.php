@@ -65,6 +65,7 @@ final readonly class CompanySheetContext
         return [
             'parent_choices' => $parents,
             'billing_address_choices' => $this->companies->billingAddressChoices($company),
+            'approval_threshold_input' => self::amountInput(null === $company->getApprovalThreshold() ? null : (string) $company->getApprovalThreshold()),
         ];
     }
 

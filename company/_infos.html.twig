@@ -41,6 +41,11 @@
                         <input type="email" id="company-notification" name="notification_email" class="form-control" value="{{ company.notificationEmail }}" maxlength="255">
                         <div class="form-text">{{ 'Receives a copy of every e-mail about an order of the company.'|trans }}</div>
                     </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="company-approval-threshold">{{ 'Approval threshold'|trans }}</label>
+                        <input type="text" inputmode="decimal" id="company-approval-threshold" name="approval_threshold" class="form-control" value="{{ approval_threshold_input }}" data-testid="company-approval-threshold">
+                        <div class="form-text">{{ 'An order of a buyer above this amount, taxes and delivery included, in the default currency, waits for an approver of the company. Leave empty for no threshold; 0 sends every order.'|trans }}</div>
+                    </div>
                     <div class="col-12">
                         <label class="form-label" for="company-note">{{ 'Internal note'|trans }}</label>
                         <textarea id="company-note" name="internal_note" class="form-control" rows="3">{{ company.internalNote }}</textarea>

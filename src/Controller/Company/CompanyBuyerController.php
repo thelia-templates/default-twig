@@ -127,6 +127,11 @@ final class CompanyBuyerController
 
             $this->facade->changeLimits($customer, $orderLimit, $periodLimit, $period);
 
+            $approvalAlways = CompanyInput::approvalAlways($request);
+            if ($approvalAlways !== $membership['approvalAlways']) {
+                $this->facade->changeApprovalAlways($customer, $approvalAlways);
+            }
+
             return \sprintf('Buyer %d of company %d updated', $customer_id, $company_id);
         });
     }
@@ -214,7 +219,7 @@ final class CompanyBuyerController
     }
 
     /**
-     * @return array{companyId: int, companyName: string, companyActive: bool, roleCode: string, roleId: int, orderLimit: string|null, periodLimit: string|null, period: string|null}
+     * @return array{companyId: int, companyName: string, companyActive: bool, roleCode: string, roleId: int, orderLimit: string|null, periodLimit: string|null, period: string|null, approvalAlways: bool}
      */
     private function membership(int $companyId, int $customerId): array
     {
