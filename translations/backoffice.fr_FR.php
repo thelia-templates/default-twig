@@ -4097,7 +4097,7 @@ return [
     'Limit per order' => 'Plafond par commande',
     'Limit per period' => 'Plafond par période',
     'Approval threshold' => 'Seuil d\'approbation',
-    'An order of a buyer above this amount, taxes and delivery included, in the default currency, waits for an approver of the company. Leave empty for no threshold; 0 sends every order.' => 'Une commande d\'un acheteur au-dessus de ce montant, taxes et livraison comprises, dans la devise par défaut, attend un approbateur de la société. Laissez vide pour aucun seuil ; 0 envoie toutes les commandes.',
+    'An order of a buyer above this amount, taxes and delivery included, in the default currency, waits for an approver of the company. Leave empty for no threshold; 0 sends every order of a non-zero amount.' => 'Une commande d\'un acheteur au-dessus de ce montant, taxes et livraison comprises, dans la devise par défaut, attend un approbateur de la société. Laissez vide pour aucun seuil ; 0 envoie toute commande d\'un montant non nul.',
     'Always approve' => 'Toujours approuver',
     'Every order of this buyer waits for an approver of the company, whatever its amount.' => 'Chaque commande de cet acheteur attend un approbateur de la société, quel que soit son montant.',
     'Week' => 'Semaine',

@@ -44,7 +44,7 @@
                     <div class="col-md-6">
                         <label class="form-label" for="company-approval-threshold">{{ 'Approval threshold'|trans }}</label>
                         <input type="text" inputmode="decimal" id="company-approval-threshold" name="approval_threshold" class="form-control" value="{{ approval_threshold_input }}" data-testid="company-approval-threshold">
-                        <div class="form-text">{{ 'An order of a buyer above this amount, taxes and delivery included, in the default currency, waits for an approver of the company. Leave empty for no threshold; 0 sends every order.'|trans }}</div>
+                        <div class="form-text">{{ 'An order of a buyer above this amount, taxes and delivery included, in the default currency, waits for an approver of the company. Leave empty for no threshold; 0 sends every order of a non-zero amount.'|trans }}</div>
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="company-note">{{ 'Internal note'|trans }}</label>

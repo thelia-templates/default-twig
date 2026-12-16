@@ -88,6 +88,6 @@ final readonly class CompanyInput
     {
         $text = self::text($value);
 
-        return null === $text ? null : str_replace([' ', ','], ['', '.'], $text);
+        return null === $text ? null : str_replace([' ', "\u{00A0}", "\u{202F}", ','], ['', '', '', '.'], $text);
     }
 }
