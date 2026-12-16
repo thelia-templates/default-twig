@@ -338,6 +338,50 @@ final class CompanyBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('approver', CompanyCustomerQuery::create()->filterByCustomerId($buyer->getId())->findOne()?->getCompanyRole()->getCode(), 'A limit over a period with no period is refused before anything changes.');
     }
 
+    public function testTheApprovalThresholdOfACompanyIsSavedAndEmptyingItRemovesIt(): void
+    {
+        $company = $this->company('Threshold Co');
+        $token = $this->sessionToken();
+        $saveUrl = self::LIST_URL.'/'.$company->getId().'/save';
+
+        $this->client->request('POST', $saveUrl, ['_token' => $token, 'name' => 'Threshold Co', 'approval_threshold' => '1 000,5']);
+        CompanyTableMap::clearInstancePool();
+        self::assertSame(1000.5, (float) CompanyQuery::create()->findPk($company->getId())?->getApprovalThreshold(), 'The amount is written the way an administrator types it.');
+
+        $html = (string) $this->client->request('GET', self::LIST_URL.'/'.$company->getId())->html();
+        self::assertMatchesRegularExpression('/name="approval_threshold"[^>]*value="1000.5"/', $html, 'The sheet shows the threshold in its field.');
+
+        $this->client->request('POST', $saveUrl, ['_token' => $token, 'name' => 'Threshold Co', 'approval_threshold' => '-5']);
+        $this->client->followRedirect();
+        CompanyTableMap::clearInstancePool();
+        self::assertStringContainsString('zero or more', (string) $this->client->getResponse()->getContent());
+        self::assertSame(1000.5, (float) CompanyQuery::create()->findPk($company->getId())?->getApprovalThreshold(), 'A negative threshold is refused and the stored one stays.');
+
+        $this->client->request('POST', $saveUrl, ['_token' => $token, 'name' => 'Threshold Co', 'approval_threshold' => '']);
+        CompanyTableMap::clearInstancePool();
+        self::assertNull(CompanyQuery::create()->findPk($company->getId())?->getApprovalThreshold(), 'An empty field removes the threshold.');
+    }
+
+    public function testTheBuyerScreenSetsWhetherEveryOrderWaitsForApproval(): void
+    {
+        $company = $this->company('Approval Co');
+        $this->buyer($company, 'company_admin');
+        $buyer = $this->buyer($company, 'buyer');
+        $token = $this->sessionToken();
+        $updateUrl = self::LIST_URL.'/'.$company->getId().'/buyers/'.$buyer->getId().'/update';
+
+        $this->client->request('POST', $updateUrl, ['_token' => $token, 'role_code' => 'buyer', 'approval_always' => '1']);
+        \Thelia\Model\Map\CompanyCustomerTableMap::clearInstancePool();
+        self::assertSame(1, (int) CompanyCustomerQuery::create()->filterByCustomerId($buyer->getId())->findOne()?->getApprovalAlways());
+
+        $html = (string) $this->client->request('GET', self::LIST_URL.'/'.$company->getId().'?tab=buyers')->html();
+        self::assertMatchesRegularExpression('/data-testid="company-buyer-approval-'.$buyer->getId().'"[^>]*checked/', $html, 'The buyers tab shows the box ticked.');
+
+        $this->client->request('POST', $updateUrl, ['_token' => $token, 'role_code' => 'buyer']);
+        \Thelia\Model\Map\CompanyCustomerTableMap::clearInstancePool();
+        self::assertSame(0, (int) CompanyCustomerQuery::create()->filterByCustomerId($buyer->getId())->findOne()?->getApprovalAlways(), 'An unticked box clears the flag.');
+    }
+
     public function testTheLastAdministratorCannotBeDetachedAndAnotherBuyerCan(): void
     {
         $company = $this->company('Detach Co');
