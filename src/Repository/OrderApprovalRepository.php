@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Repository;
 
 use Propel\Runtime\ActiveQuery\Criteria;
+use Thelia\Domain\OrderApproval\OrderApprovalStatus;
 use Thelia\Model\CountryQuery;
 use Thelia\Model\Map\OrderApprovalRequestTableMap;
 use Thelia\Model\OrderApprovalRequestQuery;
@@ -47,6 +48,19 @@ final readonly class OrderApprovalRepository
         }
 
         return $choices;
+    }
+
+    /**
+     * Whether the request is still pending in the database. The sheet reads a pending request past
+     * its delay as expired, yet the core extends it until the expiry command has written it: only a
+     * request already stored as expired is refused.
+     */
+    public function isStoredPending(int $requestId): bool
+    {
+        return OrderApprovalRequestQuery::create()
+            ->filterById($requestId)
+            ->filterByStatus(OrderApprovalStatus::Pending->value)
+            ->exists();
     }
 
     /**

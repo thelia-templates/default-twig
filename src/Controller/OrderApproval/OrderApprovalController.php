@@ -122,7 +122,7 @@ final class OrderApprovalController
             'countries' => $this->repository->countryTitles($countryIds, $locale),
             'can_act' => $this->access->can(OrderApprovalDecisionGate::RESOURCE, AccessManager::UPDATE),
             'can_decide' => $approval->isDecidable(),
-            'can_extend' => $approval->isDecidable() || OrderApprovalStatus::Expired === $approval->status,
+            'can_extend' => $this->repository->isStoredPending($approval->id),
             'can_close' => $closable,
             'max_extension_days' => self::MAX_EXTENSION_DAYS,
         ]));
