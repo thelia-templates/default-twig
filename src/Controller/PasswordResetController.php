@@ -34,6 +34,7 @@ use Thelia\Core\Event\Administrator\AdministratorUpdatePasswordEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\HttpFoundation\Session\Session as TheliaSession;
 use Thelia\Core\Security\SecurityContext;
+use Thelia\Core\Security\Token\TokenFingerprint;
 use Thelia\Model\Admin;
 use Thelia\Model\AdminLog;
 use Thelia\Model\AdminQuery;
@@ -236,7 +237,7 @@ final class PasswordResetController
         }
 
         $admin = AdminQuery::create()->findOneByPasswordRenewToken($token);
-        if ($admin === null || !hash_equals((string) $admin->getPasswordRenewToken(), $token)) {
+        if ($admin === null || !TokenFingerprint::matches($admin->getPasswordRenewToken(), $token)) {
             return null;
         }
 
