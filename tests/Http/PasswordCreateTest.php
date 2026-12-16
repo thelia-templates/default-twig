@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Cache\CacheItemPoolInterface;
+use Thelia\Core\Security\Token\TokenFingerprint;
 use Thelia\Model\Admin;
 use Thelia\Model\AdminQuery;
 use Thelia\Model\ConfigQuery;
@@ -76,7 +77,9 @@ final class PasswordCreateTest extends WebIntegrationTestCase
         $passwordBefore = (string) $upgraded->getPassword();
 
         // The form is opened in this session first, so that a CSRF token exists.
-        $csrf = $this->openForm($this->administratorWithToken(TokenProvider::generateToken()));
+        $token = TokenProvider::generateToken();
+        $this->administratorWithToken($token);
+        $csrf = $this->openForm($token);
 
         $this->client->request('POST', self::URL.$refusedToken, ['create_password' => [
             'password' => self::NEW_PASSWORD,
@@ -104,7 +107,7 @@ final class PasswordCreateTest extends WebIntegrationTestCase
         $token = TokenProvider::generateToken();
         $admin = $this->administratorWithToken($token);
 
-        $csrf = $this->openForm($admin);
+        $csrf = $this->openForm($token);
         $this->client->request('POST', self::URL.$token, ['create_password' => [
             'password' => self::NEW_PASSWORD,
             'password_confirm' => self::NEW_PASSWORD,
@@ -118,20 +121,24 @@ final class PasswordCreateTest extends WebIntegrationTestCase
         self::assertTrue(password_verify(self::NEW_PASSWORD, (string) $reloaded->getPassword()));
     }
 
+    /**
+     * The administrator a link was mailed to: the database keeps the fingerprint of the token,
+     * never the token itself.
+     */
     private function administratorWithToken(string $token): Admin
     {
         $admin = $this->factory->admin();
-        $admin->setPasswordRenewToken($token)->save($this->getPropelConnection());
+        $admin->setPasswordRenewToken('' === $token ? '' : TokenFingerprint::of($token))->save($this->getPropelConnection());
 
         return $admin;
     }
 
     /**
-     * Opens the form with the token of the administrator and returns its CSRF token.
+     * Opens the form with the mailed token and returns its CSRF token.
      */
-    private function openForm(Admin $admin): string
+    private function openForm(string $token): string
     {
-        $crawler = $this->client->request('GET', self::URL.$admin->getPasswordRenewToken());
+        $crawler = $this->client->request('GET', self::URL.$token);
         $field = $crawler->filter('input[name="create_password[_token]"]');
         self::assertCount(1, $field, 'The mailed token must open the password form.');
 
