@@ -81,6 +81,20 @@ final class FormFieldsTest extends WebIntegrationTestCase
         }
     }
 
+    public function testTheCsrfTokenOfATaxStaysOutOfTheRequirementGroups(): void
+    {
+        $tax = $this->factory->tax();
+
+        $crawler = $this->page('/admin/configuration/taxes/update/'.$tax->getId(), 'en_US');
+
+        self::assertCount(1, $crawler->filter('input[name="thelia_tax_modification[_token]"]'));
+        self::assertCount(
+            0,
+            $crawler->filter('.tax-requirement input[name="thelia_tax_modification[_token]"]'),
+            'The script disables the inputs of the requirement groups of another tax type, so a token inside one is never submitted.',
+        );
+    }
+
     public function testTheCategoryCreationFormHidesTheParentAndStartsOnline(): void
     {
         $crawler = $this->page('/admin/categories', 'en_US');
