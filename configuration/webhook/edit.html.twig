@@ -21,7 +21,7 @@
         {% if subscription.status == 'error' %}
             <div class="alert alert-danger" role="alert" data-testid="webhook-error-banner">
                 <strong>{{ 'This subscription is in error and receives nothing.'|trans }}</strong>
-                {{ subscription.failureReason }}
+                {{ subscription.failureReasonText }}
                 {{ 'Enable it again once the receiver works.'|trans }}
             </div>
         {% endif %}

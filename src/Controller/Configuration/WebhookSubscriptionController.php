@@ -364,7 +364,7 @@ final class WebhookSubscriptionController
                 default => $this->translator->trans('Inactive'),
             },
             'last_success' => null === $lastSuccess ? $this->translator->trans('Never') : $lastSuccess,
-            'failure' => WebhookStatus::SUBSCRIPTION_ERROR === $status ? '<span class="d-block text-wrap text-break">'.htmlspecialchars((string) $subscription->getFailureReason(), \ENT_QUOTES).'</span>' : '',
+            'failure' => WebhookStatus::SUBSCRIPTION_ERROR === $status ? '<span class="d-block text-wrap text-break">'.htmlspecialchars((string) $subscription->getFailureReasonText(), \ENT_QUOTES).'</span>' : '',
             '_actions' => [
                 new RowAction(kind: 'edit', label: $this->translator->trans('Edit'), href: $this->urls->generate(self::EDIT_ROUTE, ['webhook_id' => $id]), grantedAttribute: AccessManager::UPDATE, grantedSubject: self::RESOURCE),
                 new RowAction(kind: 'view', label: $this->translator->trans('Delivery log'), href: $this->urls->generate(self::JOURNAL_ROUTE, ['subscription_id' => $id]), grantedAttribute: AccessManager::VIEW, grantedSubject: self::RESOURCE),
