@@ -362,6 +362,24 @@ final class CompanyBackOfficeTest extends WebIntegrationTestCase
         self::assertNull(CompanyQuery::create()->findPk($company->getId())?->getApprovalThreshold(), 'An empty field removes the threshold.');
     }
 
+    public function testAmountsTypedWithANonBreakingSpaceAreRead(): void
+    {
+        $company = $this->company('Spaces Co');
+        $this->buyer($company, 'company_admin');
+        $buyer = $this->buyer($company, 'buyer');
+        $token = $this->sessionToken();
+
+        $this->client->request('POST', self::LIST_URL.'/'.$company->getId().'/save', ['_token' => $token, 'name' => 'Spaces Co', 'approval_threshold' => "1\u{00A0}000,5"]);
+        CompanyTableMap::clearInstancePool();
+        self::assertSame(1000.5, (float) CompanyQuery::create()->findPk($company->getId())?->getApprovalThreshold(), 'A no-break space is a thousands separator.');
+
+        $this->client->request('POST', self::LIST_URL.'/'.$company->getId().'/buyers/'.$buyer->getId().'/update', ['_token' => $token, 'role_code' => 'buyer', 'order_limit' => "2\u{202F}500,25", 'period_limit' => "12\u{00A0}000", 'period' => 'month']);
+        \Thelia\Model\Map\CompanyCustomerTableMap::clearInstancePool();
+        $link = CompanyCustomerQuery::create()->filterByCustomerId($buyer->getId())->findOne();
+        self::assertSame(2500.25, (float) $link?->getOrderLimit());
+        self::assertSame(12000.0, (float) $link->getPeriodLimit());
+    }
+
     public function testTheBuyerScreenSetsWhetherEveryOrderWaitsForApproval(): void
     {
         $company = $this->company('Approval Co');
