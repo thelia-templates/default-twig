@@ -149,7 +149,7 @@ final class TemplateController
     {
         $form = $this->formFactory->createNamed('thelia_template_modification', TemplateType::class, null, [
             'include_id' => true,
-            'include_description' => true,
+            'include_description' => false,
         ]);
 
         $templateId = (int) $request->request->get('template_id', 0);
@@ -477,7 +477,7 @@ final class TemplateController
             'name' => $template->getName(),
         ], [
             'include_id' => true,
-            'include_description' => true,
+            'include_description' => false,
         ]);
     }
 
