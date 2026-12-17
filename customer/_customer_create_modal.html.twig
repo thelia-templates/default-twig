@@ -8,7 +8,7 @@
     hook: 'customer.create-form',
 } %}
     {% block fields %}
-        <p class="text-muted small">{{ 'A random password will be generated and sent to the customer.'|trans }}</p>
+        <p class="text-muted small">{{ 'The customer sets a password with the "forgot password" link of the store.'|trans }}</p>
         {% include '@BackOfficeDefaultTwig/customer/_customer_form_fields.html.twig' with { form: create_form } only %}
     {% endblock %}
 {% endcomponent %}
