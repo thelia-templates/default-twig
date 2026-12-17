@@ -946,6 +946,8 @@ return [
     'Customer title translations' => 'Traductions des civilités',
     'Customer titles' => 'Civilités',
     'Customer update' => 'Modification du client',
+    'CMS forms' => 'Formulaires CMS',
+    'CMS pages' => 'Pages CMS',
     'Customers' => 'Clients',
     'Customers pagination' => 'Pagination des clients',
     'Daily, incl. tax' => 'Journalier, TTC',
