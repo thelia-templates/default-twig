@@ -1761,7 +1761,7 @@ return [
     'Powered by' => 'Propulsé par',
     'Preferences' => 'Préférences',
     'Preferred language' => 'Langue préférée',
-    'Prevent modification or deletion (super-admin only)' => 'Empêcher la modification ou la suppression (super-administrateur uniquement)',
+    'Prevent deletion' => 'Empêcher la suppression',
     'Preview' => 'Prévisualisation',
     'Preview brand page' => 'Prévisualiser la page marque',
     'Preview category page' => 'Prévisualiser la page catégorie',

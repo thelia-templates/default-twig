@@ -53,7 +53,7 @@ final class ConfigType extends AbstractType
             ])
             ->add('secured', CheckboxType::class, [
                 'required' => false,
-                'label' => $this->translator->trans('Prevent modification or deletion (super-admin only)'),
+                'label' => $this->translator->trans('Prevent deletion'),
             ])
             ->add('locale', HiddenType::class, [
                 'constraints' => [new NotBlank()],
