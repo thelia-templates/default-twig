@@ -48,6 +48,7 @@ use Thelia\Domain\Promotion\Coupon\CouponFactory;
 use Thelia\Domain\Promotion\Coupon\Service\CouponManager;
 use Thelia\Model\Coupon;
 use Thelia\Model\CouponCountry;
+use Thelia\Model\CouponI18nQuery;
 use Thelia\Model\CouponModule;
 use Thelia\Model\CouponQuery;
 use Thelia\Model\LangQuery;
@@ -243,7 +244,7 @@ final class CouponController
             return $denied;
         }
 
-        $coupon = CouponQuery::create()->findPk($couponId);
+        $coupon = $this->findCouponForConditions($couponId);
         if ($coupon === null) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
@@ -273,7 +274,7 @@ final class CouponController
             return $denied;
         }
 
-        $coupon = CouponQuery::create()->findPk($couponId);
+        $coupon = $this->findCouponForConditions($couponId);
         if ($coupon === null) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
@@ -295,7 +296,7 @@ final class CouponController
             return $denied;
         }
 
-        $coupon = CouponQuery::create()->findPk($couponId);
+        $coupon = $this->findCouponForConditions($couponId);
         if ($coupon === null) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
@@ -307,10 +308,12 @@ final class CouponController
         try {
             $built = $this->conditionsRenderer->buildConditionFromRequest($request);
         } catch (InvalidConditionOperatorException|InvalidConditionValueException) {
-            // The exception constructor already logged the detailed error.
+            // The exception constructor already logged the detailed error. Plain text
+            // tells the editor this answer is a sentence to show, not an error page.
             return new Response(
                 $this->translator->trans('Please check the parameters of this condition: some of them are missing or invalid.'),
                 Response::HTTP_BAD_REQUEST,
+                ['Content-Type' => 'text/plain; charset=UTF-8'],
             );
         }
 
@@ -340,7 +343,7 @@ final class CouponController
             return $denied;
         }
 
-        $coupon = CouponQuery::create()->findPk($couponId);
+        $coupon = $this->findCouponForConditions($couponId);
         if ($coupon === null) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
@@ -365,7 +368,7 @@ final class CouponController
             return $denied;
         }
 
-        $coupon = CouponQuery::create()->findPk($couponId);
+        $coupon = $this->findCouponForConditions($couponId);
         if ($coupon === null) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
@@ -662,6 +665,46 @@ final class CouponController
         $defaultLang = LangQuery::create()->findOneByByDefault(1);
 
         return $defaultLang?->getLocale() ?? 'en_US';
+    }
+
+    /**
+     * Loads the coupon in a locale it is translated in, for every condition action.
+     * Reading its title, as the coupon factory and the update event do, on Propel's
+     * default locale gives a coupon without that translation an empty one, which the
+     * database refuses when the conditions are saved.
+     */
+    private function findCouponForConditions(int $couponId): ?Coupon
+    {
+        $coupon = CouponQuery::create()->findPk($couponId);
+        if ($coupon === null) {
+            return null;
+        }
+
+        $coupon->setLocale($this->translatedLocale($coupon));
+
+        return $coupon;
+    }
+
+    /**
+     * The default locale when the coupon is translated in it, otherwise the first
+     * locale the coupon is translated in: any existing translation will do, the
+     * update event only writes it back unchanged.
+     */
+    private function translatedLocale(Coupon $coupon): string
+    {
+        $defaultLocale = $this->defaultLocale();
+        $translatedLocales = CouponI18nQuery::create()
+            ->filterById($coupon->getId())
+            ->select(['locale'])
+            ->orderByLocale()
+            ->find()
+            ->getData();
+
+        if ($translatedLocales === [] || \in_array($defaultLocale, $translatedLocales, true)) {
+            return $defaultLocale;
+        }
+
+        return (string) $translatedLocales[0];
     }
 
     private function defaultDateFormat(): string

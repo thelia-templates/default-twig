@@ -124,6 +124,12 @@ final readonly class CouponConditionsRenderer
         $values = [];
 
         foreach ($request->request->all() as $key => $input) {
+            // A list left without any choice is not sent: the condition would
+            // otherwise reach the factory without that value. Every other field of
+            // a condition fragment posts its value, even empty.
+            if (\is_array($input) && isset($input['operator']) && !isset($input['value'])) {
+                throw new InvalidConditionValueException($serviceId, (string) $key);
+            }
             if (\is_array($input) && isset($input['operator'], $input['value'])) {
                 $operators[$key] = $input['operator'];
                 $values[$key] = $input['value'];

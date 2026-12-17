@@ -42,6 +42,9 @@
          data-bo-coupon-form-delete-condition-url-value="{{ path('admin.coupon.condition.delete', { couponId: coupon_id, conditionIndex: 888888 }) }}"
          data-bo-coupon-form-delete-confirm-value="{{ 'Do you really want to delete this condition?'|trans }}"
          data-bo-coupon-form-everyone-confirm-value="{{ 'This will make the coupon available to everyone. Continue?'|trans }}"
+         data-bo-coupon-form-condition-error-value="{{ 'The condition could not be changed. See the system log for the details.'|trans }}"
+         data-bo-coupon-form-load-error-value="{{ 'The condition could not be loaded. See the system log for the details.'|trans }}"
+         data-bo-coupon-form-summaries-error-value="{{ 'The change is saved, but the list of conditions could not be refreshed. Reload the page to see it.'|trans }}"
          {% endif %}
     >
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">

@@ -40,6 +40,9 @@ export default class extends Controller {
         deleteConditionUrl: String,
         deleteConfirm: String,
         everyoneConfirm: String,
+        conditionError: String,
+        summariesError: String,
+        loadError: String,
         // Thelia\Model\Coupon::TRIGGER_MODE_AUTOMATIC, handed over by the
         // template: the value lives in PHP and is not spelled out twice.
         automaticMode: String,
@@ -154,11 +157,12 @@ export default class extends Controller {
         fetch(url, { credentials: 'same-origin' })
             .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
             .then((html) => this.renderConditionInputs(html))
-            .catch(() => this.clearConditionInputs());
+            .catch(() => this.showLoadError());
     }
 
     saveCondition() {
-        if (!this.hasSaveConditionUrlValue) {
+        // A second click while the first save runs would add the condition twice.
+        if (!this.hasSaveConditionUrlValue || this.savingCondition) {
             return;
         }
 
@@ -180,26 +184,66 @@ export default class extends Controller {
 
         const inputs = this.conditionInputsTarget.querySelectorAll('input, select, textarea');
         inputs.forEach((input) => {
-            if (input.type === 'checkbox' && !input.checked) {
+            if (!input.name || ((input.type === 'checkbox' || input.type === 'radio') && !input.checked)) {
                 return;
             }
-            if (input.name) {
-                formData.append(input.name, input.value);
+            // The value of a multiple select is its first selected option only.
+            if (input.tagName === 'SELECT' && input.multiple) {
+                Array.from(input.selectedOptions).forEach((option) => formData.append(input.name, option.value));
+                return;
             }
+            formData.append(input.name, input.value);
         });
 
+        this.lockConditionSave(true);
         fetch(this.saveConditionUrlValue, {
             method: 'POST',
             credentials: 'same-origin',
             body: formData,
         })
-            .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
+            .then(async (response) => {
+                if (response.ok) {
+                    return;
+                }
+                // A refused condition answers a translated sentence in plain text; any
+                // other failure, a 400 of the framework included, answers an error page,
+                // which is no message for the merchant.
+                const isSentence = response.status === 400
+                    && (response.headers.get('Content-Type') ?? '').startsWith('text/plain');
+                const message = isSentence ? (await response.text()).trim() : '';
+                throw new Error(message || this.conditionErrorValue || `HTTP ${response.status}`);
+            })
             .then(() => this.refreshSummaries())
-            .catch(() => {});
+            .catch((error) => this.showConditionError(error.message))
+            .finally(() => this.lockConditionSave(false));
+    }
+
+    lockConditionSave(locked) {
+        this.savingCondition = locked;
+        if (this.hasConditionSaveBtnTarget) {
+            this.conditionSaveBtnTarget.disabled = locked;
+        }
+    }
+
+    showConditionError(message) {
+        if (!this.hasConditionInputsTarget) {
+            return;
+        }
+        let alert = this.conditionInputsTarget.querySelector('[data-condition-error]');
+        if (alert === null) {
+            alert = document.createElement('div');
+            alert.className = 'alert alert-danger';
+            alert.setAttribute('role', 'alert');
+            alert.dataset.conditionError = '';
+            this.conditionInputsTarget.prepend(alert);
+        }
+        alert.textContent = message;
     }
 
     deleteCondition(conditionIndex) {
-        if (!this.hasDeleteConditionUrlValue) {
+        // Conditions are deleted by position: a second request on the same position
+        // while the first one runs would delete the condition that moved into it.
+        if (!this.hasDeleteConditionUrlValue || this.savingCondition) {
             return;
         }
 
@@ -208,6 +252,7 @@ export default class extends Controller {
         }
 
         const url = this.deleteConditionUrlValue.replace('888888', String(conditionIndex));
+        this.lockConditionSave(true);
         fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
@@ -216,7 +261,8 @@ export default class extends Controller {
         })
             .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
             .then(() => this.refreshSummaries())
-            .catch(() => {});
+            .catch(() => this.showConditionError(this.conditionErrorValue))
+            .finally(() => this.lockConditionSave(false));
     }
 
     editCondition(serviceId, index) {
@@ -232,7 +278,12 @@ export default class extends Controller {
                 this.conditionTooltipTarget.textContent = this.conditionTypeSelectTarget.selectedOptions[0]?.dataset?.tooltip ?? '';
                 this.renderConditionInputs(html);
             })
-            .catch(() => this.clearConditionInputs());
+            .catch(() => this.showLoadError());
+    }
+
+    showLoadError() {
+        this.clearConditionInputs();
+        this.showConditionError(this.loadErrorValue || this.conditionErrorValue);
     }
 
     refreshSummaries() {
@@ -240,20 +291,30 @@ export default class extends Controller {
             return;
         }
 
-        fetch(this.summariesUrlValue, { credentials: 'same-origin' })
+        // Returned so that a save stays locked until the list shows the condition.
+        return fetch(this.summariesUrlValue, { credentials: 'same-origin' })
             .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
             .then((html) => {
                 if (this.hasConditionsListTarget) {
                     this.conditionsListTarget.innerHTML = html;
                     this.attachConditionListeners();
                 }
-                this.clearConditionInputs();
-                this.conditionTypeSelectTarget.value = '';
-                if (this.hasConditionTooltipTarget) {
-                    this.conditionTooltipTarget.textContent = '';
-                }
+                this.closeConditionForm();
             })
-            .catch(() => {});
+            // The change is saved: only the list is stale, which the merchant must know.
+            // The inputs are closed, or saving them again would add the condition twice.
+            .catch(() => {
+                this.closeConditionForm();
+                this.showConditionError(this.summariesErrorValue || this.conditionErrorValue);
+            });
+    }
+
+    closeConditionForm() {
+        this.clearConditionInputs();
+        this.conditionTypeSelectTarget.value = '';
+        if (this.hasConditionTooltipTarget) {
+            this.conditionTooltipTarget.textContent = '';
+        }
     }
 
     renderConditionInputs(html) {

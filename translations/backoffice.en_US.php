@@ -416,6 +416,10 @@ return [
     '%count% order(s) no longer exist and were skipped.' => '%count% order(s) no longer exist and were skipped.',
     '%count% older override(s) are not listed here.' => '%count% older override(s) are not listed here.',
     'The address could not be saved. See the system log for the details.' => 'The address could not be saved. See the system log for the details.',
+    'The condition could not be changed. See the system log for the details.' => 'The condition could not be changed. See the system log for the details.',
+    'The change is saved, but the list of conditions could not be refreshed. Reload the page to see it.' => 'The change is saved, but the list of conditions could not be refreshed. Reload the page to see it.',
+    'The condition could not be loaded. See the system log for the details.' => 'The condition could not be loaded. See the system log for the details.',
+    'Please check the parameters of this condition: some of them are missing or invalid.' => 'Please check the parameters of this condition: some of them are missing or invalid.',
     // Order history block of the order sheet.
     'A module' => 'A module',
     'A note cannot be empty.' => 'A note cannot be empty.',
