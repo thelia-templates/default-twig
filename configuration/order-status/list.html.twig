@@ -91,7 +91,7 @@
             </div>
             <div class="mb-3">
                 {{ form_label(create_form.color) }}
-                {{ form_widget(create_form.color, { attr: { class: 'form-control', type: 'color' } }) }}
+                {{ form_widget(create_form.color, { type: 'color', attr: { class: 'form-control form-control-color' } }) }}
             </div>
             {{ form_widget(create_form.locale) }}
         {% endblock %}
