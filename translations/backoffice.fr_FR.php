@@ -21,6 +21,7 @@ return [
     '%count% accessories removed' => '%count% accessoire(s) retiré(s)',
     '%count% additional categories added' => '%count% catégorie(s) supplémentaire(s) ajoutée(s)',
     '%count% additional categories removed' => '%count% catégorie(s) supplémentaire(s) retirée(s)',
+    '%count% links to a default category were kept: choose another default category first.' => '%count% lien(s) vers une catégorie par défaut conservé(s) : choisissez d\'abord une autre catégorie par défaut.',
     '%count% article' => '%count% article',
     '%count% articles' => '%count% articles',
     '%count% associated contents added' => '%count% contenu(s) associé(s) ajouté(s)',

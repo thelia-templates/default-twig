@@ -29,6 +29,7 @@ use Thelia\Core\Event\TheliaEvents;
 use Thelia\Model\CurrencyQuery;
 use Thelia\Model\Product;
 use Thelia\Model\ProductAssociationType;
+use Thelia\Model\ProductCategoryQuery;
 
 /**
  * Applies one edit to a set of products by dispatching the same events the
@@ -186,14 +187,56 @@ final readonly class ProductBulkAction
     }
 
     /**
+     * A product always keeps its default category: the links to it are left alone, and
+     * counted by defaultCategoryLinks() for the screen to report.
+     *
      * @param list<Product> $products
      * @param list<int>     $categoryIds
      */
     public function removeCategories(array $products, array $categoryIds): int
     {
-        return $this->relate($products, $categoryIds, static fn (Product $product, int $id): array => [
-            new ProductDeleteCategoryEvent($product, $id), TheliaEvents::PRODUCT_REMOVE_CATEGORY,
-        ]);
+        $removed = 0;
+        foreach ($products as $product) {
+            foreach ($categoryIds as $categoryId) {
+                if ($this->isDefaultCategory($product, $categoryId)) {
+                    continue;
+                }
+
+                $this->dispatcher->dispatch(new ProductDeleteCategoryEvent($product, $categoryId), TheliaEvents::PRODUCT_REMOVE_CATEGORY);
+                ++$removed;
+            }
+        }
+
+        return $removed;
+    }
+
+    /**
+     * How many of the chosen categories are the default category of one of the products.
+     *
+     * @param list<Product> $products
+     * @param list<int>     $categoryIds
+     */
+    public function defaultCategoryLinks(array $products, array $categoryIds): int
+    {
+        $links = 0;
+        foreach ($products as $product) {
+            foreach ($categoryIds as $categoryId) {
+                if ($this->isDefaultCategory($product, $categoryId)) {
+                    ++$links;
+                }
+            }
+        }
+
+        return $links;
+    }
+
+    private function isDefaultCategory(Product $product, int $categoryId): bool
+    {
+        return ProductCategoryQuery::create()
+            ->filterByProductId((int) $product->getId())
+            ->filterByCategoryId($categoryId)
+            ->filterByDefaultCategory(true)
+            ->count() > 0;
     }
 
     /**

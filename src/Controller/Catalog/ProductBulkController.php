@@ -169,7 +169,14 @@ final class ProductBulkController
             ],
             'category' => [
                 'add' => fn (array $ids): int => $this->bulk->addCategories($products, $ids),
-                'remove' => fn (array $ids): int => $this->bulk->removeCategories($products, $ids),
+                'remove' => function (array $ids) use ($products, &$summary): int {
+                    $kept = $this->bulk->defaultCategoryLinks($products, $ids);
+                    if ($kept > 0) {
+                        $summary[] = $this->translator->trans('%count% links to a default category were kept: choose another default category first.', ['%count%' => $kept]);
+                    }
+
+                    return $this->bulk->removeCategories($products, $ids);
+                },
                 'addLabel' => '%count% additional categories added',
                 'removeLabel' => '%count% additional categories removed',
             ],
