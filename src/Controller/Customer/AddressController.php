@@ -204,6 +204,13 @@ final class AddressController
             actionLabel: 'Address deletion',
             successRoute: self::CUSTOMER_EDIT_ROUTE,
             successParameters: ['customer_id' => $customerId],
+            afterDispatch: function () use ($addressId): void {
+                // The core refuses to delete the default address by vetoing the delete, not by
+                // an exception: without this check the screen would reload as after a success.
+                if (null !== AddressQuery::create()->findPk($addressId)) {
+                    throw new \DomainException($this->translator->trans('The address was not deleted. The default address cannot be deleted: make another address the default one first.'));
+                }
+            },
         );
 
         return $response;

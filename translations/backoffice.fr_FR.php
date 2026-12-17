@@ -2057,6 +2057,7 @@ return [
     'The archive must contain a single root directory matching the module code.' => 'L\'archive doit contenir un unique répertoire racine correspondant au code du module.',
     'The code is set once, when the consent is created, and cannot be changed afterwards.' => 'Le code est défini une seule fois, à la création du consentement, et ne peut plus être modifié ensuite.',
     'The CSV format is not available.' => 'Le format CSV n\'est pas disponible.',
+    'The address was not deleted. The default address cannot be deleted: make another address the default one first.' => 'L\'adresse n\'a pas été supprimée. L\'adresse par défaut ne peut pas être supprimée : définissez d\'abord une autre adresse par défaut.',
     'The directory local/I18n does not exist or is not writable. Please fix this issue before.' => 'Le dossier local/I18n n\'existe pas ou n\'est pas accessible en écriture. Veuillez corriger le problème.',
     'The end date must be after the start date.' => 'La date de fin doit être postérieure à la date de début.',
     'The expiration date cannot be read. Use the format %format%, for example %example%.' => 'La date de fin de validité n\'est pas lisible. Utilisez le format %format%, par exemple %example%.',

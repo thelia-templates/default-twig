@@ -291,12 +291,13 @@
             ] %}
             {% if not addr.is_default and is_granted('UPDATE', 'admin.address') %}
                 {% set addr_actions = addr_actions|merge([
-                    row_action('set-default', 'Set as default'|trans, null, '#address-set-default-modal', null, null, {'data-address-id': addr.id}),
+                    row_action('set-default', 'Set as default'|trans, null, '#address-set-default-modal', null, null, {'address-id': addr.id}),
                 ]) %}
             {% endif %}
-            {% if is_granted('DELETE', 'admin.address') %}
+            {# The default address cannot be deleted: make another one the default first. #}
+            {% if not addr.is_default and is_granted('DELETE', 'admin.address') %}
                 {% set addr_actions = addr_actions|merge([
-                    row_action('delete', 'Delete'|trans, null, '#address-delete-modal', null, null, {'data-address-id': addr.id}),
+                    row_action('delete', 'Delete'|trans, null, '#address-delete-modal', null, null, {'address-id': addr.id}),
                 ]) %}
             {% endif %}
             {% set addresses_rows = addresses_rows|merge([{
