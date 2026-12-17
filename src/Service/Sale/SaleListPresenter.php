@@ -38,6 +38,8 @@ final readonly class SaleListPresenter
      *     active: bool,
      *     reserved: bool,
      *     targeted_customers_count: int,
+     *     reserved_for_groups: bool,
+     *     targeted_groups_count: int,
      *     offset_type_label: string,
      *     products_count: int,
      *     edit_url: string,
@@ -62,6 +64,8 @@ final readonly class SaleListPresenter
                 // which is what the list has to be able to show.
                 'reserved' => $sale->isReserved(),
                 'targeted_customers_count' => (int) $sale->getVirtualColumn(SaleRepository::TARGETED_CUSTOMERS_COUNT),
+                'reserved_for_groups' => Sale::AUDIENCE_MODE_CUSTOMER_GROUPS === $sale->getAudienceMode(),
+                'targeted_groups_count' => (int) $sale->getVirtualColumn(SaleRepository::TARGETED_GROUPS_COUNT),
                 'offset_type_label' => $this->offsetTypeLabel((int) $sale->getPriceOffsetType()),
                 'products_count' => $sale->getSaleProductList()->count(),
                 'edit_url' => $this->urls->generate('admin.sale.update', ['sale_id' => $id]),

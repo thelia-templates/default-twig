@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Repository;
 
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Collection\ObjectCollection;
+use Thelia\Model\Map\SaleCustomerGroupTableMap;
 use Thelia\Model\Map\SaleCustomerTableMap;
 use Thelia\Model\Map\SaleTableMap;
 use Thelia\Model\Product;
@@ -30,6 +31,9 @@ final readonly class SaleRepository
      * Read it off a row with {@see Sale::getVirtualColumn()}.
      */
     public const TARGETED_CUSTOMERS_COUNT = 'targeted_customers_count';
+
+    /** Same as {@see self::TARGETED_CUSTOMERS_COUNT}, for the customer groups a sale is open to. */
+    public const TARGETED_GROUPS_COUNT = 'targeted_groups_count';
 
     public function findById(int $saleId): ?Sale
     {
@@ -70,6 +74,15 @@ final readonly class SaleRepository
                     SaleTableMap::COL_ID,
                 ),
                 self::TARGETED_CUSTOMERS_COUNT,
+            )
+            ->withColumn(
+                \sprintf(
+                    '(SELECT COUNT(*) FROM %s WHERE %s = %s)',
+                    SaleCustomerGroupTableMap::TABLE_NAME,
+                    SaleCustomerGroupTableMap::COL_SALE_ID,
+                    SaleTableMap::COL_ID,
+                ),
+                self::TARGETED_GROUPS_COUNT,
             );
 
         match ($field) {

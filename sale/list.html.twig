@@ -39,18 +39,23 @@
                is deleted with the customer. A sale left at zero is still marked reserved
                yet nobody can see it, so it gets an alert badge rather than the plain one. #}
             {% set reserved_badge = '' %}
-            {% if row.reserved and row.targeted_customers_count > 0 %}
+            {% set audience_count = row.reserved_for_groups ? row.targeted_groups_count : row.targeted_customers_count %}
+            {% if row.reserved and audience_count > 0 %}
                 {% set reserved_badge = ' <span class="badge bg-warning-subtle text-warning-emphasis"'
-                    ~ ' data-testid="sale-reserved-badge-' ~ row.id ~ '" data-reserved-count="' ~ row.targeted_customers_count ~ '"'
-                    ~ ' title="' ~ 'This sale is reserved for named customers.'|trans|e ~ '">'
-                    ~ ('Reserved · %count% customer(s)'|trans({'%count%': row.targeted_customers_count}))|e
+                    ~ ' data-testid="sale-reserved-badge-' ~ row.id ~ '" data-reserved-count="' ~ audience_count ~ '"'
+                    ~ ' title="' ~ (row.reserved_for_groups ? 'This sale is reserved for customer groups.'|trans : 'This sale is reserved for named customers.'|trans)|e ~ '">'
+                    ~ (row.reserved_for_groups
+                        ? 'Reserved · %count% group(s)'|trans({'%count%': audience_count})
+                        : 'Reserved · %count% customer(s)'|trans({'%count%': audience_count}))|e
                     ~ '</span>' %}
             {% elseif row.reserved %}
                 {% set reserved_badge = ' <span class="badge bg-danger text-white"'
                     ~ ' data-testid="sale-reserved-badge-' ~ row.id ~ '" data-reserved-count="0"'
-                    ~ ' title="' ~ 'Reserved, but no customer is targeted any more: nobody can see this sale. Select customers again, or make it public.'|trans|e ~ '">'
+                    ~ ' title="' ~ (row.reserved_for_groups
+                        ? 'Reserved, but no customer group is targeted any more: nobody can see this sale. Select groups again, or make it public.'|trans
+                        : 'Reserved, but no customer is targeted any more: nobody can see this sale. Select customers again, or make it public.'|trans)|e ~ '">'
                     ~ '<i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> '
-                    ~ 'Reserved · no customer'|trans|e
+                    ~ (row.reserved_for_groups ? 'Reserved · no group'|trans : 'Reserved · no customer'|trans)|e
                     ~ '</span>' %}
             {% endif %}
             {% set table_rows = table_rows|merge([{
