@@ -168,7 +168,7 @@ final class NewsletterController
 
             fwrite($handle, SpreadsheetCsv::line(['email', 'firstname', 'lastname', 'locale', 'created_at']));
 
-            foreach (NewsletterQuery::create()->orderByCreatedAt()->find() as $subscriber) {
+            foreach (NewsletterQuery::create()->filterByUnsubscribed(false)->orderByCreatedAt()->find() as $subscriber) {
                 \assert($subscriber instanceof Newsletter);
                 fwrite($handle, SpreadsheetCsv::line(array_map(SpreadsheetCsv::asText(...), [
                     (string) $subscriber->getEmail(),

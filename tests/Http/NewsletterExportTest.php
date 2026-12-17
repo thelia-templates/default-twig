@@ -113,6 +113,20 @@ final class NewsletterExportTest extends WebIntegrationTestCase
         self::assertStringStartsWith($email.',"A \\""B",Doe,', $this->lineOf($email));
     }
 
+    public function testAnUnsubscribedAddressIsNotExported(): void
+    {
+        $subscribed = $this->subscribe('Martin', 'Doe');
+        $unsubscribed = $this->subscribe('Durand', 'Doe');
+        $this->subscribers[array_key_last($this->subscribers)]->setUnsubscribed(true)->save();
+
+        $this->loginAs($this->factory->admin());
+        $this->client->request('GET', self::URL);
+
+        $csv = (string) $this->client->getInternalResponse()->getContent();
+        self::assertStringContainsString($subscribed.',', $csv);
+        self::assertStringNotContainsString($unsubscribed, $csv);
+    }
+
     private function subscribe(string $firstname, string $lastname): string
     {
         $email = 'export-'.bin2hex(random_bytes(4)).'@example.com';
