@@ -216,7 +216,8 @@ final class ConfigStoreType extends AbstractType
                 'constraints' => [new NotBlank()],
                 'label' => $this->translator->trans('Country'),
                 'choices' => $options['country_choices'],
-                'placeholder' => false,
+                // An empty choice: without a saved country, the first of the list would be selected silently and saved with the page.
+                'placeholder' => $this->translator->trans('Choose a country'),
             ])
             ->add('guest_checkout_mode', ChoiceType::class, [
                 'constraints' => [new NotBlank()],
