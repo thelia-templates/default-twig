@@ -76,7 +76,7 @@ final class StoreCountryFieldTest extends WebIntegrationTestCase
         $first = $crawler->filter(self::COUNTRY_SELECT.' option')->first();
         self::assertSame('', $first->attr('value'));
         self::assertSame('Choose a country', trim($first->text()));
-        self::assertSame('', $crawler->filter(self::COUNTRY_SELECT)->form()->getValues()[self::COUNTRY_FIELD]);
+        self::assertSame('', $crawler->filter('[data-testid="config-store-save-stay"]')->form()->getValues()[self::COUNTRY_FIELD]);
     }
 
     public function testTheStoreIsNotSavedUntilACountryIsChosen(): void
