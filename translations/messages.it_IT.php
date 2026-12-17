@@ -175,6 +175,7 @@ return [
     'Select all' => 'Seleziona tutto',
     'SIRET number' => 'SIRET number',
     'Targeting' => 'Destinatari',
+    'The address was not deleted. The default address cannot be deleted: make another address the default one first.' => 'L\'indirizzo non è stato eliminato. L\'indirizzo predefinito non può essere eliminato: impostare prima un altro indirizzo come predefinito.',
     'The APE code must contain 4 digits followed by one letter.' => 'The APE code must contain 4 digits followed by one letter.',
     'The EORI number must start with a two letter country code followed by up to 15 alphanumeric characters.' => 'The EORI number must start with a two letter country code followed by up to 15 alphanumeric characters.',
     'The SIRET number must contain 14 digits and its checksum must be valid.' => 'The SIRET number must contain 14 digits and its checksum must be valid.',
