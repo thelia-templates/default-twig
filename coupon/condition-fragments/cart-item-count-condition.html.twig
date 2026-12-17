@@ -1,11 +1,12 @@
 {% set field_name = constant('Thelia\\Condition\\Implementation\\MatchForXArticles::CART_QUANTITY') %}
+{% set selected_operator = validators.setOperators[field_name] ?? '' %}
 <div class="mb-3">
     <label class="form-label">{{ name }}</label>
     <div class="row g-2">
         <div class="col-md-6">
             <select class="form-select" name="{{ field_name }}[operator]">
                 {% for op in available_operators['quantity'] ?? [] %}
-                    <option value="{{ op.value }}">{{ op.label }}</option>
+                    <option value="{{ op.value }}"{{ op.value == selected_operator ? ' selected' : '' }}>{{ op.label }}</option>
                 {% endfor %}
             </select>
         </div>

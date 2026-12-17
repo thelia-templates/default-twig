@@ -1,4 +1,5 @@
 {% set amount_field = constant('Thelia\\Condition\\Implementation\\MatchForTotalAmount::CART_TOTAL') %}
+{% set selected_operator = validators.setOperators[amount_field] ?? '' %}
 {% set currency_field = constant('Thelia\\Condition\\Implementation\\MatchForTotalAmount::CART_CURRENCY') %}
 <div class="mb-3">
     <label class="form-label">{{ name }}</label>
@@ -6,7 +7,7 @@
         <div class="col-md-5">
             <select class="form-select" name="{{ amount_field }}[operator]">
                 {% for op in available_operators['price'] ?? [] %}
-                    <option value="{{ op.value }}">{{ op.label }}</option>
+                    <option value="{{ op.value }}"{{ op.value == selected_operator ? ' selected' : '' }}>{{ op.label }}</option>
                 {% endfor %}
             </select>
         </div>
