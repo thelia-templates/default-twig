@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Service\Configuration\VisitorCountryContext;
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Thelia\Model\ConfigQuery;
 use Thelia\Test\FixtureFactory;
@@ -27,6 +28,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class VisitorCountryWithoutCoreTest extends WebIntegrationTestCase
 {
+    use FillsStoreCountry;
+
     private ?AdminSessionInjector $injector = null;
 
     protected function setUp(): void
@@ -86,6 +89,7 @@ final class VisitorCountryWithoutCoreTest extends WebIntegrationTestCase
             'thelia_configuration_store[store_address1]' => '1 Main Street',
             'thelia_configuration_store[store_zipcode]' => '75001',
             'thelia_configuration_store[store_city]' => 'Paris',
+            ...self::storeCountryField(),
         ]);
 
         $this->client->submit($form);

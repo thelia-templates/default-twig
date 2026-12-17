@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface as ListenedDispatcher;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -29,6 +30,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class StoreMediaUploadTest extends WebIntegrationTestCase
 {
+    use FillsStoreCountry;
+
     private const MEDIA_KEYS = ['logo_file', 'banner_file', 'favicon_file'];
 
     private const SVG_WITH_HANDLERS = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" onload="alert(document.domain)">'
@@ -252,6 +255,7 @@ final class StoreMediaUploadTest extends WebIntegrationTestCase
             'thelia_configuration_store[store_address1]' => '1 Main Street',
             'thelia_configuration_store[store_zipcode]' => '75001',
             'thelia_configuration_store[store_city]' => 'Paris',
+            ...self::storeCountryField(),
         ]);
 
         foreach ($uploads as $field => $path) {

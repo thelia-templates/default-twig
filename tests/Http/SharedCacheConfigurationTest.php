@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\SharedCache\SharedCacheMode;
@@ -28,6 +29,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class SharedCacheConfigurationTest extends WebIntegrationTestCase
 {
+    use FillsStoreCountry;
+
     private AdminSessionInjector $injector;
 
     protected function setUp(): void
@@ -130,6 +133,7 @@ final class SharedCacheConfigurationTest extends WebIntegrationTestCase
             'thelia_configuration_store[store_address1]' => '1 Main Street',
             'thelia_configuration_store[store_zipcode]' => '75001',
             'thelia_configuration_store[store_city]' => 'Paris',
+            ...self::storeCountryField(),
             'thelia_configuration_store[shared_cache_ttl]' => $lifetime,
         ]);
 

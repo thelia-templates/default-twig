@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Service\Configuration\VisitorCountryContext;
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Thelia\Model\ConfigQuery;
@@ -27,6 +28,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class VisitorCountryConfigurationTest extends WebIntegrationTestCase
 {
+    use FillsStoreCountry;
+
     private const MODE = 'visitor_country_mode';
     private const SOURCE = 'visitor_country_source';
     private const HEADER = 'visitor_country_header';
@@ -199,6 +202,7 @@ final class VisitorCountryConfigurationTest extends WebIntegrationTestCase
             'thelia_configuration_store[store_address1]' => '1 Main Street',
             'thelia_configuration_store[store_zipcode]' => '75001',
             'thelia_configuration_store[store_city]' => 'Paris',
+            ...self::storeCountryField(),
             'thelia_configuration_store[visitor_country_header]' => $header,
             'thelia_configuration_store[visitor_country_database]' => $database,
         ]);

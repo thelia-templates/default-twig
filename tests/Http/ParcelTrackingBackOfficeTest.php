@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Service\Configuration\DeliveryModuleTrackingUrl;
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -37,6 +38,8 @@ use Thelia\Tests\Support\Module\TrackingCarrierModule;
  */
 final class ParcelTrackingBackOfficeTest extends WebIntegrationTestCase
 {
+    use FillsStoreCountry;
+
     private const string CARRIER_CODE = 'ParcelTrackingBackOfficeCarrier';
 
     private AdminSessionInjector $injector;
@@ -234,6 +237,7 @@ final class ParcelTrackingBackOfficeTest extends WebIntegrationTestCase
                 'thelia_configuration_store[store_address1]' => '1 Main Street',
                 'thelia_configuration_store[store_zipcode]' => '75001',
                 'thelia_configuration_store[store_city]' => 'Paris',
+                ...self::storeCountryField(),
             ]);
             $checkbox = $form['thelia_configuration_store[order_shipped_email_enabled]'];
             $checked ? $checkbox->tick() : $checkbox->untick();

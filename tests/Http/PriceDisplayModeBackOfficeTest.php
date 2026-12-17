@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use BackOfficeDefaultTwigBundle\Tests\Support\SaleUnitRestrictedAdmin;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
@@ -33,6 +34,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class PriceDisplayModeBackOfficeTest extends WebIntegrationTestCase
 {
+    use FillsStoreCountry;
+
     private const SAVE_URL = '/admin/product/price-display-mode/save';
 
     private AdminSessionInjector $injector;
@@ -250,6 +253,7 @@ final class PriceDisplayModeBackOfficeTest extends WebIntegrationTestCase
             'thelia_configuration_store[store_address1]' => '1 Main Street',
             'thelia_configuration_store[store_zipcode]' => '75001',
             'thelia_configuration_store[store_city]' => 'Paris',
+            ...self::storeCountryField(),
         ]);
 
         // A value outside the offered choices is rejected by the browser-kit form itself.

@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Service\I18n\MoneyFormatter;
 use BackOfficeDefaultTwigBundle\Tests\Support\BuildsQuotes;
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\RouterInterface;
@@ -57,6 +58,7 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 final class QuoteBackOfficeTest extends WebIntegrationTestCase
 {
     use BuildsQuotes;
+    use FillsStoreCountry;
 
     private const LIST_URL = '/admin/quotes';
 
@@ -987,6 +989,7 @@ final class QuoteBackOfficeTest extends WebIntegrationTestCase
             'thelia_configuration_store[store_address1]' => $address[0],
             'thelia_configuration_store[store_zipcode]' => $address[1],
             'thelia_configuration_store[store_city]' => $address[2],
+            ...self::storeCountryField(),
         ]);
         $values = $form->getPhpValues();
         // What a page loaded before the quote settings left this form still posts.
