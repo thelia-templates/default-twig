@@ -150,19 +150,33 @@ export default class extends Controller {
             }
             const data = await response.json();
             const associated = Number(data.is_associated || 0) === 1;
-            card.dataset.associated = associated ? '1' : '0';
-            card.classList.toggle('border-primary', associated);
-            card.classList.toggle('border-light', !associated);
+            this.markCard(card, associated);
 
-            const status = card.querySelector('.text-success, .text-muted');
-            if (status) {
-                status.className = associated ? 'text-success small' : 'text-muted small';
-                status.textContent = associated ? '✓ ' + (this.element.dataset.associatedLabel || 'Associated') : '';
+            // A combination holds a single virtual document: the server swaps it, so the
+            // card that carried the mark before this click loses it too.
+            if (associated && this.type === 'virtual') {
+                this.gridTarget.querySelectorAll('[data-associated="1"]').forEach((other) => {
+                    if (other !== card) {
+                        this.markCard(other, false);
+                    }
+                });
             }
         } catch (e) {
             // silent; the user can retry
         } finally {
             card.disabled = false;
+        }
+    }
+
+    markCard(card, associated) {
+        card.dataset.associated = associated ? '1' : '0';
+        card.classList.toggle('border-primary', associated);
+        card.classList.toggle('border-light', !associated);
+
+        const status = card.querySelector('.text-success, .text-muted');
+        if (status) {
+            status.className = associated ? 'text-success small' : 'text-muted small';
+            status.textContent = associated ? '✓ ' + (this.element.dataset.associatedLabel || 'Associated') : '';
         }
     }
 

@@ -49,7 +49,7 @@
                                            data-bo-file-upload-target="input"
                                            aria-describedby="{{ upload_id }}-help"
                                            accept="{{ kind == 'image' ? 'image/*' : '*' }}">
-                                    <div class="bo-field-grid__help" id="{{ upload_id }}-help">{{ 'Added at the end of the list; drag it where it belongs.'|trans }}</div>
+                                    <div class="bo-field-grid__help" id="{{ upload_id }}-help">{% if kind == 'image' %}{{ 'Added at the end of the list; drag it where it belongs.'|trans }}{% else %}{{ 'Added at the end of the list.'|trans }}{% endif %}</div>
                                 </div>
                             </div>
                             <div class="mt-auto pt-3 border-top d-flex justify-content-end">

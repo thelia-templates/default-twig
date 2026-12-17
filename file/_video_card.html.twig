@@ -19,9 +19,7 @@
         <span class="position-absolute top-0 end-0 m-2 badge text-bg-dark" data-testid="bo-video-provider-{{ item.id }}">
             <i class="bi {{ provider_icons[item.provider]|default('bi-play-btn') }}" aria-hidden="true"></i> {{ item.provider_label }}
         </span>
-        {% if not item.visible %}
-            <span class="position-absolute bottom-0 start-0 m-2 badge text-bg-warning">{{ 'Hidden'|trans }}</span>
-        {% endif %}
+        <span class="position-absolute bottom-0 start-0 m-2 badge text-bg-warning{{ item.visible ? ' d-none' : '' }}" data-hidden-badge="">{{ 'Hidden'|trans }}</span>
     </div>
     <div class="card-body p-3 d-flex flex-column">
         {% if can_update %}

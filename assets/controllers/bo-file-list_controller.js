@@ -226,6 +226,8 @@ export default class extends Controller {
 
         const id = String(event.params.id);
         const item = button.closest('[data-bo-file-list-target="item"]');
+        const hiddenBadge = item?.querySelector('[data-hidden-badge]');
+        hiddenBadge?.classList.toggle('d-none', Boolean(isNowVisible));
         const url = item?.dataset.toggleUrl || (this.toggleUrlTemplateValue || '').replace(/\/0(?=\/toggle|$)/, `/${id}`);
         try {
             const response = await fetch(url, {
@@ -242,6 +244,7 @@ export default class extends Controller {
         } catch (e) {
             icon?.classList.toggle('bi-eye');
             icon?.classList.toggle('bi-eye-slash');
+            hiddenBadge?.classList.toggle('d-none', !isNowVisible);
             button.title = isNowVisible
                 ? (button.dataset.labelShow || '')
                 : (button.dataset.labelHide || '');

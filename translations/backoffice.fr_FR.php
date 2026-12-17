@@ -2248,6 +2248,7 @@ return [
     'Replace with a file' => 'Remplacer par un fichier',
     'Or a video file' => 'Ou un fichier vidéo',
     'Hosted by the shop. MP4, WebM or Ogg.' => 'Hébergé par la boutique. MP4, WebM ou Ogg.',
+    'Added at the end of the list.' => 'Ajouté en fin de liste.',
     'Added at the end of the list; drag it where it belongs.' => 'Ajouté en fin de liste ; glissez-le à sa place.',
     'The file is added at the end of the list; you can then drag it where it belongs.' => 'Le fichier est ajouté en fin de liste ; vous pouvez ensuite le glisser à sa place.',
     'Add a medium' => 'Ajouter un média',
