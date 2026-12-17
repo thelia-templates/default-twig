@@ -705,7 +705,7 @@ final class FileController
         }
 
         try {
-            $model->setLocale($this->defaultLocale());
+            $model->setLocale($this->currentEditLocale());
             $model->setTitle($title);
             $model->save();
         } catch (\Throwable $exception) {
