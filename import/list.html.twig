@@ -44,7 +44,7 @@
                                     </div>
                                 {% endset %}
                                 {% set row_actions = [
-                                    row_action('custom', 'Import'|trans, path('import.view', { id: import.id })),
+                                    row_action('upload', 'Import'|trans, path('import.view', { id: import.id })),
                                 ] %}
                                 {% if import.has_template %}
                                     {% set row_actions = row_actions|merge([

@@ -36,6 +36,7 @@ final class RowActionKindTest extends IntegrationTestCase
         yield 'send by email' => ['send', 'bi-envelope'];
         yield 'activate a row that is off' => ['activate', 'bi-toggle-off'];
         yield 'deactivate a row that is on' => ['deactivate', 'bi-toggle-on'];
+        yield 'upload a file' => ['upload', 'bi-upload'];
     }
 
     #[DataProvider('kinds')]
