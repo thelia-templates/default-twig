@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use BackOfficeDefaultTwigBundle\Tests\Support\FillsStoreCountry;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Thelia\Domain\Catalog\Stock\StockSettings;
@@ -28,6 +29,8 @@ use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
  */
 final class StockConfigurationTest extends WebIntegrationTestCase
 {
+    use FillsStoreCountry;
+
     private const PREFIX = 'thelia_configuration_store';
 
     private AdminSessionInjector $injector;
@@ -194,6 +197,7 @@ final class StockConfigurationTest extends WebIntegrationTestCase
             self::PREFIX.'[store_address1]' => '1 Main Street',
             self::PREFIX.'[store_zipcode]' => '75001',
             self::PREFIX.'[store_city]' => 'Paris',
+            ...self::storeCountryField(),
             self::PREFIX.'[stock_reservation_duration]' => $stock['duration'],
             self::PREFIX.'[low_stock_threshold]' => $stock['threshold'],
             self::PREFIX.'[dashboard_low_stock_limit]' => $stock['limit'] ?? '5',
