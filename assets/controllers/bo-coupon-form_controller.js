@@ -183,9 +183,15 @@ export default class extends Controller {
             if (input.type === 'checkbox' && !input.checked) {
                 return;
             }
-            if (input.name) {
-                formData.append(input.name, input.value);
+            if (!input.name) {
+                return;
             }
+            if (input.tagName === 'SELECT' && input.multiple) {
+                // `.value` of a multiple select is its first selected option only.
+                Array.from(input.selectedOptions).forEach((option) => formData.append(input.name, option.value));
+                return;
+            }
+            formData.append(input.name, input.value);
         });
 
         fetch(this.saveConditionUrlValue, {
