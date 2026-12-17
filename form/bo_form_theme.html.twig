@@ -55,10 +55,29 @@
     </div>
 {%- endblock form_row -%}
 
+{# A tick drawn by an expanded choice carries its own label (`choice_label_inline`, set by
+   choice_widget_expanded below). A tick drawn alone, or by a template that prints the label
+   itself, stays a bare input. #}
 {%- block checkbox_widget -%}
     {%- set attr = attr|merge({class: (attr.class|default('') ~ ' form-check-input')|trim}) -%}
+    {%- if choice_label_inline|default(false) -%}<div class="form-check">{%- endif -%}
     <input type="checkbox" {{ block('widget_attributes', 'form_div_layout.html.twig') }}{% if value is defined %} value="{{ value }}"{% endif %}{% if checked %} checked="checked"{% endif %}>
+    {%- if choice_label_inline|default(false) -%}{{- block('checkbox_label') -}}</div>{%- endif -%}
 {%- endblock checkbox_widget -%}
+
+{%- block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form %}
+            {{- form_widget(child, {
+                label_required: false,
+                parent_label_class: label_attr.class|default(''),
+                translation_domain: choice_translation_domain,
+                valid: valid,
+                choice_label_inline: true,
+            }) -}}
+        {% endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
 
 {%- block checkbox_row -%}
     <div{% with { attr: row_attr|merge({class: (row_attr.class|default('') ~ ' form-check mb-3')|trim}) } %}{{ block('attributes', 'form_div_layout.html.twig') }}{% endwith %}>
