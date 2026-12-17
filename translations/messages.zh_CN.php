@@ -131,6 +131,7 @@ return [
     'Prints the registration exemption notice on invoices.' => 'Prints the registration exemption notice on invoices.',
     'Required only for customs operations outside the European Union.' => 'Required only for customs operations outside the European Union.',
     'SIRET number' => 'SIRET number',
+    'The address was not deleted. The default address cannot be deleted: make another address the default one first.' => '地址未删除。默认地址无法删除：请先将另一个地址设为默认地址。',
     'The APE code must contain 4 digits followed by one letter.' => 'The APE code must contain 4 digits followed by one letter.',
     'The EORI number must start with a two letter country code followed by up to 15 alphanumeric characters.' => 'The EORI number must start with a two letter country code followed by up to 15 alphanumeric characters.',
     'The SIRET number must contain 14 digits and its checksum must be valid.' => 'The SIRET number must contain 14 digits and its checksum must be valid.',

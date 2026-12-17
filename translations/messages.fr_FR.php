@@ -2044,6 +2044,7 @@ return [
     'The code is set once, when the consent is created, and cannot be changed afterwards.' => 'Le code est défini une seule fois, à la création du consentement, et ne peut plus être modifié ensuite.',
     'The CSV format is not available.' => 'Le format CSV n\'est pas disponible.',
     'The default pricing is used when no combination is defined.' => 'Le prix par défaut est utilisé lorsqu\'aucune combinaison n\'est utilisée.',
+    'The address was not deleted. The default address cannot be deleted: make another address the default one first.' => 'L\'adresse n\'a pas été supprimée. L\'adresse par défaut ne peut pas être supprimée : définissez d\'abord une autre adresse par défaut.',
     'The directory local/I18n does not exist or is not writable. Please fix this issue before.' => 'Le dossier local/I18n n\'existe pas ou n\'est pas accessible en écriture. Veuillez corriger le problème.',
     'The end date must be after the start date.' => 'La date de fin doit être postérieure à la date de début.',
     'The last two change the VAT the shop declares on mixed carts. They apply to the orders placed from now on; nothing is recomputed.' => 'Les deux derniers modifient la TVA déclarée par la boutique sur les paniers mixtes. Ils s\'appliquent aux commandes passées à partir de maintenant ; rien n\'est recalculé.',
