@@ -55,7 +55,7 @@ final readonly class ImportController
     }
 
     #[Route('/admin/import/{id}', name: 'import.view', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function view(int $id): Response
+    public function view(int $id, Request $request): Response
     {
         if ($denied = $this->access->check(AdminResources::IMPORT, [], AccessManager::VIEW)) {
             return $denied;
@@ -70,7 +70,7 @@ final readonly class ImportController
             return $denied;
         }
 
-        $import->setLocale($this->repository->defaultLocale());
+        $this->repository->showIn($import, $this->repository->editLocale($request));
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/import/edit.html.twig', [
             'import' => $import,

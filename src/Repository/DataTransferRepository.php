@@ -15,12 +15,16 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Repository;
 
 use BackOfficeDefaultTwigBundle\Service\Admin\ImportTemplateBuilder;
+use BackOfficeDefaultTwigBundle\Service\I18n\EditLocaleResolver;
+use Symfony\Component\HttpFoundation\Request;
 use Thelia\Model\Export;
+use Thelia\Model\ExportCategory;
 use Thelia\Model\ExportCategoryQuery;
 use Thelia\Model\ExportJob;
 use Thelia\Model\ExportJobQuery;
 use Thelia\Model\ExportQuery;
 use Thelia\Model\Import;
+use Thelia\Model\ImportCategory;
 use Thelia\Model\ImportCategoryQuery;
 use Thelia\Model\ImportJob;
 use Thelia\Model\ImportJobQuery;
@@ -37,6 +41,7 @@ final readonly class DataTransferRepository
 {
     public function __construct(
         private ImportTemplateBuilder $importTemplateBuilder,
+        private EditLocaleResolver $editLocale,
     ) {
     }
 
@@ -56,14 +61,14 @@ final readonly class DataTransferRepository
     {
         $categories = [];
         foreach (ExportCategoryQuery::create()->orderByPosition()->find() as $category) {
-            $category->setLocale($locale);
+            $this->showIn($category, $locale);
             $exports = [];
             foreach (ExportQuery::create()->filterByExportCategoryId($category->getId())->orderByPosition()->find() as $export) {
                 // An export of a resource the administrator does not hold is not listed.
                 if (null !== $mayRun && !$mayRun($export)) {
                     continue;
                 }
-                $export->setLocale($locale);
+                $this->showIn($export, $locale);
                 $exports[] = [
                     'id' => (int) $export->getId(),
                     'ref' => (string) $export->getRef(),
@@ -92,14 +97,14 @@ final readonly class DataTransferRepository
     {
         $categories = [];
         foreach (ImportCategoryQuery::create()->orderByPosition()->find() as $category) {
-            $category->setLocale($locale);
+            $this->showIn($category, $locale);
             $imports = [];
             foreach (ImportQuery::create()->filterByImportCategoryId($category->getId())->orderByPosition()->find() as $import) {
                 // An import of a resource the administrator does not hold is not listed.
                 if (null !== $mayView && !$mayView($import)) {
                     continue;
                 }
-                $import->setLocale($locale);
+                $this->showIn($import, $locale);
                 $imports[] = [
                     'id' => (int) $import->getId(),
                     'ref' => (string) $import->getRef(),
@@ -210,7 +215,32 @@ final readonly class DataTransferRepository
     }
 
     /**
-     * The locale the screens show the exports and imports in.
+     * The locale the screens show the exports and imports in: the language the
+     * administrator edits in, the shop's default language when there is no request.
+     */
+    public function editLocale(?Request $request): string
+    {
+        if (null === $request) {
+            return $this->defaultLocale();
+        }
+
+        return $this->editLocale->resolveFromRequest($request)->getLocale() ?? $this->defaultLocale();
+    }
+
+    /**
+     * Shows an export, an import or a category in a locale; the shop's default language
+     * stands in when it has no title there, so a screen never goes blank.
+     */
+    public function showIn(Export|Import|ExportCategory|ImportCategory $definition, string $locale): void
+    {
+        $definition->setLocale($locale);
+        if ('' === (string) $definition->getTitle()) {
+            $definition->setLocale($this->defaultLocale());
+        }
+    }
+
+    /**
+     * The shop's default language.
      */
     public function defaultLocale(): string
     {

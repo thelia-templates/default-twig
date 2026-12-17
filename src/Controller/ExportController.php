@@ -64,7 +64,7 @@ final readonly class ExportController
             return $denied;
         }
 
-        $export->setLocale($this->repository->defaultLocale());
+        $this->repository->showIn($export, $this->repository->editLocale($request));
         // The filters of the screen that opened the export, carried to the launch by the form: only for an export that takes them.
         $filters = $export->isHandlerAvailable() && $export->getHandleClassInstance() instanceof FilterableExportInterface ? ExportFilters::clean($request->query->all('filters')) : [];
 

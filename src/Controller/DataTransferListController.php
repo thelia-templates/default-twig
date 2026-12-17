@@ -47,27 +47,27 @@ final readonly class DataTransferListController
     }
 
     #[Route('/admin/export', name: 'export.list', methods: ['GET'])]
-    public function exports(): Response
+    public function exports(Request $request): Response
     {
         if ($denied = $this->access->check(AdminResources::EXPORT, [], AccessManager::VIEW)) {
             return $denied;
         }
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/export/list.html.twig', [
-            'categories' => $this->repository->findExportCatalogue($this->repository->defaultLocale(), $this->exportAccess->mayRun(...)),
+            'categories' => $this->repository->findExportCatalogue($this->repository->editLocale($request), $this->exportAccess->mayRun(...)),
             'position_url' => $this->urls->generate('export.position'),
         ]));
     }
 
     #[Route('/admin/import', name: 'import.list', methods: ['GET'])]
-    public function imports(): Response
+    public function imports(Request $request): Response
     {
         if ($denied = $this->access->check(AdminResources::IMPORT, [], AccessManager::VIEW)) {
             return $denied;
         }
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/import/list.html.twig', [
-            'categories' => $this->repository->findImportCatalogue($this->repository->defaultLocale(), $this->importAccess->mayView(...)),
+            'categories' => $this->repository->findImportCatalogue($this->repository->editLocale($request), $this->importAccess->mayView(...)),
             'position_url' => $this->urls->generate('import.position'),
         ]));
     }
