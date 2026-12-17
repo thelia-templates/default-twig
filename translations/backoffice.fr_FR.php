@@ -2059,6 +2059,8 @@ return [
     'The CSV format is not available.' => 'Le format CSV n\'est pas disponible.',
     'The directory local/I18n does not exist or is not writable. Please fix this issue before.' => 'Le dossier local/I18n n\'existe pas ou n\'est pas accessible en écriture. Veuillez corriger le problème.',
     'The end date must be after the start date.' => 'La date de fin doit être postérieure à la date de début.',
+    'The expiration date cannot be read. Use the format %format%, for example %example%.' => 'La date de fin de validité n\'est pas lisible. Utilisez le format %format%, par exemple %example%.',
+    'The start date cannot be read. Use the format %format%, for example %example%.' => 'La date de début n\'est pas lisible. Utilisez le format %format%, par exemple %example%.',
     'The last two change the VAT the shop declares on mixed carts. They apply to the orders placed from now on; nothing is recomputed.' => 'Les deux derniers modifient la TVA déclarée par la boutique sur les paniers mixtes. Ils s\'appliquent aux commandes passées à partir de maintenant ; rien n\'est recalculé.',
     'The lost admin password recovery feature is disabled.' => 'La fonctionnalité de récupération du mot de passe administrateur est désactivée.',
     'The message has been successfully sent to %recipient.' => 'Le message a bien été envoyé à %recipient.',

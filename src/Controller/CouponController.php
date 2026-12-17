@@ -409,11 +409,20 @@ final class CouponController
         $data = $request->request->all();
 
         $dateFormat = $this->defaultDateFormat();
-        $expiration = \DateTime::createFromFormat($dateFormat, (string) ($data['expirationDate'] ?? ''));
-        $start = isset($data['startDate']) && $data['startDate'] !== ''
-            ? (\DateTime::createFromFormat($dateFormat, (string) $data['startDate']) ?: null)
-            : null;
+        $postedExpiration = trim((string) ($data['expirationDate'] ?? ''));
+        $postedStart = trim((string) ($data['startDate'] ?? ''));
+        $expiration = \DateTime::createFromFormat($dateFormat, $postedExpiration);
+        $start = $postedStart !== '' ? \DateTime::createFromFormat($dateFormat, $postedStart) : null;
 
+        if ($postedExpiration !== '' && $expiration === false) {
+            return $this->renderWithError($request, $coupon, $this->unreadableDateMessage(false, $dateFormat));
+        }
+
+        if ($postedStart !== '' && $start === false) {
+            return $this->renderWithError($request, $coupon, $this->unreadableDateMessage(true, $dateFormat));
+        }
+
+        // An empty expiration date keeps the default the form proposes for a new coupon.
         if ($expiration === false) {
             $expiration = new \DateTime('+2 months');
         }
@@ -662,6 +671,15 @@ final class CouponController
         $defaultLang = LangQuery::create()->findOneByByDefault(1);
 
         return $defaultLang?->getLocale() ?? 'en_US';
+    }
+
+    private function unreadableDateMessage(bool $startDate, string $dateFormat): string
+    {
+        $parameters = ['%format%' => $dateFormat, '%example%' => (new \DateTime())->format($dateFormat)];
+
+        return $startDate
+            ? $this->translator->trans('The start date cannot be read. Use the format %format%, for example %example%.', $parameters)
+            : $this->translator->trans('The expiration date cannot be read. Use the format %format%, for example %example%.', $parameters);
     }
 
     private function defaultDateFormat(): string
