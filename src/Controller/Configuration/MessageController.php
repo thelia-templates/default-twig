@@ -154,7 +154,7 @@ final class MessageController
             'thelia_message_update',
             MessageType::class,
             null,
-            ['include_id' => true, 'include_body' => true] + $this->fileChoiceOptions(),
+            ['include_id' => true, 'include_body' => true] + $this->fileChoiceOptions(MessageQuery::create()->findPk((int) $request->request->get('message_id', 0))),
         );
 
         $messageId = (int) $request->request->get('message_id', 0);
@@ -230,28 +230,54 @@ final class MessageController
                 'secured' => (bool) $message->getSecured(),
                 'subject' => $message->getSubject(),
                 'html_message' => $message->getHtmlMessage(),
-                'html_layout_file_name' => $message->getHtmlLayoutFileName(),
-                'html_template_file_name' => $message->getHtmlTemplateFileName(),
+                'html_layout_file_name' => $this->storedFileName($message->getHtmlLayoutFileName()),
+                'html_template_file_name' => $this->storedFileName($message->getHtmlTemplateFileName()),
                 'text_message' => $message->getTextMessage(),
-                'text_layout_file_name' => $message->getTextLayoutFileName(),
-                'text_template_file_name' => $message->getTextTemplateFileName(),
+                'text_layout_file_name' => $this->storedFileName($message->getTextLayoutFileName()),
+                'text_template_file_name' => $this->storedFileName($message->getTextTemplateFileName()),
             ],
-            ['include_id' => true, 'include_body' => true] + $this->fileChoiceOptions(),
+            ['include_id' => true, 'include_body' => true] + $this->fileChoiceOptions($message),
         );
     }
 
     /**
+     * The files of the active mail theme, plus the ones the message already names: a file the
+     * theme does not hold (a module's, a renamed one) stays selectable, so saving the message
+     * never replaces it with an empty choice.
+     *
      * @return array{layout_choices: list<string>, html_template_choices: list<string>, text_template_choices: list<string>}
      */
-    private function fileChoiceOptions(): array
+    private function fileChoiceOptions(?Message $message = null): array
     {
         $files = $this->fileLister->listForActiveTheme();
 
         return [
-            'layout_choices' => $files['layouts'],
-            'html_template_choices' => $files['html_templates'],
-            'text_template_choices' => $files['text_templates'],
+            'layout_choices' => $this->withStored($files['layouts'], $message?->getHtmlLayoutFileName(), $message?->getTextLayoutFileName()),
+            'html_template_choices' => $this->withStored($files['html_templates'], $message?->getHtmlTemplateFileName()),
+            'text_template_choices' => $this->withStored($files['text_templates'], $message?->getTextTemplateFileName()),
         ];
+    }
+
+    /**
+     * @param list<string> $choices
+     *
+     * @return list<string>
+     */
+    private function withStored(array $choices, ?string ...$stored): array
+    {
+        foreach ($stored as $name) {
+            $name = $this->storedFileName($name);
+            if ($name !== null && $name !== '' && !\in_array($name, $choices, true)) {
+                $choices[] = $name;
+            }
+        }
+
+        return $choices;
+    }
+
+    private function storedFileName(?string $name): ?string
+    {
+        return null === $name ? null : EmailTemplateFileLister::storedName($name);
     }
 
     /** @return array<string, mixed> */

@@ -42,13 +42,15 @@ final readonly class EmailTemplateFileLister
 
         $finder = (new Finder())->files()->in($directory)->depth(0);
         foreach ($finder as $file) {
-            $name = $file->getFilename();
+            // A message stores the name without the ".twig" suffix ("order_confirmation.html"):
+            // the lists offer the names as they are stored, or the stored value is never among them.
+            $name = self::storedName($file->getFilename());
             if (str_contains($name, '-layout.')) {
                 $layouts[] = $name;
                 continue;
             }
-            $extension = strtolower($file->getExtension());
-            if (\in_array($extension, ['html', 'htm', 'twig'], true)) {
+            $extension = strtolower(pathinfo($name, \PATHINFO_EXTENSION));
+            if (\in_array($extension, ['html', 'htm'], true)) {
                 $htmlTemplates[] = $name;
                 continue;
             }
@@ -66,5 +68,14 @@ final readonly class EmailTemplateFileLister
             'html_templates' => $htmlTemplates,
             'text_templates' => $textTemplates,
         ];
+    }
+
+    /**
+     * The name of a template file as a message stores it: without the ".twig" suffix, which the
+     * parser adds back when it renders.
+     */
+    public static function storedName(string $fileName): string
+    {
+        return str_ends_with($fileName, '.twig') ? substr($fileName, 0, -5) : $fileName;
     }
 }
