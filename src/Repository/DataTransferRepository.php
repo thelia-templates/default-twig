@@ -144,7 +144,8 @@ final readonly class DataTransferRepository
      */
     public function findRecentExportJobs(int $limit, ?int $authorId = null, bool $everyAuthor = false, ?string $locale = null): array
     {
-        $locale ??= $this->defaultLocale();
+        $defaultLocale = $this->defaultLocale();
+        $locale ??= $defaultLocale;
         // The export and its title come with each job: one query for the list.
         $query = ExportJobQuery::create()
             ->joinWithExport()
@@ -163,7 +164,7 @@ final readonly class DataTransferRepository
         $jobs = self::listOf($query->find());
 
         foreach ($jobs as $job) {
-            $this->showIn($job->getExport(), $locale);
+            $this->showIn($job->getExport(), $locale, $defaultLocale);
         }
 
         return $jobs;
@@ -178,7 +179,8 @@ final readonly class DataTransferRepository
      */
     public function findRecentImportJobs(int $limit, ?int $authorId = null, bool $everyAuthor = false, ?string $locale = null): array
     {
-        $locale ??= $this->defaultLocale();
+        $defaultLocale = $this->defaultLocale();
+        $locale ??= $defaultLocale;
         // The import and its title come with each job: one query for the list.
         $query = ImportJobQuery::create()
             ->joinWithImport()
@@ -197,7 +199,7 @@ final readonly class DataTransferRepository
         $jobs = self::listOf($query->find());
 
         foreach ($jobs as $job) {
-            $this->showIn($job->getImport(), $locale);
+            $this->showIn($job->getImport(), $locale, $defaultLocale);
         }
 
         return $jobs;
@@ -235,11 +237,11 @@ final readonly class DataTransferRepository
      * Shows an export, an import or a category in a locale; the shop's default language
      * stands in when it has no title there, so a screen never goes blank.
      */
-    public function showIn(Export|Import|ExportCategory|ImportCategory $definition, string $locale): void
+    public function showIn(Export|Import|ExportCategory|ImportCategory $definition, string $locale, ?string $defaultLocale = null): void
     {
         $definition->setLocale($locale);
         if ('' === (string) $definition->getTitle()) {
-            $definition->setLocale($this->defaultLocale());
+            $definition->setLocale($defaultLocale ?? $this->defaultLocale());
         }
     }
 
