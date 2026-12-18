@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Controller\Configuration;
 use BackOfficeDefaultTwigBundle\Form\Configuration\StateType;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormAction;
+use BackOfficeDefaultTwigBundle\Service\I18n\CountryStateProvider;
 use BackOfficeDefaultTwigBundle\Service\I18n\EditLocaleResolver;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\ListSort;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\RowAction;
@@ -36,9 +37,7 @@ use Thelia\Core\Event\State\StateUpdateEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
-use Thelia\Model\CountryQuery;
 use Thelia\Model\LangQuery;
-use Thelia\Model\Map\CountryI18nTableMap;
 use Thelia\Model\Map\StateI18nTableMap;
 use Thelia\Model\State;
 use Thelia\Model\StateQuery;
@@ -62,6 +61,7 @@ final class StateController
         private readonly UrlGeneratorInterface $urls,
         private readonly TranslatorInterface $translator,
         private readonly EditLocaleResolver $editLocale,
+        private readonly CountryStateProvider $countryStates,
     ) {
     }
 
@@ -283,19 +283,11 @@ final class StateController
     /** @return list<array{id: int, title: string}> */
     private function countryChoices(string $locale): array
     {
-        $countries = CountryQuery::create()
-            ->joinWithI18n($locale)
-            ->orderBy(CountryI18nTableMap::COL_TITLE)
-            ->find();
-        $rows = [];
-        foreach ($countries as $country) {
-            $country->setLocale($locale);
-            $title = (string) $country->getTitle();
-            if ($title === '') {
-                continue;
-            }
-            $rows[] = ['id' => (int) $country->getId(), 'title' => $title];
-        }
+        $rows = array_map(
+            static fn (array $country): array => ['id' => $country['id'], 'title' => $country['title']],
+            $this->countryStates->labelledCountries($locale),
+        );
+        usort($rows, static fn (array $a, array $b): int => strcoll($a['title'], $b['title']));
 
         return $rows;
     }

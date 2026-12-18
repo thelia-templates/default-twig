@@ -136,6 +136,18 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         self::assertContains('Store only in the default language', $labels);
     }
 
+    public function testTheStateScreensListACountryWithoutATitleInTheInterfaceLanguage(): void
+    {
+        $country = $this->factory->country(['isocode' => '993', 'isoalpha2' => 'ZV', 'isoalpha3' => 'ZVV']);
+        $country->setLocale($this->defaultLang->getLocale())->setTitle('States only in the default language')->save($this->getPropelConnection());
+
+        $crawler = $this->client->request('GET', '/admin/configuration/states?lang='.$this->otherLang->getCode());
+
+        $labels = $crawler->filter('#state-country-filter option, select[name$="[country]"] option')->each(static fn ($option): string => trim($option->text()));
+        self::assertContains('States only in the default language', $labels);
+        self::assertGreaterThan(1, \count(array_filter($labels, static fn (string $label): bool => $label === 'States only in the default language')), 'The filter and the create form both list it.');
+    }
+
     private function stateOf(Country $country, string $isocode, ?string $defaultTitle): State
     {
         $state = (new State())->setCountryId($country->getId())->setIsocode($isocode)->setVisible(1);
