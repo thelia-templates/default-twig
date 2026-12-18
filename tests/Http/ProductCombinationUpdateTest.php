@@ -15,8 +15,11 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Tests\Support\CombinationGridFields;
+use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Model\AdminLogQuery;
 use Thelia\Model\AttributeTemplate;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
@@ -115,6 +118,27 @@ final class ProductCombinationUpdateTest extends WebIntegrationTestCase
         self::assertSame(403, $this->client->getResponse()->getStatusCode(), 'The token is read from the form body only.');
 
         $this->assertCombinationUntouched($pse);
+    }
+
+    public function testSavingTheCombinationsLeavesALineInTheAdministrationLogs(): void
+    {
+        $this->loginFullAdmin();
+        [$product, $pse] = $this->productWithACombination();
+
+        $this->client->request('POST', self::COMBINATIONS_URL, [
+            '_token' => $this->tokenOf($product, 'combinations-form'),
+            'product_id' => $product->getId(),
+            'tax_rule' => $product->getTaxRuleId(),
+            'product_sale_element_id' => [$pse->getId()],
+            'reference' => [$pse->getId() => $pse->getRef()],
+            'price' => [$pse->getId() => 31],
+            'quantity' => [$pse->getId() => 5],
+        ]);
+
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        self::assertSame(31.0, (float) $this->storedPrice($pse)->getPrice(), 'The price was saved.');
+        $line = AdminLogQuery::create()->filterByResource(AdminResources::PRODUCT)->filterByResourceId($product->getId())->filterByMessage('%combinations modified%', Criteria::LIKE)->findOne();
+        self::assertNotNull($line, 'Saving the grid of combinations leaves a line in the administration logs, as saving the product sheet does.');
     }
 
     public function testTheCombinationsFormSavesAndKeepsAPriceItDidNotSend(): void

@@ -28,7 +28,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Event\Profile\ProfileEvent;
 use Thelia\Core\Event\TheliaEvents;
@@ -39,7 +38,6 @@ use Thelia\Model\ModuleQuery;
 use Thelia\Model\Profile;
 use Thelia\Model\ProfileQuery;
 use Thelia\Model\ResourceQuery;
-use Thelia\Tools\TokenProvider;
 use Twig\Environment;
 
 #[Route('/admin/configuration/profiles', name: 'admin.configuration.profiles.')]
@@ -57,9 +55,7 @@ final class ProfileController
         private readonly FormFactoryInterface $formFactory,
         private readonly UrlGeneratorInterface $urls,
         private readonly TranslatorInterface $translator,
-        private readonly EventDispatcherInterface $events,
         private readonly EditLocaleResolver $editLocale,
-        private readonly TokenProvider $tokens,
     ) {
     }
 
@@ -157,43 +153,43 @@ final class ProfileController
     #[Route('/saveResourceAccess', name: 'saveResourceAccess', methods: ['POST'])]
     public function saveResourceAccess(Request $request): Response
     {
-        if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
-            return $denied;
-        }
-
-        $this->tokens->checkToken((string) $request->request->get('_token', ''));
-
-        $profileId = (int) $request->request->get('profile_id', 0);
-        $resources = (array) $request->request->all('resource');
-
         $event = new ProfileEvent();
-        $event->setId($profileId);
-        $event->setResourceAccess($this->flattenAccessKeys($resources));
+        $event->setId((int) $request->request->get('profile_id', 0));
+        $event->setResourceAccess($this->flattenAccessKeys((array) $request->request->all('resource')));
 
-        $this->events->dispatch($event, TheliaEvents::PROFILE_RESOURCE_ACCESS_UPDATE);
-
-        return new RedirectResponse($this->urls->generate('admin.configuration.profiles.update', ['profile_id' => $profileId]));
+        return $this->saveAccess($request, $event, TheliaEvents::PROFILE_RESOURCE_ACCESS_UPDATE, 'Profile resource rights update', 'resource rights modified');
     }
 
     #[Route('/saveModuleAccess', name: 'saveModuleAccess', methods: ['POST'])]
     public function saveModuleAccess(Request $request): Response
     {
-        if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
-            return $denied;
-        }
-
-        $this->tokens->checkToken((string) $request->request->get('_token', ''));
-
-        $profileId = (int) $request->request->get('profile_id', 0);
-        $modules = (array) $request->request->all('module');
-
         $event = new ProfileEvent();
-        $event->setId($profileId);
-        $event->setModuleAccess($this->flattenAccessKeys($modules));
+        $event->setId((int) $request->request->get('profile_id', 0));
+        $event->setModuleAccess($this->flattenAccessKeys((array) $request->request->all('module')));
 
-        $this->events->dispatch($event, TheliaEvents::PROFILE_MODULE_ACCESS_UPDATE);
+        return $this->saveAccess($request, $event, TheliaEvents::PROFILE_MODULE_ACCESS_UPDATE, 'Profile module rights update', 'module rights modified');
+    }
 
-        return new RedirectResponse($this->urls->generate('admin.configuration.profiles.update', ['profile_id' => $profileId]));
+    /**
+     * The rights of a profile go through the same gate as its other changes, so that the
+     * administration log keeps a line of who changed them.
+     */
+    private function saveAccess(Request $request, ProfileEvent $event, string $eventName, string $actionLabel, string $logged): Response
+    {
+        $profileId = (int) $event->getId();
+        $editRoute = 'admin.configuration.profiles.update';
+
+        return $this->action->tokenAction(
+            resource: self::RESOURCE,
+            access: AccessManager::UPDATE,
+            request: $request,
+            event: $event,
+            eventName: $eventName,
+            actionLabel: $actionLabel,
+            successRoute: $editRoute,
+            successParameters: ['profile_id' => $profileId],
+            describeForLog: fn (ProfileEvent $done): array => $this->describeProfile($done, $logged, $this->translator->trans('No profile was modified.')),
+        );
     }
 
     #[Route('/delete', name: 'delete', methods: ['POST'])]

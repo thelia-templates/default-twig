@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Controller\Catalog;
 
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormAction;
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminLogger;
 use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use BackOfficeDefaultTwigBundle\Service\File\ProductVideoPresenter;
 use BackOfficeDefaultTwigBundle\Service\Product\CombinationIdentifierNotices;
@@ -133,6 +134,7 @@ final class ProductAdvancedController
         private readonly ReferenceUnitPricePresenter $referenceUnitPricePresenter,
         private readonly ReferencePriceLineWriter $referencePriceLines,
         private readonly MarginScreens $margins,
+        private readonly AdminLogger $adminLogger,
     ) {
     }
 
@@ -956,6 +958,11 @@ final class ProductAdvancedController
         $this->noticeUnpricedCombinations($request, $unpriced);
         $this->noticePricesBelowCost($request, $saved, $currency === $this->defaultCurrencyId());
         $this->noticeInvalidStockSettings($request, $invalidStockSettings);
+
+        // Saving the product sheet leaves a line in the administration log; so does saving its grid.
+        if ([] !== $saved) {
+            $this->adminLogger->log(self::RESOURCE, AccessManager::UPDATE, \sprintf('Product %s (ID %d) combinations modified', (string) $product->getRef(), $productId), $productId);
+        }
 
         return new RedirectResponse($this->urls->generate(self::EDIT_ROUTE, ['product_id' => $productId, 'current_tab' => 'pse']));
     }
