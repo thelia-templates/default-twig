@@ -60,6 +60,7 @@ return [
     'Add associated contents' => 'Add associated contents',
     'Additional legal notice' => 'Additional legal notice',
     'Apply to the selection' => 'Apply to the selection',
+    'The template was not deleted: %count% product(s) still use it. Give them another template first.' => 'The template was not deleted: %count% product(s) still use it. Give them another template first.',
     'are offered' => 'are offered',
     'Associate videos' => 'Associate videos',
     'Automatic' => 'Automatic',

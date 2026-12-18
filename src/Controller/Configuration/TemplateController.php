@@ -180,6 +180,13 @@ final class TemplateController
             eventName: TheliaEvents::TEMPLATE_DELETE,
             actionLabel: 'Template deletion',
             successRoute: self::LIST_ROUTE,
+            afterDispatch: function (TemplateDeleteEvent $event): void {
+                // The core keeps a template that products still use and only reports how many:
+                // without this check the screen would reload as after a success.
+                if ((int) $event->getProductCount() > 0) {
+                    throw new \DomainException($this->translator->trans('The template was not deleted: %count% product(s) still use it. Give them another template first.', ['%count%' => (int) $event->getProductCount()]));
+                }
+            },
         );
     }
 

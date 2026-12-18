@@ -165,6 +165,7 @@ return [
     'Services' => 'Services',
     'Share' => 'Part',
     'Shipping costs' => 'Frais de port',
+    'The template was not deleted: %count% product(s) still use it. Give them another template first.' => 'Le modèle n\'a pas été supprimé : %count% produit(s) l\'utilisent encore. Attribuez-leur d\'abord un autre modèle.',
     'This screen needs a more recent version of Thelia.' => 'Cet écran nécessite une version plus récente de Thelia.',
     'Total incl. tax' => 'Total TTC',
     'Total of the lines' => 'Total des lignes',
