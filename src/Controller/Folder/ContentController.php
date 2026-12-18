@@ -78,7 +78,7 @@ final class ContentController
         // With the publication of the core, a new content starts as a draft: the online
         // checkbox is gone from the creation form.
         $form = $this->formFactory->createNamed('thelia_content_creation', ContentType::class, [
-            'locale' => $request->getLocale(),
+            'locale' => $this->editLocale->resolveFromRequest($request)->getLocale() ?? $this->defaultLocale(),
             'visible' => true,
         ], ['include_visible' => !$this->publicationSupport->isAvailable()]);
 

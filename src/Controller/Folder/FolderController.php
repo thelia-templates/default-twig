@@ -108,7 +108,7 @@ final class FolderController
         // With the publication of the core, a new folder starts as a draft: the online
         // checkbox is gone from the creation form.
         $form = $this->formFactory->createNamed('thelia_folder_creation', FolderType::class, [
-            'locale' => $request->getLocale(),
+            'locale' => $this->editLocale->resolveFromRequest($request)->getLocale() ?? $this->defaultLocale(),
             'visible' => true,
         ], ['include_visible' => !$this->publicationSupport->isAvailable()]);
 
@@ -342,8 +342,9 @@ final class FolderController
     private function buildListContext(int $parentId, ?Request $request = null): array
     {
         $locale = $this->defaultLocale();
-        // The rows are a list: they read in the language of the interface. The creation forms keep the locale they had.
+        // The rows are a list: they read in the language of the interface. The creation forms create in the edit language.
         $listLocale = $request?->getLocale() ?? $locale;
+        $createLocale = null !== $request ? ($this->editLocale->resolveFromRequest($request)->getLocale() ?? $locale) : $locale;
         $publication = $this->publicationSupport->isAvailable();
         $listQuery = $request !== null
             ? FolderListQuery::fromRequest($request)
@@ -358,12 +359,12 @@ final class FolderController
         }
 
         $createForm = $this->formFactory->createNamed('thelia_folder_creation', FolderType::class, [
-            'locale' => $locale,
+            'locale' => $createLocale,
             'parent' => $parentId,
         ], ['include_visible' => !$publication]);
 
         $contentCreateForm = $this->formFactory->createNamed('thelia_content_creation', ContentType::class, [
-            'locale' => $locale,
+            'locale' => $createLocale,
             'default_folder' => $parentId,
             'visible' => true,
         ], ['include_visible' => !$publication]);
