@@ -39,12 +39,12 @@ trait LegalIdentifierFieldsTrait
             ->add('siret', TextType::class, [
                 'required' => false,
                 'label' => $this->translator->trans('Company registration number'),
-                'help' => $this->translator->trans('Required as soon as a company name is given. In France, the 14 digits of the SIRET.'),
+                'help' => $this->translator->trans('Checked when filled in. In France, the 14 digits of the SIRET.'),
             ])
             ->add('vat_number', TextType::class, [
                 'required' => false,
                 'label' => $this->translator->trans('VAT number'),
-                'help' => $this->translator->trans('Required as soon as a company name is given. Country code followed by the national number.'),
+                'help' => $this->translator->trans('Checked when filled in. Country code followed by the national number.'),
             ]);
 
         $builder->get('siret')->addModelTransformer(new CallbackTransformer(

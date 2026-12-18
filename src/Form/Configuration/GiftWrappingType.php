@@ -44,7 +44,8 @@ final class GiftWrappingType extends AbstractType
             ->add('code', TextType::class, [
                 // The code names the wrapping on the order lines it produced and in any
                 // export grouping them: free to pick once, frozen for good afterwards.
-                'required' => !$isUpdate,
+                // Frozen on update, not optional: the field stays marked as required.
+                'required' => true,
                 'disabled' => $isUpdate,
                 'constraints' => $isUpdate ? [] : [new NotBlank()],
                 'label' => $this->translator->trans('Code'),
@@ -60,7 +61,8 @@ final class GiftWrappingType extends AbstractType
             ->add('price', NumberType::class, [
                 // Zero is a wrapping the shop offers, not a missing price, so the field is
                 // required and the floor is zero rather than a cent.
-                'scale' => 6,
+                // Two decimals, as the step of the field: 3.90 reads 3.90, not 3.900000.
+                'scale' => 2,
                 'html5' => true,
                 'constraints' => [new NotNull(), new GreaterThanOrEqual(0)],
                 'label' => $this->translator->trans('Price (tax excluded)'),

@@ -121,6 +121,8 @@ return [
     'An administrator without it is sent to its activation right after signing in, and the admin API gives such an account no token.' => 'Un administrateur qui ne l\'a pas activée y est conduit dès sa connexion, et l\'API d\'administration ne délivre aucun jeton à ce compte.',
     'An automatic promotion needs a title: it is the label shown to the buyer in the cart.' => 'Une promotion automatique a besoin d\'un titre : c\'est le libellé affiché à l\'acheteur dans son panier.',
     'An empty field keeps the catalog value. Prices are without taxes.' => 'Un champ vide garde la valeur du catalogue. Les prix sont hors taxes.',
+    'Checked when filled in. Country code followed by the national number.' => 'Contrôlé lorsqu\'il est renseigné. Code pays suivi du numéro national.',
+    'Checked when filled in. In France, the 14 digits of the SIRET.' => 'Contrôlé lorsqu\'il est renseigné. En France, les 14 chiffres du SIRET.',
     'Drop a category here to move it to the top level' => 'Déposez une catégorie ici pour la déplacer au niveau supérieur',
     'The category could not be moved. Reload the page and try again.' => 'La catégorie n\'a pas pu être déplacée. Rechargez la page et réessayez.',
     'The category was not found.' => 'La catégorie est introuvable.',

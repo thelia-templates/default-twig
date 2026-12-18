@@ -304,7 +304,8 @@
                                 {{ form_widget(form.effect_type, { attr: { class: 'form-select', 'data-testid': 'catalog-price-rule-effect-type', 'data-bo-catalog-price-rule-form-target': 'effectType', 'data-action': 'change->bo-catalog-price-rule-form#update' } }) }}
                             </div>
                             <div data-bo-catalog-price-rule-form-target="percentageField" class="mb-0 {{ form.effect_type.vars.value == constant('Thelia\\Model\\CatalogPriceRule::EFFECT_TYPE_PERCENTAGE') ? '' : 'd-none' }}">
-                                {{ form_label(form.percentage_value) }}
+                                {# Shown only for the percentage effect, where the save refuses it empty. #}
+                                {{ form_label(form.percentage_value, null, { required: true }) }}
                                 <div class="input-group">
                                     {{ form_widget(form.percentage_value, { attr: { class: 'form-control', min: 0, max: 100, step: '0.01', 'data-testid': 'catalog-price-rule-percentage' } }) }}
                                     <span class="input-group-text">%</span>

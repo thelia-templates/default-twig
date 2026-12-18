@@ -41,7 +41,8 @@ final class ProductAssociationTypeType extends AbstractType
             ->add('code', TextType::class, [
                 // The core names the accessory type by its code, and the front-office
                 // blocks are keyed on it: free to pick once, frozen for good afterwards.
-                'required' => !$isUpdate,
+                // Frozen on update, not optional: the field stays marked as required.
+                'required' => true,
                 'disabled' => $isUpdate,
                 'constraints' => $isUpdate ? [] : [
                     new NotBlank(),

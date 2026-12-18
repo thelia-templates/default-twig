@@ -21,6 +21,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\GreaterThan;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -35,11 +36,12 @@ final class CustomerTitleType extends AbstractType
     {
         $builder
             ->add('short', TextType::class, [
-                'constraints' => [new NotBlank()],
+                // The columns hold 10 and 45 characters: a longer text is refused here, not cut by the database.
+                'constraints' => [new NotBlank(), new Length(max: 10)],
                 'label' => $this->translator->trans('Short form'),
             ])
             ->add('long', TextType::class, [
-                'constraints' => [new NotBlank()],
+                'constraints' => [new NotBlank(), new Length(max: 45)],
                 'label' => $this->translator->trans('Long form'),
             ])
             ->add('locale', HiddenType::class, [
