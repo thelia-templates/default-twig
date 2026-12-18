@@ -245,6 +245,37 @@ final class OrderHistoryBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('bi-cash-coin', $html);
     }
 
+    /**
+     * The unpaid order follow-up writes one line per step: both read as a sentence the
+     * merchant understands, never as the code.
+     */
+    public function testTheStepsOfTheUnpaidOrderFollowupReadAsSentences(): void
+    {
+        $this->loginFullAdmin();
+        $order = $this->factory->order(null, ['statusCode' => OrderStatus::CODE_CANCELED]);
+
+        $reminder = $this->entry($order, OrderHistoryEventType::UNPAID_FOLLOWUP->value, [
+            'actorType' => OrderHistoryActorType::SYSTEM->value,
+            'actorLabel' => 'system',
+            'payload' => ['step' => 'reminder', 'delay_hours' => 24, 'message_code' => 'order_unpaid_reminder'],
+        ]);
+        $cancellation = $this->entry($order, OrderHistoryEventType::UNPAID_FOLLOWUP->value, [
+            'actorType' => OrderHistoryActorType::SYSTEM->value,
+            'actorLabel' => 'system',
+            'payload' => ['step' => 'cancel', 'delay_hours' => 72],
+        ]);
+
+        $this->assertPageRenders($this->sheetUrl($order));
+        $html = $this->html();
+
+        self::assertStringContainsString('order-history-entry-'.$reminder->getId(), $html);
+        self::assertStringContainsString('order-history-entry-'.$cancellation->getId(), $html);
+        self::assertStringContainsString('Payment reminder sent to the customer after 24 h', $html);
+        self::assertStringContainsString('Order cancelled after the payment reminders, 72 h after it was placed', $html);
+        self::assertStringNotContainsString('unpaid_followup', $html, 'The raw code must not reach the merchant.');
+        self::assertStringContainsString('bi-bell', $html);
+    }
+
     public function testTheSheetOfAnOrderWithoutHistoryRendersWithoutATimeline(): void
     {
         $this->loginFullAdmin();

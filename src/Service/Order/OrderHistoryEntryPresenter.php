@@ -49,6 +49,7 @@ final readonly class OrderHistoryEntryPresenter
         'shipment_shipped' => 'bi-truck',
         'shipment_cancelled' => 'bi-x-octagon',
         'payment_confirmed_after_release' => 'bi-cash-coin',
+        'unpaid_followup' => 'bi-bell',
     ];
 
     private const FALLBACK_ICON = 'bi-record-circle';
@@ -197,6 +198,7 @@ final readonly class OrderHistoryEntryPresenter
                 'Shipment cancelled',
                 $locale,
             ),
+            OrderHistoryEventType::UNPAID_FOLLOWUP => $this->summarizeUnpaidFollowup($payload, $locale),
             // A type this theme cannot name — a module's own code, or an enum case
             // added by a core more recent than this theme: its raw code is the only
             // thing that can be said about it without inventing a meaning, and a
@@ -342,6 +344,24 @@ final readonly class OrderHistoryEntryPresenter
                 ['%part%' => $partId],
                 $locale,
             );
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function summarizeUnpaidFollowup(array $payload, string $locale): string
+    {
+        $hours = $this->readString($payload, 'delay_hours');
+
+        return match ($this->readString($payload, 'step')) {
+            'reminder' => '' === $hours
+                ? $this->trans('Payment reminder sent to the customer', [], $locale)
+                : $this->trans('Payment reminder sent to the customer after %hours% h', ['%hours%' => $hours], $locale),
+            'cancel' => '' === $hours
+                ? $this->trans('Order cancelled after the payment reminders', [], $locale)
+                : $this->trans('Order cancelled after the payment reminders, %hours% h after it was placed', ['%hours%' => $hours], $locale),
+            default => $this->trans('Unpaid order follow-up', [], $locale),
+        };
     }
 
     private function summarizeReference(
