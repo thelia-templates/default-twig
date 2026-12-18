@@ -19,6 +19,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormAction;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminLogger;
 use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use BackOfficeDefaultTwigBundle\Service\File\ProductVideoPresenter;
+use BackOfficeDefaultTwigBundle\Service\I18n\EditLocaleResolver;
 use BackOfficeDefaultTwigBundle\Service\Product\CombinationIdentifierNotices;
 use BackOfficeDefaultTwigBundle\Service\Product\CombinationPositionMover;
 use BackOfficeDefaultTwigBundle\Service\Product\CombinationsTabContextBuilder;
@@ -135,6 +136,7 @@ final class ProductAdvancedController
         private readonly ReferencePriceLineWriter $referencePriceLines,
         private readonly MarginScreens $margins,
         private readonly AdminLogger $adminLogger,
+        private readonly EditLocaleResolver $editLocale,
     ) {
     }
 
@@ -615,7 +617,7 @@ final class ProductAdvancedController
 
         return new Response($this->twig->render(
             '@BackOfficeDefaultTwig/catalog/product/_attributes_tab.html.twig',
-            $this->attributesTabContext($product),
+            $this->attributesTabContext($product, $request),
         ));
     }
 
@@ -652,7 +654,7 @@ final class ProductAdvancedController
 
         $product = ProductQuery::create()->findPk($productId);
         if ($product !== null) {
-            $this->dispatchFeatureUpdates($product, $request, $events);
+            $this->dispatchFeatureUpdates($product, $request, $events, $this->editLocale->resolveFromRequest($request)->getLocale() ?? $request->getLocale());
         }
 
         return new RedirectResponse($this->urls->generate(self::EDIT_ROUTE, [
@@ -1648,9 +1650,12 @@ final class ProductAdvancedController
     /**
      * @return array<string, mixed>
      */
-    private function attributesTabContext(Product $product): array
+    private function attributesTabContext(Product $product, Request $request): array
     {
-        $locale = $this->defaultLocale();
+        // Names of templates, attributes and features follow the language of the interface; the free
+        // text values of the product are its content, they follow the language being edited.
+        $locale = $request->getLocale();
+        $editLocale = $this->editLocale->resolveFromRequest($request)->getLocale() ?? $locale;
         $templates = [];
         foreach (TemplateQuery::create()->orderById()->find() as $template) {
             \assert($template instanceof Template);
@@ -1668,7 +1673,7 @@ final class ProductAdvancedController
             'product_template_id' => $templateId,
             'product_templates' => $templates,
             'product_attribute_rows' => $this->attributeRowsForTemplate($templateId, $locale),
-            'product_feature_rows' => $this->featureRowsForProduct($product, $templateId, $locale),
+            'product_feature_rows' => $this->featureRowsForProduct($product, $templateId, $locale, $editLocale),
             'attributes_form_action' => $this->urls->generate('admin.products.update-attributes-and-features', ['productId' => (int) $product->getId()]),
             'set_template_action' => $this->urls->generate('admin.products.set-product-template', ['productId' => (int) $product->getId()]),
         ];
@@ -1729,7 +1734,7 @@ final class ProductAdvancedController
      *     free_text_value: string,
      * }>
      */
-    private function featureRowsForProduct(Product $product, int $templateId, string $locale): array
+    private function featureRowsForProduct(Product $product, int $templateId, string $locale, string $editLocale): array
     {
         if ($templateId <= 0) {
             return [];
@@ -1797,7 +1802,7 @@ final class ProductAdvancedController
             foreach ($featureProducts as $fp) {
                 if ($fp->getIsFreeText()) {
                     $av = $fp->getFeatureAv();
-                    $av?->setLocale($locale);
+                    $av?->setLocale($editLocale);
                     $freeTextValue = $av?->getTitle() ?? '';
                     continue;
                 }
@@ -1821,7 +1826,7 @@ final class ProductAdvancedController
         return $rows;
     }
 
-    private function dispatchFeatureUpdates(Product $product, Request $request, EventDispatcherInterface $events): void
+    private function dispatchFeatureUpdates(Product $product, Request $request, EventDispatcherInterface $events, string $editLocale): void
     {
         $productId = (int) $product->getId();
         $templateId = (int) ($product->getTemplateId() ?? 0);
@@ -1865,7 +1870,7 @@ final class ProductAdvancedController
             }
 
             $event = new FeatureProductUpdateEvent($productId, $featureId, $value, true);
-            $event->setLocale($this->defaultLocale());
+            $event->setLocale($editLocale);
             $events->dispatch($event, TheliaEvents::PRODUCT_FEATURE_UPDATE_VALUE);
             $updated[] = $featureId;
         }
