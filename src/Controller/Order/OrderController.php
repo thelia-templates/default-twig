@@ -1127,7 +1127,7 @@ final class OrderController
     {
         $items = array_map(
             static fn (array $country): array => ['id' => $country['id'], 'title' => $country['title']],
-            $this->countryStates->visibleCountries($locale),
+            $this->countryStates->labelledCountries($locale, true),
         );
 
         usort($items, static fn (array $a, array $b): int => strcoll($a['title'], $b['title']));
@@ -1140,7 +1140,7 @@ final class OrderController
      */
     private function stateChoices(string $locale): array
     {
-        return $this->countryStates->visibleStates($locale);
+        return $this->countryStates->labelledVisibleStates($locale);
     }
 
     /**

@@ -107,16 +107,19 @@ final class CountryStateProvider
 
     /**
      * The countries of the shop with a title in every row, for a select whose options are keyed by
-     * their label: a country with no title in the language asked for shows its title in the default
+     * their label (visibleOnly leaves out the hidden ones): a country with no title in the language asked for shows its title in the default
      * language of the shop, then its ISO code, so that none drops out of the list.
      *
      * @return list<array{id: int, title: string, iso: string}>
      */
-    public function labelledCountries(string $locale): array
+    public function labelledCountries(string $locale, bool $visibleOnly = false): array
     {
         $reference = $this->countryTitles($this->defaultLocale());
         $rows = [];
         foreach ($this->loadedCountries($locale) as $row) {
+            if ($visibleOnly && !$row['visible']) {
+                continue;
+            }
             $title = $row['title'] !== '' ? $row['title'] : ($reference[$row['id']] ?? '');
             $rows[] = ['id' => $row['id'], 'title' => $title !== '' ? $title : $row['iso'], 'iso' => $row['iso']];
         }

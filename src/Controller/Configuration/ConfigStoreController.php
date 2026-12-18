@@ -250,11 +250,7 @@ final class ConfigStoreController
     {
         $choices = [];
 
-        foreach ($this->countryStates->countries($locale) as $country) {
-            if ($country['title'] === '') {
-                continue;
-            }
-
+        foreach ($this->countryStates->labelledCountries($locale) as $country) {
             $choices[$country['title']] = $country['id'];
         }
 

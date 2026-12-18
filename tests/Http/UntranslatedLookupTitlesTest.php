@@ -105,6 +105,37 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         self::assertSame($withoutTitleB->getId(), AddressQuery::create()->findPk($address->getId())?->getStateId());
     }
 
+    public function testTheOrderAddressModalListsTheCountriesAndStatesThatHaveNoTitleInTheInterfaceLanguage(): void
+    {
+        $country = $this->factory->country(['isocode' => '995', 'isoalpha2' => 'ZX', 'isoalpha3' => 'ZXX']);
+        $country->setLocale($this->defaultLang->getLocale())->setTitle('Order only in the default language')->save($this->getPropelConnection());
+        $withTitle = $this->stateOf($country, 'XA', 'Order state only in the default language');
+        $withoutTitle = $this->stateOf($country, 'XB', null);
+        $order = $this->factory->order();
+
+        $crawler = $this->client->request('GET', '/admin/order/update/'.$order->getId().'?lang='.$this->otherLang->getCode());
+
+        $labels = $crawler->filter('#order-address-country option')->each(static fn ($option): string => trim($option->text()));
+        self::assertContains('Order only in the default language', $labels);
+
+        $states = json_decode((string) $crawler->filter('[data-bo-order-address-modal-states-value]')->attr('data-bo-order-address-modal-states-value'), true);
+        $titles = array_column($states, 'title', 'id');
+        self::assertSame('Order state only in the default language', $titles[$withTitle->getId()]);
+        self::assertSame('XB', $titles[$withoutTitle->getId()]);
+        self::assertSame(array_unique($titles), $titles, 'No two states share a label.');
+    }
+
+    public function testTheStoreCountryListContainsACountryWithoutATitleInTheInterfaceLanguage(): void
+    {
+        $country = $this->factory->country(['isocode' => '994', 'isoalpha2' => 'ZW', 'isoalpha3' => 'ZWW']);
+        $country->setLocale($this->defaultLang->getLocale())->setTitle('Store only in the default language')->save($this->getPropelConnection());
+
+        $crawler = $this->client->request('GET', '/admin/configuration/store?lang='.$this->otherLang->getCode());
+
+        $labels = $crawler->filter('select[name="thelia_configuration_store[store_country]"] option')->each(static fn ($option): string => trim($option->text()));
+        self::assertContains('Store only in the default language', $labels);
+    }
+
     private function stateOf(Country $country, string $isocode, ?string $defaultTitle): State
     {
         $state = (new State())->setCountryId($country->getId())->setIsocode($isocode)->setVisible(1);
