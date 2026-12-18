@@ -25,22 +25,23 @@ final readonly class CouponStackingRepository
     /**
      * The promotions a promotion can be made incompatible with: every other one. The ones
      * already selected are read apart, so the bound never cuts them; the others are cut at
-     * the bound. Each read takes the three columns the label needs, and no raw SQL.
+     * the bound. Each read takes the columns the label needs, and no raw SQL. The title is read
+     * in $locale, then in $fallbackLocale when it is empty there; the code stands in after that.
      *
      * @param list<int> $selectedIds
      *
      * @return list<array{id: int, label: string}>
      */
-    public function exclusionChoices(?int $currentCouponId, array $selectedIds, string $locale): array
+    public function exclusionChoices(?int $currentCouponId, array $selectedIds, string $locale, ?string $fallbackLocale = null): array
     {
         $selectedIds = array_values(array_unique($selectedIds));
         $choices = [];
 
         if ([] !== $selectedIds) {
-            $choices = $this->choicesOf($this->query($currentCouponId, $locale)->filterById($selectedIds, Criteria::IN));
+            $choices = $this->choicesOf($this->query($currentCouponId, $locale, $fallbackLocale)->filterById($selectedIds, Criteria::IN));
         }
 
-        $others = $this->query($currentCouponId, $locale)->limit(self::EXCLUSION_CHOICES_LIMIT);
+        $others = $this->query($currentCouponId, $locale, $fallbackLocale)->limit(self::EXCLUSION_CHOICES_LIMIT);
         if ([] !== $selectedIds) {
             $others->filterById($selectedIds, Criteria::NOT_IN);
         }
@@ -69,7 +70,7 @@ final readonly class CouponStackingRepository
         return CouponExclusionQuery::create()->countByCoupons($couponIds);
     }
 
-    private function query(?int $currentCouponId, string $locale): CouponQuery
+    private function query(?int $currentCouponId, string $locale, ?string $fallbackLocale): CouponQuery
     {
         $query = CouponQuery::create()
             ->leftJoinCouponI18n('CouponI18n')
@@ -77,6 +78,11 @@ final readonly class CouponStackingRepository
             ->withColumn('CouponI18n.Title', 'PromotionTitle')
             ->orderByCode(Criteria::ASC)
             ->orderById(Criteria::ASC);
+
+        $query
+            ->leftJoinCouponI18n('FallbackI18n')
+            ->addJoinCondition('FallbackI18n', 'FallbackI18n.Locale = ?', $fallbackLocale ?? $locale)
+            ->withColumn('FallbackI18n.Title', 'FallbackTitle');
 
         if (null !== $currentCouponId) {
             $query->filterById($currentCouponId, Criteria::NOT_EQUAL);
@@ -89,9 +95,12 @@ final readonly class CouponStackingRepository
     private function choicesOf(CouponQuery $query): array
     {
         $choices = [];
-        foreach ($query->select(['Id', 'Code', 'PromotionTitle'])->find() as $row) {
+        foreach ($query->select(['Id', 'Code', 'PromotionTitle', 'FallbackTitle'])->find() as $row) {
             $code = (string) $row['Code'];
-            $title = (string) $row['PromotionTitle'];
+            $title = trim((string) $row['PromotionTitle']);
+            if ('' === $title) {
+                $title = trim((string) $row['FallbackTitle']);
+            }
             $choices[] = [
                 'id' => (int) $row['Id'],
                 'label' => '' === $code ? $title : ('' === $title ? $code : $code.' ('.$title.')'),

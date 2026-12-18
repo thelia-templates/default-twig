@@ -527,6 +527,28 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         self::assertContains('#'.$untitledCategory->getId(), $categories);
     }
 
+    public function testTheCouponExclusionChoicesReadInTheInterfaceLanguageWithAFallback(): void
+    {
+        $default = (string) $this->defaultLang->getLocale();
+        $other = (string) $this->otherLang->getLocale();
+        $both = $this->factory->coupon(['code' => 'EXCL-BOTH', 'locale' => $default, 'title' => 'Exclusion default']);
+        $both->setLocale($other)->setTitle('Exclusion other')->setShortDescription('')->setDescription('')->save($this->getPropelConnection());
+        $this->factory->coupon(['code' => 'EXCL-DEFAULT', 'locale' => $default, 'title' => 'Exclusion only default']);
+        $this->factory->coupon(['code' => 'EXCL-NONE', 'locale' => $default, 'title' => '']);
+        $current = $this->factory->coupon(['code' => 'EXCL-CURRENT', 'locale' => $default, 'title' => 'Exclusion current']);
+        $lang = 'lang='.$this->otherLang->getCode();
+
+        // Whichever language is being edited, the list is a lookup and follows the interface.
+        foreach (['/admin/coupon/create?'.$lang.'&edit_language_id='.$this->defaultLang->getId(), '/admin/coupon/update/'.$current->getId().'?'.$lang.'&edit_language_id='.$this->defaultLang->getId(), '/admin/coupon/update/'.$current->getId().'?'.$lang.'&edit_language_id='.$this->otherLang->getId()] as $url) {
+            $crawler = $this->client->request('GET', $url);
+            $labels = $crawler->filter('#coupon-excluded option')->each(static fn ($option): string => trim($option->text()));
+            self::assertContains('EXCL-BOTH (Exclusion other)', $labels, $url);
+            self::assertNotContains('EXCL-BOTH (Exclusion default)', $labels, $url);
+            self::assertContains('EXCL-DEFAULT (Exclusion only default)', $labels, $url);
+            self::assertContains('EXCL-NONE', $labels, $url.': a promotion with no title anywhere shows its code.');
+        }
+    }
+
     private function stateOf(Country $country, string $isocode, ?string $defaultTitle): State
     {
         $state = (new State())->setCountryId($country->getId())->setIsocode($isocode)->setVisible(1);

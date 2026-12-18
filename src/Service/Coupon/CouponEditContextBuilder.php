@@ -56,7 +56,7 @@ final readonly class CouponEditContextBuilder
         $context['coupon'] = null;
         $context['coupon_id'] = null;
         $context['data'] = $this->defaultData($locale);
-        $context['exclusion_choices'] = $this->stacking->exclusionChoices(null, [], $locale);
+        $context['exclusion_choices'] = $this->stacking->exclusionChoices(null, [], ...$this->lookupLocales($locale));
         $context['data']['startDate'] = $now->format($context['date_format']);
         $context['data']['expirationDate'] = (clone $now)->modify('+2 months')->format($context['date_format']);
         $context['coupon_inputs_html'] = '';
@@ -79,7 +79,7 @@ final readonly class CouponEditContextBuilder
         $context['coupon'] = $coupon;
         $context['coupon_id'] = (int) $coupon->getId();
         $context['data'] = $this->dataFromModel($coupon, $locale);
-        $context['exclusion_choices'] = $this->stacking->exclusionChoices((int) $coupon->getId(), $context['data']['excludedCouponIds'], $locale);
+        $context['exclusion_choices'] = $this->stacking->exclusionChoices((int) $coupon->getId(), $context['data']['excludedCouponIds'], ...$this->lookupLocales($locale));
         $context['coupon_inputs_html'] = $this->inputsRenderer->renderForServiceId((string) $coupon->getType(), $manager);
         $context['conditions'] = $this->summarizeConditions($conditionCollection);
         $context['no_conditions'] = false;
@@ -158,7 +158,7 @@ final readonly class CouponEditContextBuilder
         $context['exclusion_choices'] = $this->stacking->exclusionChoices(
             $context['coupon_id'] ?? null,
             $data['excludedCouponIds'],
-            (string) $data['locale'],
+            ...$this->lookupLocales((string) $data['locale']),
         );
 
         /** @var array<string, mixed> $postedEffects */
@@ -348,6 +348,20 @@ final readonly class CouponEditContextBuilder
         }
 
         return $items;
+    }
+
+    /**
+     * The languages a lookup list reads in: the one of the interface (the edit language only where the
+     * page has no request), then the default one of the shop.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function lookupLocales(string $editLocale): array
+    {
+        return [
+            $this->requestStack->getCurrentRequest()?->getLocale() ?? $editLocale,
+            LangQuery::create()->findOneByByDefault(1)?->getLocale() ?? 'en_US',
+        ];
     }
 
     /**
