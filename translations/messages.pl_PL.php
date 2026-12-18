@@ -46,7 +46,7 @@ return [
     '7 days' => '7 dni',
     '90 days' => '90 dni',
     'A comma separated list of email addresses.' => 'Lista adresów e-mail oddzielona przecinkami.',
-    'A link to reset your password has been sent to your email address.' => 'Link do resetowania hasła został wysłany na Twój adres e-mail.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Jeśli ta nazwa użytkownika lub adres e-mail należy do administratora, link do resetowania hasła został wysłany na jego adres e-mail.',
     'A name such as Europe or Overseas' => 'Nazwa, np. Europa lub Zamorski',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Produkt może być przypisany do więcej niż jednej kategorii. Wybierz tutaj dodatkowe kategorie dla tego produktu.',
     'A random password will be generated and sent to the customer.' => 'Losowe hasło zostanie wygenerowane i wysłane do klienta.',

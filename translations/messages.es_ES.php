@@ -50,7 +50,7 @@ return [
     'A comma separated list of email addresses.' => 'Una lista de direcciones de correo electrónico separadas por comas.',
     'A countdown counts down to the end of the sale: fill in an end date, or turn the countdown off.' => 'La cuenta atrás corre hasta el final de la promoción: indique una fecha de fin o desactívela.',
     'A countdown needs an end date to count down to.' => 'Una cuenta atrás necesita una fecha de fin.',
-    'A link to reset your password has been sent to your email address.' => 'Se ha enviado un enlace para restablecer su contraseña a su dirección de correo electrónico.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Si un administrador coincide con este nombre de usuario o dirección de correo electrónico, se le ha enviado por correo electrónico un enlace para restablecer la contraseña.',
     'A name such as Europe or Overseas' => 'Un nombre como Europa o Ultramar',
     'A number of hours before the end date' => 'Un número de horas antes de la fecha de fin',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Un producto puede estar asociado a más de una categoría. Seleccione aquí las categorías adicionales para este producto.',

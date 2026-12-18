@@ -50,7 +50,7 @@ return [
     'A comma separated list of email addresses.' => 'Un elenco di indirizzi e-mail separati da virgola.',
     'A countdown counts down to the end of the sale: fill in an end date, or turn the countdown off.' => 'Il conto alla rovescia scorre fino alla fine della promozione: indicare una data di fine o disattivarlo.',
     'A countdown needs an end date to count down to.' => 'Un conto alla rovescia ha bisogno di una data di fine.',
-    'A link to reset your password has been sent to your email address.' => 'Un link per reimpostare la password è stato inviato al tuo indirizzo e-mail.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Se un amministratore corrisponde a questo nome utente o indirizzo e-mail, gli è stato inviato via e-mail un link per reimpostare la password.',
     'A name such as Europe or Overseas' => 'Un nome come Europa o Oltremare',
     'A number of hours before the end date' => 'Un numero di ore prima della data di fine',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Un prodotto può essere associato a più di una categoria. Seleziona qui le categorie aggiuntive per questo prodotto.',
