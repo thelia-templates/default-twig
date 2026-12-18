@@ -46,7 +46,7 @@ return [
     '7 days' => '7 天',
     '90 days' => '90 天',
     'A comma separated list of email addresses.' => '以逗号分隔的电子邮件地址列表。',
-    'A link to reset your password has been sent to your email address.' => '重置密码的链接已发送至您的电子邮件地址。',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => '如果该用户名或电子邮件地址属于某位管理员，重置密码的链接已发送至其电子邮件地址。',
     'A name such as Europe or Overseas' => '例如「欧洲」或「海外」等名称',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => '一个产品可以关联多个分类。请在此处为该产品选择附加分类。',
     'A random password will be generated and sent to the customer.' => '系统将生成随机密码并发送给客户。',

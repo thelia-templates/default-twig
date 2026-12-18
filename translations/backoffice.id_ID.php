@@ -46,7 +46,7 @@ return [
     '7 days' => '7 hari',
     '90 days' => '90 hari',
     'A comma separated list of email addresses.' => 'Daftar alamat email yang dipisahkan dengan koma.',
-    'A link to reset your password has been sent to your email address.' => 'Tautan untuk mereset kata sandi Anda telah dikirim ke alamat email Anda.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Jika nama pengguna atau alamat email ini cocok dengan seorang administrator, tautan untuk mereset kata sandi telah dikirim ke alamat emailnya.',
     'A name such as Europe or Overseas' => 'Nama seperti Eropa atau Luar Negeri',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Sebuah produk dapat dilampirkan ke lebih dari satu kategori. Pilih di sini kategori tambahan untuk produk ini.',
     'A random password will be generated and sent to the customer.' => 'Kata sandi acak akan dibuat dan dikirimkan ke pelanggan.',

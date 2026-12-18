@@ -46,7 +46,7 @@ return [
     '7 days' => '7 nap',
     '90 days' => '90 nap',
     'A comma separated list of email addresses.' => 'Vesszővel elválasztott e-mail cím lista.',
-    'A link to reset your password has been sent to your email address.' => 'A jelszó-visszaállítási hivatkozás elküldésre került az e-mail címére.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Ha ehhez a felhasználónévhez vagy e-mail-címhez tartozik adminisztrátor, a jelszó-visszaállítási hivatkozást elküldtük az e-mail-címére.',
     'A name such as Europe or Overseas' => 'Pl. Európa vagy Tengerentúl',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Egy termék több kategóriához is kapcsolható. Válassza ki a termék további kategóriáit.',
     'A random password will be generated and sent to the customer.' => 'Véletlenszerű jelszó kerül generálásra és kiküldésre az ügyfélnek.',

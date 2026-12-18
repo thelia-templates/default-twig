@@ -46,7 +46,7 @@ return [
     '7 days' => '7 dagen',
     '90 days' => '90 dagen',
     'A comma separated list of email addresses.' => 'Een door komma\'s gescheiden lijst van e-mailadressen.',
-    'A link to reset your password has been sent to your email address.' => 'Er is een link om uw wachtwoord te resetten naar uw e-mailadres gestuurd.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Als een beheerder overeenkomt met deze gebruikersnaam of dit e-mailadres, is er een link om het wachtwoord te resetten naar zijn e-mailadres verzonden.',
     'A name such as Europe or Overseas' => 'Een naam zoals Europa of Overzeese gebieden',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Een product kan aan meerdere categorieën worden gekoppeld. Selecteer hier de aanvullende categorieën voor dit product.',
     'A random password will be generated and sent to the customer.' => 'Er wordt een willekeurig wachtwoord gegenereerd en naar de klant verstuurd.',

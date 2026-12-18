@@ -46,7 +46,7 @@ return [
     '7 days' => '7 أيام',
     '90 days' => '90 يومًا',
     'A comma separated list of email addresses.' => 'قائمة عناوين البريد الإلكتروني مفصولة بفواصل.',
-    'A link to reset your password has been sent to your email address.' => 'تم إرسال رابط إعادة تعيين كلمة المرور إلى عنوان بريدك الإلكتروني.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'إذا كان اسم المستخدم أو البريد الإلكتروني هذا يخص مسؤولاً، فقد تم إرسال رابط إعادة تعيين كلمة المرور إلى بريده الإلكتروني.',
     'A name such as Europe or Overseas' => 'اسم مثل أوروبا أو ما وراء البحار',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'يمكن ربط المنتج بأكثر من فئة. حدد هنا الفئات الإضافية لهذا المنتج.',
     'A random password will be generated and sent to the customer.' => 'سيتم إنشاء كلمة مرور عشوائية وإرسالها إلى العميل.',

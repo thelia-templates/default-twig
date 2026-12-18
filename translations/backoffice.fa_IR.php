@@ -46,7 +46,7 @@ return [
     '7 days' => '۷ روز',
     '90 days' => '۹۰ روز',
     'A comma separated list of email addresses.' => 'فهرستی از آدرس‌های ایمیل جدا شده با کاما.',
-    'A link to reset your password has been sent to your email address.' => 'لینک بازنشانی رمز عبور به آدرس ایمیل شما ارسال شد.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'اگر این نام کاربری یا ایمیل متعلق به یک مدیر باشد، لینک بازنشانی رمز عبور به ایمیل او ارسال شده است.',
     'A name such as Europe or Overseas' => 'نامی مانند اروپا یا ماورای دریا',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'یک محصول می‌تواند به بیش از یک دسته‌بندی تعلق داشته باشد. دسته‌بندی‌های اضافی برای این محصول را اینجا انتخاب کنید.',
     'A random password will be generated and sent to the customer.' => 'یک رمز عبور تصادفی تولید و برای مشتری ارسال خواهد شد.',
