@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Controller;
 use BackOfficeDefaultTwigBundle\Form\Auth\CreatePasswordType;
 use BackOfficeDefaultTwigBundle\Form\Auth\LostPasswordType;
 use BackOfficeDefaultTwigBundle\Security\AuthThrottle;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -59,6 +60,7 @@ final class PasswordResetController
         private readonly AuthThrottle $throttle,
         #[Autowire(service: 'limiter.admin_lost_password')]
         private readonly RateLimiterFactoryInterface $lostPasswordLimiter,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -160,43 +162,59 @@ final class PasswordResetController
         ]));
     }
 
+    /**
+     * The visitor is answered the same way whatever they typed: an unknown name, an
+     * administrator without an e-mail address and an administrator already mailed too
+     * many links are only told to the administration log.
+     */
     private function handleLostPasswordRequest(Request $request, FormInterface $form): Response
     {
-        $usernameOrEmail = trim((string) $form->get('username_or_email')->getData());
-        $admin = AdminQuery::create()->findOneByEmail($usernameOrEmail)
-            ?? AdminQuery::create()->findOneByLogin($usernameOrEmail);
+        $this->sendPasswordCreationLink($request, trim((string) $form->get('username_or_email')->getData()));
+
+        return new RedirectResponse($this->urls->generate('admin.password-create-success'));
+    }
+
+    private function sendPasswordCreationLink(Request $request, string $usernameOrEmail): void
+    {
+        // Both lookups run whatever the first one finds, so that an e-mail address does
+        // not come back faster than a login name.
+        $byEmail = AdminQuery::create()->findOneByEmail($usernameOrEmail);
+        $byLogin = AdminQuery::create()->findOneByLogin($usernameOrEmail);
+        $admin = $byEmail ?? $byLogin;
 
         if ($admin === null) {
-            AdminLog::append('admin', 'ADMIN_LOST_PASSWORD', 'Invalid username or email', $request);
-            $form->addError(new FormError(
-                $this->translator->trans('Invalid username or email.'),
-            ));
+            $this->logLostPasswordRequest($request, 'Lost password request for an unknown username or email');
 
-            return $this->renderLostPassword($form);
+            return;
         }
 
         if (((string) $admin->getEmail()) === '') {
-            $form->addError(new FormError(
-                $this->translator->trans('Sorry, no email defined for this administrator.'),
-            ));
+            $this->logLostPasswordRequest($request, 'Lost password request for an administrator without an email', $admin);
 
-            return $this->renderLostPassword($form);
+            return;
         }
 
         // The count of the caller stands: naming an administrator is not a proof of being
         // them. And the administrator named is mailed a few links an hour, from whoever
         // asks.
         if (!$this->lostPasswordLimiter->create((string) $admin->getId())->consume()->isAccepted()) {
-            $form->addError(new FormError(
-                $this->translator->trans('Too many attempts, please try again later.'),
-            ));
+            $this->logLostPasswordRequest($request, 'Too many lost password requests for this administrator', $admin);
 
-            return $this->renderLostPassword($form);
+            return;
         }
 
-        $this->events->dispatch(new AdministratorEvent($admin), TheliaEvents::ADMINISTRATOR_CREATEPASSWORD);
+        try {
+            $this->events->dispatch(new AdministratorEvent($admin), TheliaEvents::ADMINISTRATOR_CREATEPASSWORD);
+        } catch (\Exception $exception) {
+            // A mail that could not leave must not read differently from an unknown name.
+            $this->logger->error('The lost password link could not be sent: {error}', ['error' => $exception->getMessage()]);
+            $this->logLostPasswordRequest($request, 'The lost password link could not be sent', $admin);
+        }
+    }
 
-        return new RedirectResponse($this->urls->generate('admin.password-create-success'));
+    private function logLostPasswordRequest(Request $request, string $message, ?Admin $admin = null): void
+    {
+        AdminLog::append('admin', 'ADMIN_LOST_PASSWORD', $message, $request, null, true, $admin?->getId());
     }
 
     private function handlePasswordChange(Request $request, FormInterface $form): Response
