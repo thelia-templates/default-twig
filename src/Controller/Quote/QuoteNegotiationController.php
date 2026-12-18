@@ -181,11 +181,13 @@ final class QuoteNegotiationController
         }
 
         $term = mb_substr(trim((string) $request->query->get('q', '')), 0, 100);
+        // A lookup list: the titles read in the language of the interface, then in the default language of the shop.
         $found = \array_slice($this->search->findSellableCombinations(
             $term,
-            LangQuery::create()->findOneByByDefault(1)?->getLocale() ?? 'en_US',
+            $request->getLocale(),
             self::SEARCH_LIMIT,
             $request->getLocale(),
+            LangQuery::create()->findOneByByDefault(1)?->getLocale() ?? 'en_US',
         ), 0, self::SEARCH_LIMIT);
 
         $currency = CurrencyQuery::create()->findPk($quote->getCurrencyId());

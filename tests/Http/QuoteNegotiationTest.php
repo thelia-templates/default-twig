@@ -31,6 +31,7 @@ use Thelia\Model\ConfigQuery;
 use Thelia\Model\Country;
 use Thelia\Model\Currency;
 use Thelia\Model\Customer;
+use Thelia\Model\LangQuery;
 use Thelia\Model\Map\QuoteItemTableMap;
 use Thelia\Model\Map\QuoteRevisionTableMap;
 use Thelia\Model\Map\QuoteTableMap;
@@ -501,6 +502,26 @@ final class QuoteNegotiationTest extends WebIntegrationTestCase
         $this->client->request('GET', $this->url($quote, '/products?q='.$scenario['c']->getRef()));
         $rows = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
         self::assertSame([(string) $scenario['c']->getRef()], array_values(array_unique(array_column($rows, 'product_ref'))), 'A product is found by its reference.');
+    }
+
+    public function testTheSearchReadsTheTitlesInTheInterfaceLanguageWithAFallback(): void
+    {
+        $quote = $this->requestedWithDraft()['quote'];
+        $other = LangQuery::create()->filterByByDefault(0)->filterByActive(1)->orderByLocale()->findOne();
+        self::assertNotNull($other, 'The test shop has a single active language.');
+        $both = $this->product('20', 'Zxqvq default');
+        $both->setLocale($other->getLocale())->setTitle('Zxqvq other')->save($this->getPropelConnection());
+        $this->product('20', 'Zxqvq only default');
+        $untitled = $this->factory->product($this->factory->category(), $this->vatRule(), Currency::getDefaultCurrency(), ['ref' => 'ZXQVQ-NONE', 'basePrice' => 20.0, 'baseQuantity' => 100]);
+
+        $this->client->request('GET', $this->url($quote, '/products?q=Zxqvq&lang='.$other->getCode()));
+        $rows = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        $titles = array_column($rows, 'title', 'product_ref');
+
+        self::assertSame('Zxqvq other', $titles[$both->getRef()], 'The title reads in the language of the interface, not of the shop.');
+        self::assertContains('Zxqvq only default', $titles, 'A product with no title in the interface language is found and shown under its default title.');
+        self::assertNotContains('Zxqvq default', $titles);
+        self::assertSame('ZXQVQ-NONE', $titles[$untitled->getRef()], 'A product with no title anywhere shows its reference.');
     }
 
     public function testTheSearchOfAQuoteThatDoesNotExistAnswersNotFound(): void
