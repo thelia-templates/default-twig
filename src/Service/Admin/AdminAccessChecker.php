@@ -44,6 +44,7 @@ readonly class AdminAccessChecker
         private TranslatorInterface $translator,
         private RequestStack $requestStack,
         private UrlGeneratorInterface $urls,
+        private ?AccessDeniedResponse $accessDenied = null,
     ) {
     }
 
@@ -76,7 +77,8 @@ readonly class AdminAccessChecker
             ),
         );
 
-        return new Response(
+        // A checker built by hand, without the page of the refusal, keeps the short answer it always gave.
+        return $this->accessDenied?->create() ?? new Response(
             $this->translator->trans("Sorry, you're not allowed to perform this action"),
             Response::HTTP_FORBIDDEN,
         );

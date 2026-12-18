@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Service\Admin;
 
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Who may open an export or an import job.
@@ -28,7 +27,7 @@ final readonly class DataTransferJobAccess
 {
     public function __construct(
         private CurrentAdministrator $administrator,
-        private TranslatorInterface $translator,
+        private AccessDeniedResponse $accessDenied,
     ) {
     }
 
@@ -37,7 +36,7 @@ final readonly class DataTransferJobAccess
      */
     public function forbidden(): Response
     {
-        return new Response($this->translator->trans("Sorry, you're not allowed to perform this action"), Response::HTTP_FORBIDDEN);
+        return $this->accessDenied->create();
     }
 
     public function maySee(?int $ownerId): bool

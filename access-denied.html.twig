@@ -1,0 +1,20 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Access denied'|trans }}{% endblock %}
+
+{% block body_testid %}access-denied{% endblock %}
+
+{% block content %}
+    <div class="container-fluid" data-testid="access-denied-page">
+        <h1 class="h3 mb-3">{{ 'Access denied'|trans }}</h1>
+
+        <div class="alert alert-danger" role="alert" data-testid="access-denied-message">
+            <p class="mb-1 fw-semibold">{{ message }}</p>
+            <p class="mb-0">{{ 'Your administration profile does not give access to this screen. Ask an administrator for the right, or go back to the dashboard.'|trans }}</p>
+        </div>
+
+        <a href="{{ path('admin.home') }}" class="btn btn-primary" data-testid="access-denied-dashboard">
+            <i class="bi bi-house me-2" aria-hidden="true"></i>{{ 'Back to the dashboard'|trans }}
+        </a>
+    </div>
+{% endblock %}
