@@ -28,9 +28,17 @@
 
         <div class="card" data-controller="bo-category-tree"
              data-bo-category-tree-move-url-value="{{ path('admin.categories.move') }}"
-             data-bo-category-tree-token-value="{{ token }}">
+             data-bo-category-tree-token-value="{{ token }}"
+             data-bo-category-tree-failure-message-value="{{ 'The category could not be moved. Reload the page and try again.'|trans }}">
             <div class="card-body p-3">
-                <ul class="bo-category-tree list-unstyled mb-0" data-bo-category-tree-target="root" data-parent-id="0" data-testid="category-tree-root">
+                <div class="alert alert-danger alert-dismissible d-none" role="alert" data-bo-category-tree-target="alert" data-testid="category-tree-error">
+                    <span data-bo-category-tree-target="alertText"></span>
+                    <button type="button" class="btn-close" data-action="bo-category-tree#dismissAlert" aria-label="{{ 'Close'|trans }}"></button>
+                </div>
+                <div class="bo-category-tree__root-zone text-muted small text-center mb-2" data-bo-category-tree-target="root" data-parent-id="0" data-testid="category-tree-root-zone">
+                    <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> {{ 'Drop a category here to move it to the top level'|trans }}
+                </div>
+                <ul class="bo-category-tree list-unstyled mb-0" data-parent-id="0" data-testid="category-tree-root">
                     {% if tree is empty %}
                         <li class="text-muted small py-3 text-center" data-testid="category-tree-empty">{{ 'No category yet.'|trans }}</li>
                     {% else %}

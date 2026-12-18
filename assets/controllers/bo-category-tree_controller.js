@@ -1,11 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static targets = ['root', 'node', 'children'];
+    static targets = ['root', 'node', 'children', 'alert', 'alertText'];
 
     static values = {
         moveUrl: String,
         token: String,
+        failureMessage: String,
     };
 
     connect() {
@@ -29,6 +30,7 @@ export default class extends Controller {
 
         if (this.hasRootTarget) {
             this.rootTarget.addEventListener('dragover', this.boundOnDragOver);
+            this.rootTarget.addEventListener('dragleave', this.boundOnDragLeave);
             this.rootTarget.addEventListener('drop', this.boundOnDrop);
         }
     }
@@ -51,6 +53,9 @@ export default class extends Controller {
     }
 
     onDragStart(event) {
+        // The nodes are nested: without this, the node of the parent category hears the same
+        // event after the dragged one and takes its place, and the parent is what gets moved.
+        event.stopPropagation();
         this.draggedId = event.currentTarget.dataset.categoryId;
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData('text/plain', this.draggedId);
@@ -59,6 +64,7 @@ export default class extends Controller {
 
     onDragOver(event) {
         event.preventDefault();
+        event.stopPropagation();
         event.dataTransfer.dropEffect = 'move';
         const target = this.findDropTarget(event.currentTarget);
         if (target) {
@@ -101,6 +107,8 @@ export default class extends Controller {
         formData.append('position', '0');
         formData.append('_token', this.tokenValue || '');
 
+        this.dismissAlert();
+
         try {
             const response = await fetch(this.moveUrlValue, {
                 method: 'POST',
@@ -109,13 +117,43 @@ export default class extends Controller {
             });
             if (response.ok) {
                 window.location.reload();
+                return;
+            }
+            this.showAlert(await this.messageOf(response));
+        } catch (e) {
+            this.showAlert(this.failureMessageValue);
+        }
+    }
+
+    async messageOf(response) {
+        try {
+            const body = await response.json();
+            if (body && typeof body.error === 'string' && body.error !== '') {
+                return body.error;
             }
         } catch (e) {
-            // silent
+            // not a JSON answer: the generic message below says what happened
+        }
+
+        return this.failureMessageValue;
+    }
+
+    showAlert(message) {
+        if (!this.hasAlertTarget) {
+            return;
+        }
+        this.alertTextTarget.textContent = message;
+        this.alertTarget.classList.remove('d-none');
+    }
+
+    dismissAlert() {
+        if (this.hasAlertTarget) {
+            this.alertTarget.classList.add('d-none');
         }
     }
 
     onDragEnd(event) {
+        event.stopPropagation();
         event.currentTarget.classList.remove('opacity-50');
         this.clearDropTargets();
         this.draggedId = null;
