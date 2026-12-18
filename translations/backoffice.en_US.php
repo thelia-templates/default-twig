@@ -1861,4 +1861,5 @@ return [
     'CREATE' => 'Create',
     'UPDATE' => 'Update',
     'DELETE' => 'Delete',
+    'Refunded status' => 'Refunded',
 ];

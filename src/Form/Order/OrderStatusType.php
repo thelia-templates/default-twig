@@ -64,7 +64,7 @@ final class OrderStatusType extends AbstractType
                     $this->translator->trans('Processing') => OrderStatus::CODE_PROCESSING,
                     $this->translator->trans('Sent') => OrderStatus::CODE_SENT,
                     $this->translator->trans('Canceled') => OrderStatus::CODE_CANCELED,
-                    $this->translator->trans('Refunded') => OrderStatus::CODE_REFUNDED,
+                    $this->translator->trans('Refunded status') => OrderStatus::CODE_REFUNDED,
                 ],
                 'label' => $this->translator->trans('Equivalent to'),
                 'placeholder' => $this->translator->trans('Nothing, this status stands for itself'),

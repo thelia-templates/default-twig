@@ -1841,7 +1841,7 @@ return [
     'Reference, customer name or email' => 'Référence, nom du client ou email',
     'Reference, name, email or phone' => 'Référence, nom, e-mail ou téléphone',
     'Refresh the active status of every sale according to its dates.' => 'Actualiser le statut actif de chaque promotion selon ses dates.',
-    'Refunded' => 'Remboursée',
+    'Refunded' => 'Remboursé',
     'Refused' => 'Refusé',
     'Registered' => 'Inscription',
     'Registered between' => 'Inscrits entre le',
@@ -5339,4 +5339,5 @@ return [
     'Import: %name%' => 'Import : %name%',
     'Export name' => 'Nom de l\'export',
     'Import name' => 'Nom de l\'import',
+    'Refunded status' => 'Remboursée',
 ];

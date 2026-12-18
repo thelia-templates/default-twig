@@ -50,25 +50,25 @@ final class BackOfficeTranslationTest extends TestCase
 
     /** The texts each catalogue lacks, as measured when it was last changed. */
     private const KNOWN_GAPS = [
-        'ar_SA' => 3157,
-        'cs_CZ' => 3009,
-        'de_DE' => 2885,
-        'el_GR' => 3157,
-        'es_ES' => 2937,
-        'fa_IR' => 3157,
-        'he_IL' => 3157,
-        'hu_HU' => 3157,
-        'id_ID' => 3157,
-        'it_IT' => 2937,
-        'nl_NL' => 3008,
-        'pl_PL' => 3157,
-        'pt_BR' => 3156,
-        'pt_PT' => 3156,
-        'ru_RU' => 3009,
-        'sk_SK' => 3157,
-        'tr_TR' => 3157,
-        'uk_UA' => 3157,
-        'zh_CN' => 3157,
+        'ar_SA' => 3158,
+        'cs_CZ' => 3010,
+        'de_DE' => 2886,
+        'el_GR' => 3158,
+        'es_ES' => 2938,
+        'fa_IR' => 3158,
+        'he_IL' => 3158,
+        'hu_HU' => 3158,
+        'id_ID' => 3158,
+        'it_IT' => 2938,
+        'nl_NL' => 3009,
+        'pl_PL' => 3158,
+        'pt_BR' => 3157,
+        'pt_PT' => 3157,
+        'ru_RU' => 3010,
+        'sk_SK' => 3158,
+        'tr_TR' => 3158,
+        'uk_UA' => 3158,
+        'zh_CN' => 3158,
     ];
 
     #[DataProvider('catalogues')]
@@ -279,7 +279,8 @@ final class BackOfficeTranslationTest extends TestCase
     public static function reviewedFrenchTexts(): iterable
     {
         yield 'Long form, next to the short form' => ['Long form', 'Forme longue'];
-        yield 'a status is feminine' => ['Refunded', 'Remboursée'];
+        yield 'a status is feminine' => ['Refunded status', 'Remboursée'];
+        yield 'an amount is masculine' => ['Refunded', 'Remboursé'];
         yield 'the end of a delivery slot' => ['To', 'À'];
         yield 'a sale unit is masculine' => ['inactive sale unit', 'inactif'];
         yield 'attributes are called variations' => ['Attributes', 'Déclinaisons'];

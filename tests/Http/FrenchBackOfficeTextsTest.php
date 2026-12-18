@@ -131,4 +131,11 @@ final class FrenchBackOfficeTextsTest extends WebIntegrationTestCase
         self::assertContains('État', $headers);
         self::assertNotContains('État/région', $headers);
     }
+
+    public function testTheRefundedOrderStatusIsFeminineWhereAStatusIsChosen(): void
+    {
+        $this->client->request('GET', '/admin/configuration/order-status?lang=fr');
+
+        self::assertMatchesRegularExpression('#<option[^>]*>\s*Remboursée\s*</option>#', (string) $this->client->getResponse()->getContent());
+    }
 }
