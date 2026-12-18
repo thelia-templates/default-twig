@@ -324,7 +324,7 @@ final class AddressController
     private function countryChoices(string $locale): array
     {
         $choices = [];
-        foreach ($this->countryStates->countries($locale) as $country) {
+        foreach ($this->countryStates->labelledCountries($locale) as $country) {
             if ($country['title'] === '') {
                 continue;
             }

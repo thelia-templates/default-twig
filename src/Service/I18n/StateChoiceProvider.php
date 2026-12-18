@@ -30,7 +30,7 @@ final readonly class StateChoiceProvider
      */
     public function forLocale(?string $locale = null): array
     {
-        $states = $this->countryStates->visibleStates($locale);
+        $states = null === $locale ? $this->countryStates->visibleStates() : $this->countryStates->labelledVisibleStates($locale);
 
         $collator = class_exists(\Collator::class) ? new \Collator($locale ?? 'fr_FR') : null;
 

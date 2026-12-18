@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Service\I18n;
 
 use Propel\Runtime\ActiveQuery\Criteria;
 use Thelia\Model\CountryQuery;
+use Thelia\Model\Lang;
 use Thelia\Model\StateQuery;
 
 /**
@@ -30,8 +31,9 @@ use Thelia\Model\StateQuery;
  * invoice address and once for the delivery address.
  *
  * A row with no translation in the asked locale answers with an empty title, as it
- * did when it was read on its own: the back office shows what the shop has actually
- * translated, never a title borrowed from another locale.
+ * did when it was read on its own. Only the lists feeding a select keyed by its labels
+ * (labelledCountries, labelledVisibleStates) borrow the title of the shop language, then
+ * a code, so that no option drops out or collides.
  */
 final class CountryStateProvider
 {
@@ -48,7 +50,7 @@ final class CountryStateProvider
     /** @var array<string, array<int, array{title: string, iso: string}>> */
     private array $countriesById = [];
 
-    /** @var array<string, list<array{id: int, country_id: int, title: string, visible: bool}>> */
+    /** @var array<string, list<array{id: int, country_id: int, title: string, iso: string, visible: bool}>> */
     private array $states = [];
 
     /**
@@ -101,6 +103,64 @@ final class CountryStateProvider
             static fn (array $row): array => ['id' => $row['id'], 'country_id' => $row['country_id'], 'title' => $row['title']],
             array_filter($this->loadedStates($locale), static fn (array $row): bool => $row['visible']),
         ));
+    }
+
+    /**
+     * The countries of the shop with a title in every row, for a select whose options are keyed by
+     * their label: a country with no title in the language asked for shows its title in the default
+     * language of the shop, then its ISO code, so that none drops out of the list.
+     *
+     * @return list<array{id: int, title: string, iso: string}>
+     */
+    public function labelledCountries(string $locale): array
+    {
+        $reference = $this->countryTitles($this->defaultLocale());
+        $rows = [];
+        foreach ($this->loadedCountries($locale) as $row) {
+            $title = $row['title'] !== '' ? $row['title'] : ($reference[$row['id']] ?? '');
+            $rows[] = ['id' => $row['id'], 'title' => $title !== '' ? $title : $row['iso'], 'iso' => $row['iso']];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The states a customer may pick, with a title in every row and a title of its own: one with no
+     * title in the language asked for shows its title in the default language of the shop, then its
+     * code, and a label already taken in the list is told apart by the id, so that no state is lost
+     * in a select whose options are keyed by their label.
+     *
+     * @return list<array{id: int, country_id: int, title: string}>
+     */
+    public function labelledVisibleStates(string $locale): array
+    {
+        $reference = $this->stateTitles($this->defaultLocale());
+        $taken = [];
+        $rows = [];
+        foreach ($this->loadedStates($locale) as $row) {
+            if (!$row['visible']) {
+                continue;
+            }
+            $title = $row['title'];
+            if ($title === '') {
+                $title = $reference[$row['id']] ?? '';
+                if ($title === '') {
+                    $title = $row['iso'];
+                }
+                if ($title === '' || isset($taken[$title])) {
+                    $title = ('' !== $title ? $title.' ' : '').'#'.$row['id'];
+                }
+            }
+            $taken[$title] = true;
+            $rows[] = ['id' => $row['id'], 'country_id' => $row['country_id'], 'title' => $title];
+        }
+
+        return $rows;
+    }
+
+    private function defaultLocale(): string
+    {
+        return Lang::getDefaultLanguage()->getLocale() ?? self::DEFAULT_LOCALE;
     }
 
     /**
@@ -164,7 +224,7 @@ final class CountryStateProvider
     }
 
     /**
-     * @return list<array{id: int, country_id: int, title: string, visible: bool}>
+     * @return list<array{id: int, country_id: int, title: string, iso: string, visible: bool}>
      */
     private function loadedStates(?string $locale): array
     {
@@ -201,7 +261,7 @@ final class CountryStateProvider
     }
 
     /**
-     * @return list<array{id: int, country_id: int, title: string, visible: bool}>
+     * @return list<array{id: int, country_id: int, title: string, iso: string, visible: bool}>
      */
     private function readStates(string $locale): array
     {
@@ -218,6 +278,7 @@ final class CountryStateProvider
                 'id' => (int) $state->getId(),
                 'country_id' => (int) $state->getCountryId(),
                 'title' => (string) $state->getTitle(),
+                'iso' => (string) $state->getIsocode(),
                 'visible' => (bool) $state->getVisible(),
             ];
         }
