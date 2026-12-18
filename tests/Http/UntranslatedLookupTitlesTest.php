@@ -287,6 +287,13 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         self::assertNotContains('Folder content default', $rows);
         self::assertContains('Folder content only default', $rows);
 
+        // Sorted by title, the folders without a title in the interface language stay listed.
+        $crawler = $this->client->request('GET', '/admin/folders?folder_id='.$parent->getId().'&'.$lang.'&order=title');
+        $sorted = $titles($crawler);
+        self::assertContains('Sub folder other', $sorted);
+        self::assertContains('Sub folder only default', $sorted);
+        self::assertContains('#'.$none->getId(), $sorted);
+
         $crawler = $this->client->request('GET', '/admin/folders/update/'.$parent->getId().'?'.$lang.'&edit_language_id='.$this->defaultLang->getId());
         $children = $crawler->filter('#tab-children table tbody a')->each(static fn ($link): string => trim($link->text()));
         self::assertContains('Sub folder other', $children);
