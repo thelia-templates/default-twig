@@ -138,4 +138,13 @@ final class FrenchBackOfficeTextsTest extends WebIntegrationTestCase
 
         self::assertMatchesRegularExpression('#<option[^>]*>\s*Remboursée\s*</option>#', (string) $this->client->getResponse()->getContent());
     }
+
+    public function testTheSupplierOrderStatusColumnOfTheProductIsNotCalledAState(): void
+    {
+        // The table only shows with supplier orders to come: the template is read, not rendered.
+        $template = (string) file_get_contents(\dirname(__DIR__, 2).'/catalog/product/_suppliers_tab.html.twig');
+
+        self::assertStringNotContainsString("'State'|trans", $template);
+        self::assertStringContainsString("'Status'|trans", $template);
+    }
 }
