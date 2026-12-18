@@ -5345,4 +5345,6 @@ return [
     'Export name' => 'Nom de l\'export',
     'Import name' => 'Nom de l\'import',
     'Refunded status' => 'Remboursée',
+    'Start from the export:' => 'Partir de l\'export :',
+    'Import this file back:' => 'Réimporter ce fichier :',
 ];

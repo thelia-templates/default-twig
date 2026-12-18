@@ -1868,4 +1868,6 @@ return [
     'UPDATE' => 'Update',
     'DELETE' => 'Delete',
     'Refunded status' => 'Refunded',
+    'Start from the export:' => 'Start from the export:',
+    'Import this file back:' => 'Import this file back:',
 ];

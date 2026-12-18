@@ -1645,4 +1645,6 @@ return [
     'Export name' => 'Export',
     'Import: %name%' => 'Import: %name%',
     'Import name' => 'Import',
+    'Start from the export:' => 'Začít z exportu:',
+    'Import this file back:' => 'Znovu importovat tento soubor:',
 ];

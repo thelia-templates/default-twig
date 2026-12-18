@@ -1789,4 +1789,6 @@ return [
     'Export name' => 'Exportieren',
     'Import: %name%' => 'Import: %name%',
     'Import name' => 'Import',
+    'Start from the export:' => 'Vom Export ausgehen:',
+    'Import this file back:' => 'Diese Datei wieder importieren:',
 ];
