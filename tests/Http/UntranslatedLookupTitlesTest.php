@@ -334,6 +334,38 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         self::assertContains('HookLanguageUntitled', $titles, 'A module with no title anywhere shows its code.');
     }
 
+    public function testTheStateListAndTheStateSheetReadTheirCountriesInTheInterfaceLanguageWithAFallback(): void
+    {
+        $both = $this->factory->country(['isocode' => '989', 'isoalpha2' => 'ZQ', 'isoalpha3' => 'ZQQ']);
+        $both->setLocale($this->defaultLang->getLocale())->setTitle('State country default')->save($this->getPropelConnection());
+        $both->setLocale($this->otherLang->getLocale())->setTitle('State country other')->save($this->getPropelConnection());
+        $none = $this->factory->country(['isocode' => '988', 'isoalpha2' => 'ZP', 'isoalpha3' => 'ZPP']);
+        $stateOfBoth = $this->stateOf($both, 'QA', 'State of both');
+        $stateOfNone = $this->stateOf($none, 'PA', 'State of none');
+        $lang = 'lang='.$this->otherLang->getCode();
+
+        $rowOf = function (Country $country, string $state) use ($lang): string {
+            $crawler = $this->client->request('GET', '/admin/configuration/states?country_id='.$country->getId().'&'.$lang);
+            $rows = array_values(array_filter(
+                $crawler->filter('table tbody tr')->each(static fn ($row): string => preg_replace('/\\s+/', ' ', trim($row->text()))),
+                static fn (string $row): bool => str_contains($row, $state),
+            ));
+            self::assertNotEmpty($rows, $state.' is listed under its default title.');
+
+            return $rows[0];
+        };
+        self::assertStringContainsString('State country other', $rowOf($both, 'State of both'));
+        self::assertStringNotContainsString('State country default', $rowOf($both, 'State of both'));
+        self::assertStringContainsString('ZP', $rowOf($none, 'State of none'), 'A country with no title anywhere shows its code.');
+
+        // The language being edited is the default one: the country list is a lookup and follows the interface.
+        $crawler = $this->client->request('GET', '/admin/configuration/states/update/'.$stateOfBoth->getId().'?'.$lang.'&edit_language_id='.$this->defaultLang->getId());
+        $labels = $crawler->filter('select[name$="[country]"] option')->each(static fn ($option): string => trim($option->text()));
+        self::assertContains('State country other', $labels);
+        self::assertNotContains('State country default', $labels);
+        self::assertContains('ZP', $labels);
+    }
+
     public function testTheProductSheetLookupsReadInTheInterfaceLanguageWithAFallback(): void
     {
         $defaultLocale = (string) $this->defaultLang->getLocale();

@@ -53,10 +53,12 @@ final readonly class SearchRepository
      * The combinations an order can be given a line for: those of the visible products whose
      * title or reference contains the term, which is what the order editor of the core accepts.
      * The stock is written in the unit the combination is sold in, in the language of the screen.
+     * Titles are read in $locale, and in $fallbackLocale when they are missing or empty there, then
+     * the reference stands in; a title in either language is searched.
      *
      * @return list<array{pse_id: int, product_ref: string, title: string, pse_ref: string, combination: string, stock: string}>
      */
-    public function findSellableCombinations(string $term, string $locale, int $limit = 20, ?string $displayLocale = null): array
+    public function findSellableCombinations(string $term, string $locale, int $limit = 20, ?string $displayLocale = null, ?string $fallbackLocale = null): array
     {
         $term = trim($term);
 
@@ -68,7 +70,7 @@ final readonly class SearchRepository
         $escape = ' ESCAPE \''.SearchTerm::LIKE_ESCAPE.'\'';
 
         $titleIds = ProductI18nQuery::create()
-            ->filterByLocale($locale)
+            ->filterByLocale(array_values(array_unique([$locale, $fallbackLocale ?? $locale])), Criteria::IN)
             ->where('ProductI18n.Title LIKE ?'.$escape, $pattern)
             ->select(['Id'])
             ->find()
@@ -85,8 +87,11 @@ final readonly class SearchRepository
 
         $titles = [];
         foreach ($products as $product) {
-            $product->setLocale($locale);
-            $titles[(int) $product->getId()] = ['ref' => (string) $product->getRef(), 'title' => (string) $product->getTitle()];
+            $title = trim((string) $product->setLocale($locale)->getTitle());
+            if ('' === $title && null !== $fallbackLocale && $fallbackLocale !== $locale) {
+                $title = trim((string) $product->setLocale($fallbackLocale)->getTitle());
+            }
+            $titles[(int) $product->getId()] = ['ref' => (string) $product->getRef(), 'title' => '' !== $title ? $title : (string) $product->getRef()];
         }
 
         if ([] === $titles) {
@@ -101,7 +106,7 @@ final readonly class SearchRepository
             ->find()
             ->getArrayCopy();
 
-        $labels = $this->attributeLabels(array_map(static fn ($pse): int => (int) $pse->getId(), $elements), $locale, $locale);
+        $labels = $this->attributeLabels(array_map(static fn ($pse): int => (int) $pse->getId(), $elements), $locale, $fallbackLocale ?? $locale);
 
         $rows = [];
         $perProduct = [];

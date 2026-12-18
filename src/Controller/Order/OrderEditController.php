@@ -218,9 +218,10 @@ final class OrderEditController
 
         $this->orderAccess->assertReaches($order);
 
-        $locale = LangQuery::create()->findOneByByDefault(1)?->getLocale() ?? 'en_US';
+        $defaultLocale = LangQuery::create()->findOneByByDefault(1)?->getLocale() ?? 'en_US';
 
-        return new JsonResponse($this->search->findSellableCombinations((string) $request->query->get('q', ''), $locale, displayLocale: $request->getLocale()));
+        // A lookup list: the titles read in the language of the interface, then in the default language of the shop.
+        return new JsonResponse($this->search->findSellableCombinations((string) $request->query->get('q', ''), $request->getLocale(), displayLocale: $request->getLocale(), fallbackLocale: $defaultLocale));
     }
 
     private function readEdit(Request $request, Order $order): OrderEdit

@@ -25,6 +25,7 @@ use Thelia\Model\Admin;
 use Thelia\Model\AdminLog;
 use Thelia\Model\AdminLogQuery;
 use Thelia\Model\ConfigQuery;
+use Thelia\Model\LangQuery;
 use Thelia\Model\Map\OrderProductTableMap;
 use Thelia\Model\Order;
 use Thelia\Model\OrderHistoryQuery;
@@ -669,6 +670,26 @@ final class OrderEditBackOfficeTest extends WebIntegrationTestCase
         $this->client->followRedirect();
         self::assertStringContainsString('At most 50 products', $this->html());
         self::assertCount(2, $this->linesOf($order));
+    }
+
+    public function testTheSearchReadsTheTitlesInTheInterfaceLanguageWithAFallback(): void
+    {
+        $this->loginFullAdmin();
+        [$order] = $this->editableOrder();
+        $other = LangQuery::create()->filterByByDefault(0)->filterByActive(1)->orderByLocale()->findOne();
+        self::assertNotNull($other, 'The test shop has a single active language.');
+        $both = $this->searchableProduct('Zxqvr default', 1);
+        $both->setLocale($other->getLocale())->setTitle('Zxqvr other')->save();
+        $this->searchableProduct('Zxqvr only default', 1);
+        $untitled = $this->factory->product($this->factory->category(), $this->factory->taxRule(['isDefault' => false]), $this->factory->currency(), ['ref' => 'ZXQVR-NONE', 'baseQuantity' => 10]);
+
+        $this->client->request('GET', $this->searchUrl($order), ['q' => 'Zxqvr', 'lang' => $other->getCode()]);
+        $titles = array_column(json_decode($this->html(), true, 512, \JSON_THROW_ON_ERROR), 'title', 'product_ref');
+
+        self::assertSame('Zxqvr other', $titles[$both->getRef()], 'The title reads in the language of the interface, not of the shop.');
+        self::assertContains('Zxqvr only default', $titles, 'A product with no title in the interface language is found and shown under its default title.');
+        self::assertNotContains('Zxqvr default', $titles);
+        self::assertSame('ZXQVR-NONE', $titles[$untitled->getRef()], 'A product with no title anywhere shows its reference.');
     }
 
     public function testTheSearchLeavesOutBundlesAndReadsTheTermLiterally(): void
