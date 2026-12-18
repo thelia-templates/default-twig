@@ -31,8 +31,8 @@
                         </div>
                     </div>
 
-                    {# Required as soon as a company name is given - the server decides, so these
-                       stay plain optional inputs and the form comes back with the errors. #}
+                    {# Both identifiers are optional; the server only checks the format of a typed number,
+                       so these stay plain inputs and the form comes back with the errors. #}
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="order-address-siret" class="form-label">{{ 'Company registration number'|trans }}</label>
