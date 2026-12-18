@@ -7,6 +7,9 @@ export default class extends Controller {
         saveUrl: String,
         listUrl: String,
         token: String,
+        uploadingLabel: String,
+        errorLabel: String,
+        closeLabel: String,
     };
 
     connect() {
@@ -31,7 +34,7 @@ export default class extends Controller {
                 body: formData,
             });
             if (!response.ok) {
-                throw new Error(await response.text());
+                throw new Error(await this.messageOf(response));
             }
             this.inputTarget.value = '';
             this.showStatus('success');
@@ -58,15 +61,45 @@ export default class extends Controller {
         }
     }
 
+    async messageOf(response) {
+        try {
+            const body = await response.json();
+            if (body && typeof body.error === 'string' && body.error !== '') {
+                return body.error;
+            }
+        } catch (e) {
+            // not a JSON answer: the generic label says what happened
+        }
+
+        return this.errorLabelValue;
+    }
+
     showStatus(kind, message) {
         if (!this.hasStatusTarget) {
             return;
         }
         this.statusTarget.hidden = false;
-        const label = kind === 'uploading' ? 'Uploading…' : kind === 'success' ? '✓' : (message || 'Error');
-        const cls = kind === 'error' ? 'alert alert-danger small' : 'alert alert-info small';
-        this.statusTarget.className = cls;
-        this.statusTarget.textContent = label;
+        this.statusTarget.replaceChildren();
+
+        if (kind === 'error') {
+            // A refusal stays on the page until the administrator closes it: it says what to change.
+            const text = document.createElement('span');
+            text.textContent = message || this.errorLabelValue;
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'btn-close';
+            close.setAttribute('aria-label', this.closeLabelValue);
+            close.addEventListener('click', () => {
+                this.statusTarget.hidden = true;
+            });
+            this.statusTarget.className = 'alert alert-danger alert-dismissible small';
+            this.statusTarget.append(text, close);
+
+            return;
+        }
+
+        this.statusTarget.className = 'alert alert-info small';
+        this.statusTarget.textContent = kind === 'uploading' ? this.uploadingLabelValue : '✓';
 
         if (kind !== 'uploading') {
             setTimeout(() => {

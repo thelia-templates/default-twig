@@ -28,6 +28,7 @@ export default class extends Controller {
         'conditionTooltip',
         'conditionInputs',
         'conditionSaveBtn',
+        'conditionAlert',
     ];
 
     static values = {
@@ -40,6 +41,7 @@ export default class extends Controller {
         deleteConditionUrl: String,
         deleteConfirm: String,
         everyoneConfirm: String,
+        failureMessage: String,
         // Thelia\Model\Coupon::TRIGGER_MODE_AUTOMATIC, handed over by the
         // template: the value lives in PHP and is not spelled out twice.
         automaticMode: String,
@@ -199,9 +201,39 @@ export default class extends Controller {
             credentials: 'same-origin',
             body: formData,
         })
-            .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
-            .then(() => this.refreshSummaries())
-            .catch(() => {});
+            .then((response) => (response.ok ? response.text() : this.refuse(response)))
+            .then(() => {
+                this.hideConditionAlert();
+                this.refreshSummaries();
+            })
+            .catch((error) => this.showConditionAlert(error.message));
+    }
+
+    /**
+     * A refused request rejects with the sentence the server wrote for the administrator
+     * (a 400 carries it as plain text), or with the generic message when there is none.
+     */
+    refuse(response) {
+        return response.text().then((text) => {
+            const sentence = text.trim();
+            const readable = response.status === 400 && sentence !== '' && !sentence.startsWith('<');
+
+            return Promise.reject(new Error(readable ? sentence : this.failureMessageValue));
+        });
+    }
+
+    showConditionAlert(message) {
+        if (!this.hasConditionAlertTarget) {
+            return;
+        }
+        this.conditionAlertTarget.textContent = message || this.failureMessageValue;
+        this.conditionAlertTarget.classList.remove('d-none');
+    }
+
+    hideConditionAlert() {
+        if (this.hasConditionAlertTarget) {
+            this.conditionAlertTarget.classList.add('d-none');
+        }
     }
 
     deleteCondition(conditionIndex) {
@@ -220,9 +252,9 @@ export default class extends Controller {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: tokenBody().toString(),
         })
-            .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
+            .then((response) => (response.ok ? response.text() : this.refuse(response)))
             .then(() => this.refreshSummaries())
-            .catch(() => {});
+            .catch((error) => this.showConditionAlert(error.message));
     }
 
     editCondition(serviceId, index) {
@@ -259,7 +291,7 @@ export default class extends Controller {
                     this.conditionTooltipTarget.textContent = '';
                 }
             })
-            .catch(() => {});
+            .catch((error) => this.showConditionAlert(error.message));
     }
 
     renderConditionInputs(html) {

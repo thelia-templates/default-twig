@@ -16,6 +16,9 @@
      data-bo-file-upload-save-url-value="{{ path(urls.save, { parentType: parent_type, parentId: parent_id }) }}"
      data-bo-file-upload-list-url-value="{{ path(urls.list, { parentType: parent_type, parentId: parent_id }) }}"
      data-bo-file-upload-token-value="{{ assignToken() }}"
+     data-bo-file-upload-uploading-label-value="{{ 'Uploading…'|trans }}"
+     data-bo-file-upload-error-label-value="{{ 'The upload failed. Reload the page and try again.'|trans }}"
+     data-bo-file-upload-close-label-value="{{ 'Close'|trans }}"
      {% if with_videos %}
      data-bo-video-form-list-url-value="{{ path(urls.list, { parentType: parent_type, parentId: parent_id }) }}"
      data-bo-video-form-added-message-value="{{ 'The video was added.'|trans }}"
