@@ -254,6 +254,9 @@ final class BackOfficeTranslationTest extends TestCase
             'CREATE',
             'UPDATE',
             'DELETE',
+            // The name of the field in the length message of the customer titles.
+            'short',
+            'long',
         ]));
     }
 

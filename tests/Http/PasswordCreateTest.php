@@ -121,6 +121,40 @@ final class PasswordCreateTest extends WebIntegrationTestCase
         self::assertTrue(password_verify(self::NEW_PASSWORD, (string) $reloaded->getPassword()));
     }
 
+    public function testATooShortPasswordIsRefusedInTheLanguageOfThePage(): void
+    {
+        $token = TokenProvider::generateToken();
+        $this->administratorWithToken($token);
+        $csrf = $this->openForm($token);
+
+        $this->client->request('POST', self::URL.$token.'?lang=fr', ['create_password' => [
+            'password' => 'ab',
+            'password_confirm' => 'ab',
+            '_token' => $csrf,
+        ]]);
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString(
+            \sprintf('Le mot de passe doit contenir au moins %d caractères.', (int) ConfigQuery::getMinimuAdminPasswordLength()),
+            (string) $this->client->getResponse()->getContent(),
+        );
+    }
+
+    public function testTwoDifferentPasswordsAreRefusedInTheLanguageOfThePage(): void
+    {
+        $token = TokenProvider::generateToken();
+        $this->administratorWithToken($token);
+        $csrf = $this->openForm($token);
+
+        $this->client->request('POST', self::URL.$token.'?lang=fr', ['create_password' => [
+            'password' => self::NEW_PASSWORD,
+            'password_confirm' => self::NEW_PASSWORD.'x',
+            '_token' => $csrf,
+        ]]);
+
+        self::assertStringContainsString('Les deux mots de passe ne correspondent pas.', (string) $this->client->getResponse()->getContent());
+    }
+
     /**
      * The administrator a link was mailed to: the database keeps the fingerprint of the token,
      * never the token itself.

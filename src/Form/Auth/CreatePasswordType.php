@@ -21,10 +21,15 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Model\ConfigQuery;
 
 final class CreatePasswordType extends AbstractType
 {
+    public function __construct(private readonly TranslatorInterface $translator)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -57,14 +62,15 @@ final class CreatePasswordType extends AbstractType
         $confirm = (string) ($data['password_confirm'] ?? '');
 
         if ($password !== $confirm) {
-            $context->addViolation('The two passwords do not match.');
+            // The validator reads its messages in its own domain, which holds none of the back office ones.
+            $context->addViolation($this->translator->trans('The two passwords do not match.'));
 
             return;
         }
 
         $minLength = (int) ConfigQuery::getMinimuAdminPasswordLength();
         if (\strlen($password) < $minLength) {
-            $context->addViolation(\sprintf('Password must be at least %d characters long.', $minLength));
+            $context->addViolation($this->translator->trans('Password must be at least %d characters long.', ['%d' => $minLength]));
         }
     }
 }

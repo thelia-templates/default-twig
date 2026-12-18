@@ -123,7 +123,7 @@ final class TranslationsCustomerTitleController
     {
         $this->flashBag($request)?->add('danger', $this->translator->trans(
             'The %field title must not exceed %max characters.',
-            ['%field' => $field, '%max' => $maxLength],
+            ['%field' => $this->translator->trans($field), '%max' => $maxLength],
         ));
 
         $languageId = $this->editionLanguageId($request);

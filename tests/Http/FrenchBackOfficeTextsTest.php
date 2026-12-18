@@ -91,4 +91,19 @@ final class FrenchBackOfficeTextsTest extends WebIntegrationTestCase
         self::assertStringContainsString('Supprimer l&#039;étiquette client', $page);
         self::assertStringContainsString('Supprimer une étiquette la retire de tous les clients', $page);
     }
+
+    public function testTheCustomerTitleLengthMessageNamesTheFieldInFrench(): void
+    {
+        $crawler = $this->client->request('GET', '/admin/configuration/translations-customers-title?lang=fr');
+        $token = (string) $crawler->filter('input[name="_token"]')->first()->attr('value');
+        $id = (int) $this->factory->customerTitle()->getId();
+
+        $this->client->request('POST', '/admin/configuration/translations-customers-title/update?lang=fr', [
+            '_token' => $token,
+            'short_title_'.$id => 'Much too long to be short',
+        ]);
+        $this->client->followRedirect();
+
+        self::assertStringContainsString('Le titre court ne doit pas dépasser 10 caractères.', (string) $this->client->getResponse()->getContent());
+    }
 }

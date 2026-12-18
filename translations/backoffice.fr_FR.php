@@ -5332,4 +5332,6 @@ return [
     'CREATE' => 'Créer',
     'UPDATE' => 'Modifier',
     'DELETE' => 'Supprimer',
+    'short' => 'court',
+    'long' => 'long',
 ];
