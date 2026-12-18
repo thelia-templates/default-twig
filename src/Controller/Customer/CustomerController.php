@@ -603,16 +603,23 @@ final class CustomerController
             array_map(static fn (Order $order): int => (int) $order->getId(), iterator_to_array($orders)),
         );
 
+        // One read for every status title and colour: asking each status of the page for its title
+        // costs a query per distinct status.
+        $statuses = [];
+        foreach ($this->orderRepository->findStatusesLocalized($locale) as $status) {
+            $statuses[$status['id']] = $status;
+        }
+
         $rows = [];
         foreach ($orders as $order) {
-            $status = $order->getOrderStatus();
+            $status = $statuses[(int) $order->getStatusId()] ?? null;
             $currency = $order->getCurrency();
             $rows[] = [
                 'id' => (int) $order->getId(),
                 'ref' => (string) $order->getRef(),
                 'created_at' => $order->getCreatedAt(),
-                'status_title' => $status !== null ? (string) $status->setLocale($locale)->getTitle() : '',
-                'status_color' => $status !== null ? (string) $status->getColor() : '#6c757d',
+                'status_title' => $status['title'] ?? '',
+                'status_color' => $status['color'] ?? '#6c757d',
                 'amount' => $amounts[(int) $order->getId()] ?? (float) $order->getTotalAmount(),
                 'currency_code' => (string) $currency->getCode(),
                 'edit_url' => $this->urls->generate('admin.order.update.view', ['order_id' => (int) $order->getId()]),
