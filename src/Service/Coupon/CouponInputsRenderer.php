@@ -352,7 +352,9 @@ final readonly class CouponInputsRenderer
         foreach (ProductQuery::create()->orderByPosition()->joinWithI18n($locale)->find() as $product) {
             $product->setLocale($locale);
             $productId = (int) $product->getId();
-            $grouped[$defaultCategoryIds[$productId] ?? 0][] = ['id' => $productId, 'title' => (string) $product->getTitle()];
+            // A product with no title in this language shows its reference, never an empty option.
+            $title = trim((string) $product->getTitle());
+            $grouped[$defaultCategoryIds[$productId] ?? 0][] = ['id' => $productId, 'title' => $title !== '' ? $title : (string) $product->getRef()];
         }
 
         return $grouped;
