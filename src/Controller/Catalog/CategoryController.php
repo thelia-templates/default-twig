@@ -560,9 +560,15 @@ final class CategoryController
         $tree = [];
         foreach ($items as $category) {
             $category->setLocale($locale);
+            $title = (string) $category->getTitle();
+            if ($title === '') {
+                // No title in this language: the one of the shop, then the id, never an empty link.
+                $title = (string) $category->setLocale($this->defaultLocale())->getTitle();
+                $category->setLocale($locale);
+            }
             $tree[] = [
                 'id' => (int) $category->getId(),
-                'title' => (string) $category->getTitle(),
+                'title' => $title !== '' ? $title : '#'.$category->getId(),
                 'visible' => (bool) $category->getVisible(),
                 'position' => (int) $category->getPosition(),
                 'children' => $this->buildTree((int) $category->getId(), $locale),

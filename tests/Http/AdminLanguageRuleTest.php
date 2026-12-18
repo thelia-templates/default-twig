@@ -170,6 +170,19 @@ final class AdminLanguageRuleTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('Default tree title', $feed);
     }
 
+    public function testTheCategoryTreeNeverShowsAnEmptyTitle(): void
+    {
+        $category = $this->factory->category();
+        $category->setLocale($this->defaultLang->getLocale())->setTitle('Only in the default tree language')->save($this->getPropelConnection());
+        $untitled = $this->factory->category();
+
+        $this->client->request('GET', '/admin/categories/tree-data?lang='.$this->otherLang->getCode());
+        $titles = array_column((array) json_decode((string) $this->client->getResponse()->getContent(), true), 'title', 'id');
+
+        self::assertSame('Only in the default tree language', $titles[$category->getId()]);
+        self::assertSame('#'.$untitled->getId(), $titles[$untitled->getId()]);
+    }
+
     public function testTheCategoryListsOfTheProductScreenReadInTheLanguageOfTheInterface(): void
     {
         $this->categoryTitled('Default bulk title', 'Other bulk title');
