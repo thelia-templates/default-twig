@@ -143,13 +143,13 @@ final class ProductAdvancedController
     }
 
     #[Route('/admin/product/{productId}/available-content/{folderId}.{_format}', name: 'admin.product.available-related-content', methods: ['GET'], requirements: ['productId' => '\d+', 'folderId' => '\d+'])]
-    public function availableRelatedContent(int $productId, int $folderId, string $_format): Response
+    public function availableRelatedContent(int $productId, int $folderId, string $_format, Request $request): Response
     {
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::VIEW)) {
             return $denied;
         }
 
-        $locale = $this->defaultLocale();
+        $locale = $request->getLocale();
         $alreadyAssigned = \Thelia\Model\ProductAssociatedContentQuery::create()
             ->select('content_id')
             ->findByProductId($productId)
@@ -164,8 +164,7 @@ final class ProductAdvancedController
 
         $items = [];
         foreach ($query->find() as $content) {
-            $content->setLocale($locale);
-            $items[] = ['id' => (int) $content->getId(), 'title' => (string) $content->getTitle()];
+            $items[] = ['id' => (int) $content->getId(), 'title' => $this->lookupTitle(static fn (string $in): string => (string) $content->setLocale($in)->getTitle(), $locale, '#'.$content->getId())];
         }
 
         return $_format === 'json' ? new JsonResponse($items) : new Response('');
@@ -178,12 +177,8 @@ final class ProductAdvancedController
             return $denied;
         }
 
-        $locale = $this->defaultLocale();
+        $locale = $request->getLocale();
         $isBundlePicker = $request->query->getBoolean('bundle_component') && BundleCore::present();
-        if ($isBundlePicker) {
-            // The same language as the table of the components and the combinations of the picker.
-            $locale = $request->getLocale();
-        }
         $query = ProductQuery::create()
             ->useProductCategoryQuery()
             ->filterByCategoryId($categoryId)
@@ -204,8 +199,7 @@ final class ProductAdvancedController
 
         $items = [];
         foreach ($query->find() as $product) {
-            $product->setLocale($locale);
-            $items[] = ['id' => (int) $product->getId(), 'title' => (string) $product->getTitle(), 'ref' => (string) $product->getRef()];
+            $items[] = ['id' => (int) $product->getId(), 'title' => $this->lookupTitle(static fn (string $in): string => (string) $product->setLocale($in)->getTitle(), $locale, (string) $product->getRef()), 'ref' => (string) $product->getRef()];
         }
 
         return $_format === 'json' ? new JsonResponse($items) : new Response('');
@@ -666,24 +660,23 @@ final class ProductAdvancedController
     }
 
     #[Route('/admin/product/{productId}/attribute-values/{attributeId}.{_format}', name: 'admin.product.attribute-values', methods: ['GET'], requirements: ['productId' => '\d+', 'attributeId' => '\d+'])]
-    public function attributeValues(int $productId, int $attributeId, string $_format): Response
+    public function attributeValues(int $productId, int $attributeId, string $_format, Request $request): Response
     {
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::VIEW)) {
             return $denied;
         }
 
-        $locale = $this->defaultLocale();
+        $locale = $request->getLocale();
         $items = [];
         foreach (AttributeAvQuery::create()->filterByAttributeId($attributeId)->orderByPosition()->find() as $av) {
-            $av->setLocale($locale);
-            $items[] = ['id' => (int) $av->getId(), 'title' => (string) $av->getTitle()];
+            $items[] = ['id' => (int) $av->getId(), 'title' => $this->lookupTitle(static fn (string $in): string => (string) $av->setLocale($in)->getTitle(), $locale, '#'.$av->getId())];
         }
 
         return $_format === 'json' ? new JsonResponse($items) : new Response('');
     }
 
     #[Route('/admin/product/{productId}/add-attribute-value-to-combination/{attributeAvId}/{combination}.{_format}', name: 'admin.product.add-attribute-value-to-combination', methods: ['GET'], requirements: ['productId' => '\d+', 'attributeAvId' => '\d+'])]
-    public function addAttributeValueToCombination(int $productId, int $attributeAvId, string $combination, string $_format): Response
+    public function addAttributeValueToCombination(int $productId, int $attributeAvId, string $combination, string $_format, Request $request): Response
     {
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
             return $denied;
@@ -695,8 +688,7 @@ final class ProductAdvancedController
 
         $items = [];
         foreach (AttributeAvQuery::create()->filterById($combinationIds, Criteria::IN)->find() as $av) {
-            $av->setLocale($this->defaultLocale());
-            $items[] = ['id' => (int) $av->getId(), 'title' => (string) $av->getTitle()];
+            $items[] = ['id' => (int) $av->getId(), 'title' => $this->lookupTitle(static fn (string $in): string => (string) $av->setLocale($in)->getTitle(), $request->getLocale(), '#'.$av->getId())];
         }
 
         return $_format === 'json' ? new JsonResponse(['combination' => implode(',', $combinationIds), 'attributes' => $items]) : new Response('');
@@ -1433,6 +1425,23 @@ final class ProductAdvancedController
         }
 
         return new JsonResponse($results);
+    }
+
+    /**
+     * The title of a lookup row in the language of the interface, else in the default language of
+     * the shop, else the code of the row: never an empty option.
+     *
+     * @param \Closure(string): string $titleIn
+     */
+    private function lookupTitle(\Closure $titleIn, string $locale, string $code): string
+    {
+        $title = trim($titleIn($locale));
+        $default = $this->defaultLocale();
+        if ($title === '' && $default !== $locale) {
+            $title = trim($titleIn($default));
+        }
+
+        return $title !== '' ? $title : $code;
     }
 
     private function defaultLocale(): string

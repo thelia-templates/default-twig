@@ -16,8 +16,10 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Model\AddressQuery;
+use Thelia\Model\Category;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Country;
+use Thelia\Model\Currency;
 use Thelia\Model\Lang;
 use Thelia\Model\LangQuery;
 use Thelia\Model\State;
@@ -26,8 +28,8 @@ use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
 /**
- * The countries and states of a customer or an address are read in the language of the interface,
- * and many of them have no title in it: they must still be listed, each under a label of its own,
+ * The lookup lists are read in the language of the interface, and many of their rows have no title in it.
+ * The countries and states of a customer or an address: they must still be listed, each under a label of its own,
  * or a state cannot be saved and a country cannot be picked.
  */
 final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
@@ -146,6 +148,93 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         $labels = $crawler->filter('#state-country-filter option, select[name$="[country]"] option')->each(static fn ($option): string => trim($option->text()));
         self::assertContains('States only in the default language', $labels);
         self::assertGreaterThan(1, \count(array_filter($labels, static fn (string $label): bool => $label === 'States only in the default language')), 'The filter and the create form both list it.');
+    }
+
+    public function testTheProductSheetLookupsReadInTheInterfaceLanguageWithAFallback(): void
+    {
+        $defaultLocale = (string) $this->defaultLang->getLocale();
+        $otherLocale = (string) $this->otherLang->getLocale();
+        $lang = '?lang='.$this->otherLang->getCode();
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency());
+
+        $folder = $this->factory->folder(0, ['locale' => $defaultLocale]);
+        $both = $this->factory->content($folder, ['locale' => $defaultLocale, 'title' => 'Content default']);
+        $both->setLocale($otherLocale)->setTitle('Content other')->save($this->getPropelConnection());
+        $onlyDefault = $this->factory->content($folder, ['locale' => $defaultLocale, 'title' => 'Content only default']);
+        $none = $this->factory->content($folder, ['locale' => $defaultLocale, 'title' => 'Content none']);
+        $none->setLocale($defaultLocale)->setTitle('')->save($this->getPropelConnection());
+
+        $titles = $this->lookup(\sprintf('/admin/product/%d/available-content/%d.json%s', $product->getId(), $folder->getId(), $lang));
+        self::assertSame('Content other', $titles[$both->getId()]);
+        self::assertSame('Content only default', $titles[$onlyDefault->getId()]);
+        self::assertSame('#'.$none->getId(), $titles[$none->getId()]);
+
+        $category = $this->factory->category();
+        $first = $this->factory->product($category, $this->factory->taxRule(), Currency::getDefaultCurrency(), ['title' => 'Product default', 'locale' => $defaultLocale]);
+        $first->setLocale($otherLocale)->setTitle('Product other')->save($this->getPropelConnection());
+        $second = $this->factory->product($category, $this->factory->taxRule(), Currency::getDefaultCurrency(), ['title' => 'Product only default', 'locale' => $defaultLocale]);
+        $third = $this->factory->product($category, $this->factory->taxRule(), Currency::getDefaultCurrency());
+
+        $titles = $this->lookup(\sprintf('/admin/product/%d/available-accessories/%d.json%s', $product->getId(), $category->getId(), $lang));
+        self::assertSame('Product other', $titles[$first->getId()]);
+        self::assertSame('Product only default', $titles[$second->getId()]);
+        self::assertSame($third->getRef(), $titles[$third->getId()]);
+
+        $attribute = $this->factory->attribute();
+        $withBoth = $this->factory->attributeAv($attribute, ['locale' => $defaultLocale, 'title' => 'Value default']);
+        $withBoth->setLocale($otherLocale)->setTitle('Value other')->save($this->getPropelConnection());
+        $withDefault = $this->factory->attributeAv($attribute, ['locale' => $defaultLocale, 'title' => 'Value only default']);
+        $withNone = $this->factory->attributeAv($attribute, ['locale' => $defaultLocale, 'title' => 'Value none']);
+        $withNone->setLocale($defaultLocale)->setTitle('')->save($this->getPropelConnection());
+
+        $titles = $this->lookup(\sprintf('/admin/product/%d/attribute-values/%d.json%s', $product->getId(), $attribute->getId(), $lang));
+        self::assertSame('Value other', $titles[$withBoth->getId()]);
+        self::assertSame('Value only default', $titles[$withDefault->getId()]);
+        self::assertSame('#'.$withNone->getId(), $titles[$withNone->getId()]);
+
+        $this->client->request('GET', \sprintf('/admin/product/%d/add-attribute-value-to-combination/%d/%d,%d.json%s', $product->getId(), $withBoth->getId(), $withDefault->getId(), $withNone->getId(), $lang));
+        $combination = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        $titles = array_column($combination['attributes'], 'title', 'id');
+        self::assertSame('Value other', $titles[$withBoth->getId()]);
+        self::assertSame('Value only default', $titles[$withDefault->getId()]);
+        self::assertSame('#'.$withNone->getId(), $titles[$withNone->getId()]);
+    }
+
+    public function testTheProductCreationDialogListsCategoriesInTheInterfaceLanguageWithAFallback(): void
+    {
+        $onlyDefault = $this->categoryTitled('Category only default', null);
+        $untitled = $this->categoryTitled(null, null);
+
+        foreach (['/admin/products', '/admin/products/create-modal'] as $url) {
+            $crawler = $this->client->request('GET', $url.'?lang='.$this->otherLang->getCode().'&edit_language_id='.$this->defaultLang->getId());
+            $labels = $crawler->filter('select[name$="[default_category]"] option')->each(static fn ($option): string => trim($option->text()));
+            self::assertContains('Category only default', $labels, $url);
+            self::assertContains('#'.$untitled->getId(), $labels, $url);
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function lookup(string $url): array
+    {
+        $this->client->request('GET', $url);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode(), $url);
+
+        return array_column(json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR), 'title', 'id');
+    }
+
+    private function categoryTitled(?string $defaultTitle, ?string $otherTitle): Category
+    {
+        $category = $this->factory->category();
+        if (null !== $defaultTitle) {
+            $category->setLocale($this->defaultLang->getLocale())->setTitle($defaultTitle)->save($this->getPropelConnection());
+        }
+        if (null !== $otherTitle) {
+            $category->setLocale($this->otherLang->getLocale())->setTitle($otherTitle)->save($this->getPropelConnection());
+        }
+
+        return $category;
     }
 
     private function stateOf(Country $country, string $isocode, ?string $defaultTitle): State

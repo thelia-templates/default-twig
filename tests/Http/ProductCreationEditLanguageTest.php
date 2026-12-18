@@ -23,8 +23,9 @@ use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
 /**
- * The product creation modal follows the edit language of the page it is opened
- * from: the locale the new product is saved in, and the language of the category titles.
+ * The product creation modal saves the new product in the edit language of the page it is
+ * opened from, while the category list of its form is a lookup and reads in the language of
+ * the interface.
  */
 final class ProductCreationEditLanguageTest extends WebIntegrationTestCase
 {
@@ -71,7 +72,8 @@ final class ProductCreationEditLanguageTest extends WebIntegrationTestCase
         $category->setLocale($defaultLang->getLocale())->setTitle('Default title')->save($this->getPropelConnection());
         $category->setLocale($otherLang->getLocale())->setTitle('Other title')->save($this->getPropelConnection());
 
-        $crawler = $this->client->request('GET', '/admin/products?edit_language_id='.$otherLang->getId());
+        // The interface is in the default language, the edit language is the other one.
+        $crawler = $this->client->request('GET', '/admin/products?lang='.$defaultLang->getCode().'&edit_language_id='.$otherLang->getId());
 
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertSame(
@@ -79,15 +81,16 @@ final class ProductCreationEditLanguageTest extends WebIntegrationTestCase
             $crawler->filter('#product-create-modal input[name$="[locale]"]')->attr('value'),
             'The product is created in the language being edited.',
         );
-        self::assertStringContainsString(
-            'Other title',
-            $crawler->filter('#product-create-modal select[name$="[default_category]"]')->text(),
-            'The categories are listed in the language being edited.',
-        );
+        $categories = $crawler->filter('#product-create-modal select[name$="[default_category]"]')->text();
+        self::assertStringContainsString('Default title', $categories, 'The categories are a lookup list: they read in the language of the interface.');
+        self::assertStringNotContainsString('Other title', $categories);
 
-        $crawler = $this->client->request('GET', '/admin/products?edit_language_id='.$defaultLang->getId());
+        // The other way round: the interface is in the other language, the edit language is the default one.
+        $crawler = $this->client->request('GET', '/admin/products?lang='.$otherLang->getCode().'&edit_language_id='.$defaultLang->getId());
 
         self::assertSame($defaultLang->getLocale(), $crawler->filter('#product-create-modal input[name$="[locale]"]')->attr('value'));
-        self::assertStringContainsString('Default title', $crawler->filter('#product-create-modal select[name$="[default_category]"]')->text());
+        $categories = $crawler->filter('#product-create-modal select[name$="[default_category]"]')->text();
+        self::assertStringContainsString('Other title', $categories);
+        self::assertStringNotContainsString('Default title', $categories);
     }
 }

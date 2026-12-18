@@ -142,7 +142,7 @@ final class ProductController
                 'allow_manual_ordering' => $filters->allowsManualOrdering(),
                 'create_form' => $this->buildCreateForm($editLocale)->createView(),
                 'clone_form' => $this->buildCloneForm()->createView(),
-                'available_categories' => $this->categoryChoices($editLocale),
+                'available_categories' => $categories,
                 'available_currencies' => $this->currencyChoices(),
                 'available_tax_rules' => $this->taxRuleChoices($request->getLocale()),
                 'can_price_from_cost' => $this->margins->mayPriceFromCost(),
@@ -184,11 +184,9 @@ final class ProductController
             return new Response('');
         }
 
-        $editLocale = $this->editLocaleOf($request);
-
         return new Response($this->twig->render('@BackOfficeDefaultTwig/catalog/product/_create_modal.html.twig', [
-            'create_form' => $this->buildCreateForm($editLocale)->createView(),
-            'available_categories' => $this->categoryChoices($editLocale),
+            'create_form' => $this->buildCreateForm($this->editLocaleOf($request))->createView(),
+            'available_categories' => $this->categoryChoices($request->getLocale()),
             'available_currencies' => $this->currencyChoices(),
             'available_tax_rules' => $this->taxRuleChoices($request->getLocale()),
             'default_category_id' => $default_category,
@@ -821,9 +819,14 @@ final class ProductController
     private function categoryChoices(string $locale): array
     {
         $items = [['id' => 0, 'title' => $this->translator->trans('- All categories -')]];
+        $default = $this->defaultLocale();
         foreach (CategoryQuery::create()->joinWithI18n($locale)->orderById()->find() as $category) {
-            $category->setLocale($locale);
-            $items[] = ['id' => (int) $category->getId(), 'title' => (string) $category->getTitle()];
+            $title = trim((string) $category->setLocale($locale)->getTitle());
+            if ($title === '' && $default !== $locale) {
+                // No title in the language of the interface: the one of the shop, then the id.
+                $title = trim((string) $category->setLocale($default)->getTitle());
+            }
+            $items[] = ['id' => (int) $category->getId(), 'title' => $title !== '' ? $title : '#'.$category->getId()];
         }
 
         return $items;
