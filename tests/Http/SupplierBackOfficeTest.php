@@ -444,12 +444,14 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
     public function testTheListAndTheMessagesOfTheSheetAreInFrench(): void
     {
         $supplier = $this->supplier('Textiles');
-        $body = $this->client->request('GET', self::LIST_URL.'?lang=fr_FR')->filter('body')->text();
+        $crawler = $this->client->request('GET', self::LIST_URL.'?lang=fr_FR');
+        $body = $crawler->filter('body')->text();
+        $columns = $crawler->filter('table thead th')->each(static fn ($header): string => trim($header->text()));
 
         self::assertStringContainsString('Statut', $body);
-        self::assertStringContainsString('Déclinaisons', $body);
+        self::assertContains('Combinaisons', $columns, 'The column of the combinations supplied reads like the product sheet.');
+        self::assertNotContains('Déclinaisons', $columns, 'A combination is not an attribute.');
         self::assertStringNotContainsString('État/région', $body);
-        self::assertStringNotContainsString('Combinaisons', $body);
 
         $token = $this->sessionToken();
         $save = self::LIST_URL.'/'.$supplier->getId().'/save';

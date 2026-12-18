@@ -297,6 +297,10 @@ final class BackOfficeTranslationTest extends TestCase
         yield 'the name column of the exports' => ['Export name', 'Nom de l\'export'];
         yield 'the states are regions too' => ['States', 'États/régions'];
         yield 'a state' => ['This state is online', 'Cet état/région est en ligne'];
+        yield 'the promotion badge reads like the product sheet' => ['Promo', 'En promotion'];
+        yield 'the combinations of a supplier are combinations, as on the product sheet' => ['Supplier combinations', 'Combinaisons'];
+        yield 'combinations on the product sheet' => ['Combinations', 'Combinaisons'];
+        yield 'on promotion on the product sheet' => ['On promotion', 'En promotion'];
     }
 
     /**
