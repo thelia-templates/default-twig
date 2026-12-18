@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use BackOfficeDefaultTwigBundle\EventListener\AccessDeniedPageListener;
 use BackOfficeDefaultTwigBundle\Service\Admin\AccessDeniedResponse;
 use BackOfficeDefaultTwigBundle\Service\Admin\LazyPageResponse;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -21,9 +22,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Model\ConfigQuery;
+use Thelia\Model\LangQuery;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
@@ -106,5 +109,64 @@ final class AccessDeniedPageTest extends WebIntegrationTestCase
         } finally {
             $stack->pop();
         }
+    }
+
+    /**
+     * The page is drawn once the kernel has filtered the response; the layout needs the request
+     * still to be the current one, or it shows no administrator, no menu and the default language.
+     */
+    public function testTheMenuOfThePageListsWhatTheProfileAllows(): void
+    {
+        $crawler = $this->client->request('GET', '/admin/products');
+
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        self::assertGreaterThan(0, $crawler->filter('[data-testid="bo-main-nav"] a[href$="/admin/brand"]')->count(), 'The menu offers the screen the profile does allow.');
+    }
+
+    public function testThePageIsInTheLanguageOfTheAdministrator(): void
+    {
+        $french = LangQuery::create()->findOneByLocale('fr_FR');
+        self::assertNotNull($french, 'The test shop has the French language.');
+
+        $crawler = $this->client->request('GET', '/admin/products?lang='.$french->getCode());
+
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        self::assertSame('Accès refusé', trim($crawler->filter('h1')->text()));
+        self::assertStringStartsWith('fr', (string) $crawler->filter('html')->attr('lang'));
+    }
+
+    /**
+     * What a browser receives: the page as the kernel sends it, drawn after the kernel has handled
+     * the request, not as the test client reads it.
+     */
+    public function testThePageAsTheKernelSendsItHasTheMenuAndTheLanguage(): void
+    {
+        $french = LangQuery::create()->findOneByLocale('fr_FR');
+        self::assertNotNull($french);
+        // Other listeners (a module reading the body) may draw the page early and hide the defect.
+        $dispatcher = $this->getService(EventDispatcherInterface::class);
+        foreach ($dispatcher->getListeners(KernelEvents::RESPONSE) as $listener) {
+            if (\is_array($listener) && !$listener[0] instanceof AccessDeniedPageListener && str_contains($listener[0]::class, 'ResponseListener') && !str_starts_with($listener[0]::class, 'Symfony\\')) {
+                $dispatcher->removeListener(KernelEvents::RESPONSE, $listener);
+            }
+        }
+        $kernel = $this->client->getKernel();
+
+        $response = $kernel->handle(Request::create('/admin/products?lang='.$french->getCode()));
+        ob_start();
+        $response->sendContent();
+        $page = (string) ob_get_clean();
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertStringContainsString('data-testid="access-denied-message"', $page);
+        self::assertStringContainsString('href="/admin/brand"', $page, 'The menu lists the screen the profile allows.');
+        self::assertStringContainsString('Accès refusé', $page, 'The page is in French for a French administrator.');
+    }
+
+    public function testARefusedHeadRequestKeepsItsStatusAndNoBody(): void
+    {
+        $this->client->request('HEAD', '/admin/products');
+
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
     }
 }

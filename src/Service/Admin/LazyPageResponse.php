@@ -17,10 +17,11 @@ namespace BackOfficeDefaultTwigBundle\Service\Admin;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A response whose body is drawn the first time it is read or sent.
+ * A response whose body is drawn the first time it is read, or by AccessDeniedPageListener once it
+ * is the answer of the request.
  *
- * The status and the headers are known at once; the page, which may consume the flash messages of
- * the session, only when somebody actually asks for it.
+ * The status and the headers are known at once; the page, which consumes the flash messages of the
+ * session, only when somebody actually asks for it.
  */
 final class LazyPageResponse extends Response
 {
@@ -48,7 +49,7 @@ final class LazyPageResponse extends Response
         return parent::sendContent();
     }
 
-    private function draw(): void
+    public function draw(): void
     {
         if ($this->drawn) {
             return;

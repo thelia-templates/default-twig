@@ -4,6 +4,9 @@
 
 {% block body_testid %}access-denied{% endblock %}
 
+{# The flash messages wait for the next page: this one is the refusal of the screen, not its result. #}
+{% block flash %}{% endblock %}
+
 {% block content %}
     <div class="container-fluid" data-testid="access-denied-page">
         <h1 class="h3 mb-3">{{ 'Access denied'|trans }}</h1>
