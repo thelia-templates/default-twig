@@ -1646,4 +1646,6 @@ return [
     'Export name' => 'Экспорт',
     'Import: %name%' => 'Импорт: %name%',
     'Import name' => 'Импорт',
+    'Start from the export:' => 'Начать с экспорта:',
+    'Import this file back:' => 'Повторно импортировать этот файл:',
 ];

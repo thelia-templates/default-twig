@@ -1646,4 +1646,6 @@ return [
     'Export name' => 'Exporteren',
     'Import: %name%' => 'Importeren: %name%',
     'Import name' => 'Importeren',
+    'Start from the export:' => 'Uitgaan van de export:',
+    'Import this file back:' => 'Dit bestand opnieuw importeren:',
 ];
