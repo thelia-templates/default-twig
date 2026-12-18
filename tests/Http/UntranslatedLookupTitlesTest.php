@@ -15,14 +15,17 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Template\TemplateDefinition;
 use Thelia\Model\AddressQuery;
 use Thelia\Model\CatalogPriceRule;
 use Thelia\Model\Category;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Country;
 use Thelia\Model\Currency;
+use Thelia\Model\Hook;
 use Thelia\Model\Lang;
 use Thelia\Model\LangQuery;
+use Thelia\Model\ModuleHook;
 use Thelia\Model\State;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
@@ -253,6 +256,82 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         $this->client->request('GET', '/admin/catalog-price-rule/products-by-categories.json?categories='.$both->getId().'&lang='.$this->otherLang->getCode());
         $titles = array_column((array) json_decode((string) $this->client->getResponse()->getContent(), true)['products'], 'title', 'ref');
         self::assertSame('RULE-NONE', $titles['RULE-NONE']);
+    }
+
+    public function testTheFolderScreensReadInTheInterfaceLanguageWithAFallback(): void
+    {
+        $default = (string) $this->defaultLang->getLocale();
+        $other = (string) $this->otherLang->getLocale();
+        $lang = 'lang='.$this->otherLang->getCode();
+        $parent = $this->factory->folder(0, ['locale' => $default, 'title' => 'Parent folder default']);
+        $parent->setLocale($other)->setTitle('Parent folder other')->save($this->getPropelConnection());
+        $both = $this->factory->folder((int) $parent->getId(), ['locale' => $default, 'title' => 'Sub folder default']);
+        $both->setLocale($other)->setTitle('Sub folder other')->save($this->getPropelConnection());
+        $onlyDefault = $this->factory->folder((int) $parent->getId(), ['locale' => $default, 'title' => 'Sub folder only default']);
+        $none = $this->factory->folder((int) $parent->getId(), ['locale' => $default, 'title' => 'x']);
+        $none->setLocale($default)->setTitle('')->save($this->getPropelConnection());
+        $content = $this->factory->content($parent, ['locale' => $default, 'title' => 'Folder content default']);
+        $content->setLocale($other)->setTitle('Folder content other')->save($this->getPropelConnection());
+        $contentOnlyDefault = $this->factory->content($parent, ['locale' => $default, 'title' => 'Folder content only default']);
+
+        $titles = static fn ($crawler): array => $crawler->filter('table tbody a.fw-medium')->each(static fn ($link): string => trim($link->text()));
+
+        // The language being edited is the default one: the list still reads in the interface language.
+        $crawler = $this->client->request('GET', '/admin/folders?folder_id='.$parent->getId().'&'.$lang.'&edit_language_id='.$this->defaultLang->getId());
+        $rows = $titles($crawler);
+        self::assertContains('Sub folder other', $rows);
+        self::assertNotContains('Sub folder default', $rows);
+        self::assertContains('Sub folder only default', $rows);
+        self::assertContains('#'.$none->getId(), $rows);
+        self::assertContains('Folder content other', $rows);
+        self::assertNotContains('Folder content default', $rows);
+        self::assertContains('Folder content only default', $rows);
+
+        $crawler = $this->client->request('GET', '/admin/folders/update/'.$parent->getId().'?'.$lang.'&edit_language_id='.$this->defaultLang->getId());
+        $children = $crawler->filter('#tab-children table tbody a')->each(static fn ($link): string => trim($link->text()));
+        self::assertContains('Sub folder other', $children);
+        self::assertNotContains('Sub folder default', $children);
+        self::assertContains('Sub folder only default', $children);
+        self::assertContains('#'.$none->getId(), $children);
+    }
+
+    public function testTheModuleHookListReadsInTheInterfaceLanguageWithAFallback(): void
+    {
+        $default = (string) $this->defaultLang->getLocale();
+        $other = (string) $this->otherLang->getLocale();
+        $connection = $this->getPropelConnection();
+        $module = $this->factory->paymentModule('HookLanguageModule');
+        $module->setLocale($default)->setTitle('Hook module default')->save($connection);
+        $module->setLocale($other)->setTitle('Hook module other')->save($connection);
+        $untitledModule = $this->factory->paymentModule('HookLanguageUntitled');
+
+        $hooks = [];
+        foreach ([['hook.language.both', 'Hook default', 'Hook other'], ['hook.language.default', 'Hook only default', null], ['hook.language.none', null, null]] as [$code, $defaultTitle, $otherTitle]) {
+            $hook = (new Hook())->setCode($code)->setType(TemplateDefinition::BACK_OFFICE)->setNative(false)->setActivate(true)->setBlock(false)->setByModule(false);
+            if (null !== $defaultTitle) {
+                $hook->setLocale($default)->setTitle($defaultTitle);
+            }
+            if (null !== $otherTitle) {
+                $hook->setLocale($other)->setTitle($otherTitle);
+            }
+            $hook->save($connection);
+            $hooks[$code] = $hook;
+            foreach ([$module, $untitledModule] as $position => $hooked) {
+                (new ModuleHook())->setModuleId($hooked->getId())->setHookId($hook->getId())->setClassname('Fixture\\Hook')->setMethod('onHook')->setActive(true)->setModuleActive(true)->setHookActive(true)->setPosition($position + 1)->save($connection);
+            }
+        }
+
+        $crawler = $this->client->request('GET', '/admin/module-hooks?lang='.$this->otherLang->getCode());
+        $page = (string) $this->client->getResponse()->getContent();
+
+        self::assertStringContainsString('Hook other', $page);
+        self::assertStringNotContainsString('Hook default', $page);
+        self::assertStringContainsString('Hook only default', $page);
+        self::assertStringContainsString('Hook module other', $page);
+        self::assertStringNotContainsString('Hook module default', $page);
+        $titles = $crawler->filter('[data-testid="module-hook-group-'.$hooks['hook.language.none']->getId().'"] .fw-semibold')->each(static fn ($title): string => trim($title->text()));
+        self::assertContains('hook.language.none', $titles, 'A hook with no title anywhere shows its code.');
+        self::assertContains('HookLanguageUntitled', $titles, 'A module with no title anywhere shows its code.');
     }
 
     public function testTheProductSheetLookupsReadInTheInterfaceLanguageWithAFallback(): void

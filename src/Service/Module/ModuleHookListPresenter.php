@@ -50,7 +50,7 @@ final readonly class ModuleHookListPresenter
      *     modules: list<array<string, mixed>>
      * }>
      */
-    public function build(string $locale): array
+    public function build(string $locale, ?string $fallbackLocale = null): array
     {
         $modulesById = $this->modulesById($locale);
 
@@ -84,7 +84,7 @@ final readonly class ModuleHookListPresenter
                     'id' => $moduleHookId,
                     'module_id' => (int) $moduleHook->getModuleId(),
                     'module_code' => $module !== null ? (string) $module->getCode() : '-',
-                    'module_title' => $module !== null ? (string) $module->getTitle() : '-',
+                    'module_title' => $module !== null ? $this->title(static fn (string $in): string => (string) $module->setLocale($in)->getTitle(), $locale, $fallbackLocale, (string) $module->getCode()) : '-',
                     'classname' => (string) $moduleHook->getClassname(),
                     'method' => (string) $moduleHook->getMethod(),
                     'active' => (bool) $moduleHook->getActive(),
@@ -101,7 +101,7 @@ final readonly class ModuleHookListPresenter
             $groups[] = [
                 'id' => $hookId,
                 'code' => (string) $hook->getCode(),
-                'title' => (string) $hook->getTitle(),
+                'title' => $this->title(static fn (string $in): string => (string) $hook->setLocale($in)->getTitle(), $locale, $fallbackLocale, (string) $hook->getCode()),
                 'type' => (int) $hook->getType(),
                 'type_label' => $this->typeLabel((int) $hook->getType()),
                 'block' => (bool) $hook->getBlock(),
@@ -112,6 +112,23 @@ final readonly class ModuleHookListPresenter
         }
 
         return $groups;
+    }
+
+    /**
+     * The title in the language asked for, else in the fallback language, else the code.
+     *
+     * @param \Closure(string): string $titleIn
+     */
+    private function title(\Closure $titleIn, string $locale, ?string $fallbackLocale, string $code): string
+    {
+        $title = trim($titleIn($locale));
+        if ($title === '' && null !== $fallbackLocale && $fallbackLocale !== $locale) {
+            $title = trim($titleIn($fallbackLocale));
+            // Back to the language asked for: the row is read again for its other texts.
+            $titleIn($locale);
+        }
+
+        return $title !== '' ? $title : $code;
     }
 
     /**

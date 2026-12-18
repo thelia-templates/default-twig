@@ -67,13 +67,13 @@ final class ModuleHookController
     }
 
     #[Route('/admin/module-hooks', name: 'admin.module-hook', methods: ['GET'])]
-    public function list(): Response
+    public function list(Request $request): Response
     {
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::VIEW)) {
             return $denied;
         }
 
-        return new Response($this->twig->render('@BackOfficeDefaultTwig/module/hook-list.html.twig', $this->buildListContext()));
+        return new Response($this->twig->render('@BackOfficeDefaultTwig/module/hook-list.html.twig', $this->buildListContext($request->getLocale())));
     }
 
     #[Route('/admin/module-hooks/create', name: 'admin.module-hook.create', methods: ['POST'])]
@@ -265,10 +265,10 @@ final class ModuleHookController
     /**
      * @return array<string, mixed>
      */
-    private function buildListContext(): array
+    private function buildListContext(string $locale): array
     {
         return [
-            'hook_groups' => $this->listPresenter->build($this->defaultLocale()),
+            'hook_groups' => $this->listPresenter->build($locale, $this->defaultLocale()),
             'available_modules' => $this->moduleChoices(),
             'available_hooks' => $this->hookChoices(),
             'create_url' => $this->urls->generate('admin.module-hook.create'),
