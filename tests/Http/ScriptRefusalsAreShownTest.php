@@ -81,7 +81,10 @@ final class ScriptRefusalsAreShownTest extends WebIntegrationTestCase
 
         self::assertStringNotContainsString('.catch(() => {})', $script);
         self::assertStringContainsString('this.refuse(response)', $script);
-        self::assertStringContainsString('showConditionAlert(error.message)', $script);
+        self::assertStringContainsString('showConditionAlert(this.sentenceOf(error))', $script);
+        self::assertSame(3, substr_count($script, 'this.refuse(response)'), 'Saving, deleting and refreshing the conditions all report the refusal.');
+        self::assertSame(0, substr_count($script, 'this.showConditionAlert(error.message)'), 'A failed fetch has no sentence: the generic message is shown, never a raw error.');
+        self::assertSame(1, substr_count($script, "error instanceof TypeError ? '' : error.message"));
         self::assertMatchesRegularExpression("/static targets = \\[[^\\]]*'conditionAlert'/s", $script);
     }
 

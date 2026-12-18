@@ -206,7 +206,7 @@ export default class extends Controller {
                 this.hideConditionAlert();
                 this.refreshSummaries();
             })
-            .catch((error) => this.showConditionAlert(error.message));
+            .catch((error) => this.showConditionAlert(this.sentenceOf(error)));
     }
 
     /**
@@ -220,6 +220,14 @@ export default class extends Controller {
 
             return Promise.reject(new Error(readable ? sentence : this.failureMessageValue));
         });
+    }
+
+    /**
+     * The sentence of a refusal; a request that never reached the server (a TypeError of fetch)
+     * has none, and gets the generic message.
+     */
+    sentenceOf(error) {
+        return error instanceof TypeError ? '' : error.message;
     }
 
     showConditionAlert(message) {
@@ -254,7 +262,7 @@ export default class extends Controller {
         })
             .then((response) => (response.ok ? response.text() : this.refuse(response)))
             .then(() => this.refreshSummaries())
-            .catch((error) => this.showConditionAlert(error.message));
+            .catch((error) => this.showConditionAlert(this.sentenceOf(error)));
     }
 
     editCondition(serviceId, index) {
@@ -279,7 +287,7 @@ export default class extends Controller {
         }
 
         fetch(this.summariesUrlValue, { credentials: 'same-origin' })
-            .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
+            .then((response) => (response.ok ? response.text() : this.refuse(response)))
             .then((html) => {
                 if (this.hasConditionsListTarget) {
                     this.conditionsListTarget.innerHTML = html;
@@ -291,7 +299,7 @@ export default class extends Controller {
                     this.conditionTooltipTarget.textContent = '';
                 }
             })
-            .catch((error) => this.showConditionAlert(error.message));
+            .catch((error) => this.showConditionAlert(this.sentenceOf(error)));
     }
 
     renderConditionInputs(html) {
