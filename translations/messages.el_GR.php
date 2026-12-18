@@ -46,7 +46,7 @@ return [
     '7 days' => '7 ημέρες',
     '90 days' => '90 ημέρες',
     'A comma separated list of email addresses.' => 'Λίστα διευθύνσεων email χωρισμένων με κόμμα.',
-    'A link to reset your password has been sent to your email address.' => 'Ένας σύνδεσμος επαναφοράς κωδικού έχει αποσταλεί στη διεύθυνση email σας.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Αν σε αυτό το όνομα χρήστη ή τη διεύθυνση email αντιστοιχεί διαχειριστής, του έχει σταλεί σύνδεσμος επαναφοράς κωδικού πρόσβασης.',
     'A name such as Europe or Overseas' => 'Ένα όνομα όπως Ευρώπη ή Υπερπόντια',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Ένα προϊόν μπορεί να ανήκει σε περισσότερες από μία κατηγορίες. Επιλέξτε εδώ τις πρόσθετες κατηγορίες για αυτό το προϊόν.',
     'A random password will be generated and sent to the customer.' => 'Θα δημιουργηθεί τυχαίος κωδικός και θα αποσταλεί στον πελάτη.',

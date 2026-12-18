@@ -46,7 +46,7 @@ return [
     '7 days' => '7 dní',
     '90 days' => '90 dní',
     'A comma separated list of email addresses.' => 'Zoznam e-mailových adries oddelených čiarkou.',
-    'A link to reset your password has been sent to your email address.' => 'Na vašu e-mailovú adresu bol odoslaný odkaz na obnovenie hesla.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Ak tomuto používateľskému menu alebo e-mailovej adrese zodpovedá administrátor, bol mu na e-mail odoslaný odkaz na obnovenie hesla.',
     'A name such as Europe or Overseas' => 'Názov ako napríklad Európa alebo Zámorsko',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Produkt môže byť priradený k viac ako jednej kategórii. Tu vyberte ďalšie kategórie pre tento produkt.',
     'A random password will be generated and sent to the customer.' => 'Náhodné heslo bude vygenerované a odoslané zákazníkovi.',

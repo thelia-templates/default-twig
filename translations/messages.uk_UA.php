@@ -46,7 +46,7 @@ return [
     '7 days' => '7 днів',
     '90 days' => '90 днів',
     'A comma separated list of email addresses.' => 'Список адрес електронної пошти, розділених комами.',
-    'A link to reset your password has been sent to your email address.' => 'Посилання для скидання пароля надіслано на вашу адресу електронної пошти.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Якщо це ім’я користувача або адреса електронної пошти належить адміністратору, йому надіслано посилання для скидання пароля.',
     'A name such as Europe or Overseas' => 'Назва, наприклад Європа або Закордон',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Товар може бути прив\'язаний до кількох категорій. Виберіть тут додаткові категорії для цього товару.',
     'A random password will be generated and sent to the customer.' => 'Буде згенеровано випадковий пароль і надіслано клієнту.',
