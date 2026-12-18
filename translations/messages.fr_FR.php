@@ -86,7 +86,7 @@ return [
     'A decorative image carries no information and is skipped by screen readers.' => 'Une image décorative n\'apporte aucune information et est ignorée par les lecteurs d\'écran.',
     'A deployment or an API caller may refer to the sale unit by its code: change it with them.' => 'Un déploiement ou un appel d\'API peut désigner le point de vente par son code : modifiez-le en accord avec eux.',
     'A gift wrapping priced at zero is offered to the buyer. While no wrapping is active, the checkout is exactly the one it is without this feature.' => 'Un emballage à zéro est offert à l\'acheteur. Tant qu\'aucun emballage n\'est actif, le tunnel est exactement celui qu\'il est sans cette fonctionnalité.',
-    'A link to reset your password has been sent to your email address.' => 'Un lien de réinitialisation de votre mot de passe a été envoyé à votre adresse e-mail.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'Si un administrateur correspond à cet identifiant ou à cette adresse e-mail, un lien de réinitialisation du mot de passe lui a été envoyé par e-mail.',
     'A name such as Europe or Overseas' => 'Un nom tel que Europe ou Outre-mer',
     'A number of hours before the end date' => 'Un nombre d\'heures avant la date de fin',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'Un produit peut être rattaché à plusieurs catégories. Sélectionnez ici les catégories additionnelles de ce produit.',

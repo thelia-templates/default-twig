@@ -46,7 +46,7 @@ return [
     '7 days' => '7 ימים',
     '90 days' => '90 ימים',
     'A comma separated list of email addresses.' => 'רשימת כתובות דוא"ל מופרדות בפסיק.',
-    'A link to reset your password has been sent to your email address.' => 'קישור לאיפוס הסיסמה נשלח לכתובת הדוא"ל שלך.',
+    'If an administrator matches this username or e-mail address, a link to reset the password has been sent to their e-mail address.' => 'אם שם המשתמש או כתובת הדוא"ל תואמים למנהל, נשלח אליו קישור לאיפוס הסיסמה.',
     'A name such as Europe or Overseas' => 'שם כגון אירופה או חו"ל',
     'A product can be attached to more than one category. Select here the additional categories for this product.' => 'ניתן לשייך מוצר ליותר מקטגוריה אחת. בחר כאן את הקטגוריות הנוספות עבור מוצר זה.',
     'A random password will be generated and sent to the customer.' => 'סיסמה אקראית תיווצר ותישלח ללקוח.',
