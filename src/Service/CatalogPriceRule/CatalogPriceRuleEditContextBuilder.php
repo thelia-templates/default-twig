@@ -28,6 +28,7 @@ use Thelia\Model\CatalogPriceRuleCustomer;
 use Thelia\Model\CategoryQuery;
 use Thelia\Model\CurrencyQuery;
 use Thelia\Model\FeatureQuery;
+use Thelia\Model\Lang;
 use Thelia\Model\ProductQuery;
 use Thelia\Model\TemplateQuery;
 
@@ -50,7 +51,7 @@ final readonly class CatalogPriceRuleEditContextBuilder
     /**
      * @return array<string, mixed>
      */
-    public function build(CatalogPriceRule $rule, string $locale): array
+    public function build(CatalogPriceRule $rule, string $locale, string $interfaceLocale): array
     {
         $criteria = $rule->getCriteriaByType();
         $selectedCustomerIds = $this->customerIds($rule);
@@ -76,14 +77,14 @@ final readonly class CatalogPriceRuleEditContextBuilder
                 'audience_mode' => (int) $rule->getAudienceMode(),
             ],
             'criteria' => [
-                'category' => ['choices' => $this->categoryChoices($locale), 'selected' => $criteria[CatalogPriceRule::CRITERION_CATEGORY] ?? []],
-                'brand' => ['choices' => $this->brandChoices($locale), 'selected' => $criteria[CatalogPriceRule::CRITERION_BRAND] ?? []],
-                'template' => ['choices' => $this->templateChoices($locale), 'selected' => $criteria[CatalogPriceRule::CRITERION_TEMPLATE] ?? []],
-                'feature_av' => ['groups' => $this->featureValueGroups($locale), 'selected' => $criteria[CatalogPriceRule::CRITERION_FEATURE_AV] ?? []],
-                'attribute_av' => ['groups' => $this->attributeValueGroups($locale), 'selected' => $criteria[CatalogPriceRule::CRITERION_ATTRIBUTE_AV] ?? []],
+                'category' => ['choices' => $this->categoryChoices($interfaceLocale), 'selected' => $criteria[CatalogPriceRule::CRITERION_CATEGORY] ?? []],
+                'brand' => ['choices' => $this->brandChoices($interfaceLocale), 'selected' => $criteria[CatalogPriceRule::CRITERION_BRAND] ?? []],
+                'template' => ['choices' => $this->templateChoices($interfaceLocale), 'selected' => $criteria[CatalogPriceRule::CRITERION_TEMPLATE] ?? []],
+                'feature_av' => ['groups' => $this->featureValueGroups($interfaceLocale), 'selected' => $criteria[CatalogPriceRule::CRITERION_FEATURE_AV] ?? []],
+                'attribute_av' => ['groups' => $this->attributeValueGroups($interfaceLocale), 'selected' => $criteria[CatalogPriceRule::CRITERION_ATTRIBUTE_AV] ?? []],
             ],
             'unknown_criterion_types' => null === $overview ? [] : $overview->unknownCriterionTypes,
-            'selected_products' => $this->products($criteria[CatalogPriceRule::CRITERION_PRODUCT] ?? [], $locale),
+            'selected_products' => $this->products($criteria[CatalogPriceRule::CRITERION_PRODUCT] ?? [], $interfaceLocale),
             'currencies' => $this->currencyValues($rule->getEffectValuesByCurrency()),
             'products_url' => $this->urls->generate('admin.catalog-price-rule.products-by-categories'),
             'preview_url' => $this->urls->generate('admin.catalog-price-rule.preview', ['rule_id' => (int) $rule->getId()]),
@@ -91,7 +92,7 @@ final readonly class CatalogPriceRuleEditContextBuilder
             'rule_is_reserved' => $rule->isReserved(),
             'customer_choices' => $canTargetCustomers ? $this->customerChoices->choices($selectedCustomerIds) : [],
             'selected_customer_ids' => $selectedCustomerIds,
-            'customer_group_choices' => $canTargetCustomers ? $this->customerGroups->findChoices($locale) : [],
+            'customer_group_choices' => $canTargetCustomers ? $this->customerGroups->findChoices($interfaceLocale) : [],
             'selected_customer_group_ids' => $selectedGroupIds,
             'reserved_for_groups' => CatalogPriceRule::AUDIENCE_MODE_CUSTOMER_GROUPS === (int) $rule->getAudienceMode(),
             'latest_customers_limit' => CustomerChoiceProvider::LATEST_LIMIT,
@@ -133,8 +134,7 @@ final readonly class CatalogPriceRuleEditContextBuilder
         $items = [];
 
         foreach (CategoryQuery::create()->orderByPosition()->find() as $category) {
-            $category->setLocale($locale);
-            $items[] = ['id' => (int) $category->getId(), 'title' => (string) $category->getTitle()];
+            $items[] = ['id' => (int) $category->getId(), 'title' => $this->title(static fn (string $in): string => (string) $category->setLocale($in)->getTitle(), $locale, '#'.$category->getId())];
         }
 
         return $this->sorted($items);
@@ -148,8 +148,7 @@ final readonly class CatalogPriceRuleEditContextBuilder
         $items = [];
 
         foreach (BrandQuery::create()->orderByPosition()->find() as $brand) {
-            $brand->setLocale($locale);
-            $items[] = ['id' => (int) $brand->getId(), 'title' => (string) $brand->getTitle()];
+            $items[] = ['id' => (int) $brand->getId(), 'title' => $this->title(static fn (string $in): string => (string) $brand->setLocale($in)->getTitle(), $locale, '#'.$brand->getId())];
         }
 
         return $this->sorted($items);
@@ -163,8 +162,7 @@ final readonly class CatalogPriceRuleEditContextBuilder
         $items = [];
 
         foreach (TemplateQuery::create()->find() as $template) {
-            $template->setLocale($locale);
-            $items[] = ['id' => (int) $template->getId(), 'title' => (string) $template->getName()];
+            $items[] = ['id' => (int) $template->getId(), 'title' => $this->title(static fn (string $in): string => (string) $template->setLocale($in)->getName(), $locale, '#'.$template->getId())];
         }
 
         return $this->sorted($items);
@@ -178,16 +176,14 @@ final readonly class CatalogPriceRuleEditContextBuilder
         $groups = [];
 
         foreach (FeatureQuery::create()->orderByPosition()->find() as $feature) {
-            $feature->setLocale($locale);
             $values = [];
 
             foreach ($feature->getFeatureAvs() as $featureAv) {
-                $featureAv->setLocale($locale);
-                $values[] = ['id' => (int) $featureAv->getId(), 'title' => (string) $featureAv->getTitle()];
+                $values[] = ['id' => (int) $featureAv->getId(), 'title' => $this->title(static fn (string $in): string => (string) $featureAv->setLocale($in)->getTitle(), $locale, '#'.$featureAv->getId())];
             }
 
             if ([] !== $values) {
-                $groups[] = ['title' => (string) $feature->getTitle(), 'values' => $this->sorted($values)];
+                $groups[] = ['title' => $this->title(static fn (string $in): string => (string) $feature->setLocale($in)->getTitle(), $locale, '#'.$feature->getId()), 'values' => $this->sorted($values)];
             }
         }
 
@@ -202,16 +198,14 @@ final readonly class CatalogPriceRuleEditContextBuilder
         $groups = [];
 
         foreach (AttributeQuery::create()->orderByPosition()->find() as $attribute) {
-            $attribute->setLocale($locale);
             $values = [];
 
             foreach ($attribute->getAttributeAvs() as $attributeAv) {
-                $attributeAv->setLocale($locale);
-                $values[] = ['id' => (int) $attributeAv->getId(), 'title' => (string) $attributeAv->getTitle()];
+                $values[] = ['id' => (int) $attributeAv->getId(), 'title' => $this->title(static fn (string $in): string => (string) $attributeAv->setLocale($in)->getTitle(), $locale, '#'.$attributeAv->getId())];
             }
 
             if ([] !== $values) {
-                $groups[] = ['title' => (string) $attribute->getTitle(), 'values' => $this->sorted($values)];
+                $groups[] = ['title' => $this->title(static fn (string $in): string => (string) $attribute->setLocale($in)->getTitle(), $locale, '#'.$attribute->getId()), 'values' => $this->sorted($values)];
             }
         }
 
@@ -232,11 +226,27 @@ final readonly class CatalogPriceRuleEditContextBuilder
         $items = [];
 
         foreach (ProductQuery::create()->filterById($productIds, Criteria::IN)->orderByRef()->find() as $product) {
-            $product->setLocale($locale);
-            $items[] = ['id' => (int) $product->getId(), 'ref' => (string) $product->getRef(), 'title' => (string) $product->getTitle()];
+            $items[] = ['id' => (int) $product->getId(), 'ref' => (string) $product->getRef(), 'title' => $this->title(static fn (string $in): string => (string) $product->setLocale($in)->getTitle(), $locale, (string) $product->getRef())];
         }
 
         return $items;
+    }
+
+    /**
+     * The title of a lookup row in the language of the interface, else in the default language of
+     * the shop, else the code of the row: never an empty option.
+     *
+     * @param \Closure(string): string $titleIn
+     */
+    private function title(\Closure $titleIn, string $locale, string $code): string
+    {
+        $title = trim($titleIn($locale));
+        $default = Lang::getDefaultLanguage()->getLocale() ?? 'en_US';
+        if ($title === '' && $default !== $locale) {
+            $title = trim($titleIn($default));
+        }
+
+        return $title !== '' ? $title : $code;
     }
 
     /**

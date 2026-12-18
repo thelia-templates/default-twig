@@ -114,7 +114,7 @@ final readonly class SaleRepository
      *
      * @return list<array{id: int, ref: string, title: string}>
      */
-    public function findProductsInCategories(array $categoryIds, string $locale): array
+    public function findProductsInCategories(array $categoryIds, string $locale, ?string $fallbackLocale = null): array
     {
         if ($categoryIds === []) {
             return [];
@@ -131,11 +131,15 @@ final readonly class SaleRepository
 
         $items = [];
         foreach ($products as $product) {
-            $product->setLocale($locale);
+            // No title in the language asked for: the fallback language, then the reference.
+            $title = trim((string) $product->setLocale($locale)->getTitle());
+            if ($title === '' && null !== $fallbackLocale && $fallbackLocale !== $locale) {
+                $title = trim((string) $product->setLocale($fallbackLocale)->getTitle());
+            }
             $items[] = [
                 'id' => (int) $product->getId(),
                 'ref' => (string) $product->getRef(),
-                'title' => (string) $product->getTitle(),
+                'title' => $title !== '' ? $title : (string) $product->getRef(),
             ];
         }
 

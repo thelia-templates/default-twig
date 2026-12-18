@@ -121,7 +121,7 @@ final class SaleController
         $editLang = $this->editLocale->resolveFromRequest($request);
         $locale = $editLang->getLocale() ?? 'en_US';
         $sale->setLocale($locale);
-        $context = $this->editContextBuilder->build($sale, $locale);
+        $context = $this->editContextBuilder->build($sale, $locale, $request->getLocale());
         $form = $this->formFactory->createNamed('thelia_sale', SaleType::class, $context['form_data'], [
             'can_target_customers' => $context['can_target_customers'],
         ]);
@@ -220,7 +220,7 @@ final class SaleController
 
         $categoryIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query->get('categories', '')))));
 
-        return new JsonResponse(['products' => $this->sales->findProductsInCategories($categoryIds, $this->defaultLocale())]);
+        return new JsonResponse(['products' => $this->sales->findProductsInCategories($categoryIds, $request->getLocale(), $this->defaultLocale())]);
     }
 
     #[Route('/sales/product-attributes/{product_id}', name: 'product-attributes', methods: ['GET'], requirements: ['product_id' => '\d+'])]
@@ -235,7 +235,7 @@ final class SaleController
             explode(',', (string) $request->query->get('selected', '')),
         )));
 
-        $groups = $this->productAttributesProvider->optionsForProduct($product_id, $this->defaultLocale());
+        $groups = $this->productAttributesProvider->optionsForProduct($product_id, $request->getLocale(), $this->defaultLocale());
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/sale/_product_attributes_modal.html.twig', [
             'product_id' => $product_id,

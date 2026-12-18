@@ -142,7 +142,7 @@ final class CatalogPriceRuleController
         $editLang = $this->editLocale->resolveFromRequest($request);
         $locale = $editLang->getLocale() ?? 'en_US';
         $rule->setLocale($locale);
-        $context = $this->editContextBuilder->build($rule, $locale);
+        $context = $this->editContextBuilder->build($rule, $locale, $request->getLocale());
         $form = $this->buildEditForm($context['form_data'], $context['can_target_customers']);
 
         return new Response($this->twig->render(self::EDIT_TEMPLATE, array_merge(
@@ -290,7 +290,7 @@ final class CatalogPriceRuleController
 
         $categoryIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query->get('categories', '')))));
 
-        return new JsonResponse(['products' => $this->sales->findProductsInCategories($categoryIds, $this->defaultLocale())]);
+        return new JsonResponse(['products' => $this->sales->findProductsInCategories($categoryIds, $request->getLocale(), $this->defaultLocale())]);
     }
 
     private function buildCreateForm(string $locale): FormInterface

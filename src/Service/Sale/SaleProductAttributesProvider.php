@@ -28,7 +28,7 @@ final readonly class SaleProductAttributesProvider
      *     avs: list<array{id: int, title: string}>
      * }>
      */
-    public function optionsForProduct(int $productId, string $locale): array
+    public function optionsForProduct(int $productId, string $locale, ?string $fallbackLocale = null): array
     {
         $combinations = AttributeCombinationQuery::create()
             ->useProductSaleElementsQuery()
@@ -58,20 +58,32 @@ final readonly class SaleProductAttributesProvider
             if ($attribute === null) {
                 continue;
             }
-            $attribute->setLocale($locale);
-            $av->setLocale($locale);
-
             $attributeId = (int) $attribute->getId();
             if (!isset($grouped[$attributeId])) {
                 $grouped[$attributeId] = [
-                    'attribute' => ['id' => $attributeId, 'title' => (string) $attribute->getTitle()],
+                    'attribute' => ['id' => $attributeId, 'title' => self::title(static fn (string $in): string => (string) $attribute->setLocale($in)->getTitle(), $locale, $fallbackLocale, '#'.$attributeId)],
                     'avs' => [],
                 ];
             }
-            $grouped[$attributeId]['avs'][] = ['id' => (int) $av->getId(), 'title' => (string) $av->getTitle()];
+            $grouped[$attributeId]['avs'][] = ['id' => (int) $av->getId(), 'title' => self::title(static fn (string $in): string => (string) $av->setLocale($in)->getTitle(), $locale, $fallbackLocale, '#'.$av->getId())];
         }
 
         return array_values($grouped);
+    }
+
+    /**
+     * The title in the language asked for, else in the fallback language, else the code.
+     *
+     * @param \Closure(string): string $titleIn
+     */
+    private static function title(\Closure $titleIn, string $locale, ?string $fallbackLocale, string $code): string
+    {
+        $title = trim($titleIn($locale));
+        if ($title === '' && null !== $fallbackLocale && $fallbackLocale !== $locale) {
+            $title = trim($titleIn($fallbackLocale));
+        }
+
+        return $title !== '' ? $title : $code;
     }
 
     /**

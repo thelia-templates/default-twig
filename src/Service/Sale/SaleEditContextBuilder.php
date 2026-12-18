@@ -23,6 +23,7 @@ use Thelia\Model\Category;
 use Thelia\Model\CategoryQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\CurrencyQuery;
+use Thelia\Model\Lang;
 use Thelia\Model\Sale;
 use Thelia\Model\SaleCustomer;
 use Thelia\Model\SaleProduct;
@@ -58,8 +59,9 @@ final readonly class SaleEditContextBuilder
      *     latest_customers_limit: int
      * }
      */
-    public function build(Sale $sale, string $locale): array
+    public function build(Sale $sale, string $locale, string $interfaceLocale): array
     {
+        $default = $this->defaultLocale();
         $priceOffsets = $sale->getPriceOffsets();
         $selectedCustomerIds = $this->targetedCustomerIds($sale);
         // Names and e-mail addresses are personal data: an admin who may not view the
@@ -74,7 +76,6 @@ final readonly class SaleEditContextBuilder
             if ($product === null) {
                 continue;
             }
-            $product->setLocale($locale);
             $categoryId = (int) $product->getDefaultCategoryId();
             if (!\in_array($categoryId, $selectedCategoryIds, true)) {
                 $selectedCategoryIds[] = $categoryId;
@@ -82,7 +83,7 @@ final readonly class SaleEditContextBuilder
             $selectedProducts[] = [
                 'id' => (int) $product->getId(),
                 'ref' => (string) $product->getRef(),
-                'title' => (string) $product->getTitle(),
+                'title' => $this->title(static fn (string $in): string => (string) $product->setLocale($in)->getTitle(), $interfaceLocale, $default, (string) $product->getRef()),
             ];
         }
 
@@ -105,7 +106,7 @@ final readonly class SaleEditContextBuilder
                 'countdown_mode' => (int) $sale->getCountdownMode(),
                 'countdown_lead_hours' => $sale->getCountdownLeadHours(),
             ],
-            'all_categories' => $this->categoryChoices($locale),
+            'all_categories' => $this->categoryChoices($interfaceLocale, $default),
             'selected_category_ids' => $selectedCategoryIds,
             'selected_products' => $selectedProducts,
             'selected_product_attributes' => $this->productAttributesProvider->selectedForSale($sale),
@@ -125,7 +126,7 @@ final readonly class SaleEditContextBuilder
             'selected_customer_ids' => $selectedCustomerIds,
             // Groups hold no personal data, but the mode is chosen next to the customers one,
             // under the same right: the picker is only built where the audience can be edited.
-            'customer_group_choices' => $canTargetCustomers ? $this->customerGroups->findChoices($locale) : [],
+            'customer_group_choices' => $canTargetCustomers ? $this->customerGroups->findChoices($interfaceLocale) : [],
             'selected_customer_group_ids' => $sale->getCustomerGroupIds(),
             'reserved_for_groups' => Sale::AUDIENCE_MODE_CUSTOMER_GROUPS === (int) $sale->getAudienceMode(),
             'latest_customers_limit' => CustomerChoiceProvider::LATEST_LIMIT,
@@ -135,6 +136,27 @@ final readonly class SaleEditContextBuilder
     public function canTargetCustomers(): bool
     {
         return $this->access->canView(AdminResources::CUSTOMER);
+    }
+
+    /**
+     * The title of a lookup row in the language of the interface, else in the default language of
+     * the shop, else the code of the row: never an empty option.
+     *
+     * @param \Closure(string): string $titleIn
+     */
+    private function title(\Closure $titleIn, string $locale, string $default, string $code): string
+    {
+        $title = trim($titleIn($locale));
+        if ($title === '' && $default !== $locale) {
+            $title = trim($titleIn($default));
+        }
+
+        return $title !== '' ? $title : $code;
+    }
+
+    private function defaultLocale(): string
+    {
+        return Lang::getDefaultLanguage()->getLocale() ?? 'en_US';
     }
 
     /**
@@ -154,13 +176,12 @@ final readonly class SaleEditContextBuilder
     /**
      * @return list<array{id: int, title: string}>
      */
-    private function categoryChoices(string $locale): array
+    private function categoryChoices(string $locale, string $default): array
     {
         $items = [];
         foreach (CategoryQuery::create()->orderByPosition()->find() as $category) {
             \assert($category instanceof Category);
-            $category->setLocale($locale);
-            $items[] = ['id' => (int) $category->getId(), 'title' => (string) $category->getTitle()];
+            $items[] = ['id' => (int) $category->getId(), 'title' => $this->title(static fn (string $in): string => (string) $category->setLocale($in)->getTitle(), $locale, $default, '#'.$category->getId())];
         }
 
         usort($items, static fn (array $a, array $b): int => strcasecmp($a['title'], $b['title']));

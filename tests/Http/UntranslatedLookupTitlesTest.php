@@ -16,6 +16,7 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Model\AddressQuery;
+use Thelia\Model\CatalogPriceRule;
 use Thelia\Model\Category;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Country;
@@ -148,6 +149,110 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         $labels = $crawler->filter('#state-country-filter option, select[name$="[country]"] option')->each(static fn ($option): string => trim($option->text()));
         self::assertContains('States only in the default language', $labels);
         self::assertGreaterThan(1, \count(array_filter($labels, static fn (string $label): bool => $label === 'States only in the default language')), 'The filter and the create form both list it.');
+    }
+
+    public function testTheSaleScreenListsReadInTheInterfaceLanguageWithAFallback(): void
+    {
+        $default = (string) $this->defaultLang->getLocale();
+        $other = (string) $this->otherLang->getLocale();
+        $both = $this->categoryTitled('Sale category default', 'Sale category other');
+        $onlyDefault = $this->categoryTitled('Sale category only default', null);
+        $untitled = $this->categoryTitled(null, null);
+        $taxRule = $this->factory->taxRule();
+        $currency = Currency::getDefaultCurrency();
+
+        $translated = $this->factory->product($both, $taxRule, $currency, ['ref' => 'SALE-BOTH', 'title' => 'Sale product default', 'locale' => $default]);
+        $translated->setLocale($other)->setTitle('Sale product other')->save($this->getPropelConnection());
+        $this->factory->product($both, $taxRule, $currency, ['ref' => 'SALE-DEFAULT', 'title' => 'Sale product only default', 'locale' => $default]);
+        $untitledProduct = $this->factory->product($both, $taxRule, $currency, ['ref' => 'SALE-NONE']);
+        $sale = $this->factory->sale(['locale' => $default]);
+        foreach ([$translated, $untitledProduct] as $product) {
+            $this->factory->saleProduct($sale, $product);
+        }
+
+        $crawler = $this->client->request('GET', '/admin/sale/update/'.$sale->getId().'?lang='.$this->otherLang->getCode().'&edit_language_id='.$this->defaultLang->getId());
+        $categories = $crawler->filter('#sale-categories option')->each(static fn ($option): string => trim($option->text()));
+        self::assertContains('Sale category other', $categories);
+        self::assertNotContains('Sale category default', $categories);
+        self::assertContains('Sale category only default', $categories);
+        self::assertContains('#'.$untitled->getId(), $categories);
+        $selected = $crawler->filter('[data-sale-product-row] label')->each(static fn ($label): string => preg_replace('/\s+/', ' ', trim($label->text())));
+        self::assertContains('SALE-BOTH Sale product other', $selected);
+        self::assertContains('SALE-NONE SALE-NONE', $selected, 'A product with no title anywhere shows its reference.');
+
+        $this->client->request('GET', '/admin/sales/products-by-categories.json?categories='.$both->getId().'&lang='.$this->otherLang->getCode());
+        $titles = array_column((array) json_decode((string) $this->client->getResponse()->getContent(), true)['products'], 'title', 'ref');
+        self::assertSame('Sale product other', $titles['SALE-BOTH']);
+        self::assertSame('Sale product only default', $titles['SALE-DEFAULT']);
+        self::assertSame('SALE-NONE', $titles['SALE-NONE']);
+
+        $attribute = $this->factory->attribute(['locale' => $default, 'title' => 'Sale attribute default']);
+        $attribute->setLocale($other)->setTitle('Sale attribute other')->save($this->getPropelConnection());
+        $withBoth = $this->factory->attributeAv($attribute, ['locale' => $default, 'title' => 'Sale value default']);
+        $withBoth->setLocale($other)->setTitle('Sale value other')->save($this->getPropelConnection());
+        $withDefault = $this->factory->attributeAv($attribute, ['locale' => $default, 'title' => 'Sale value only default']);
+        foreach ([$withBoth, $withDefault] as $value) {
+            $this->factory->attributeCombination($this->factory->productSaleElement($translated), $value);
+        }
+
+        $crawler = $this->client->request('GET', '/admin/sales/product-attributes/'.$translated->getId().'?lang='.$this->otherLang->getCode());
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Sale attribute other', $html);
+        self::assertStringNotContainsString('Sale attribute default', $html);
+        $values = $crawler->filter('.form-check-label')->each(static fn ($label): string => trim($label->text()));
+        self::assertContains('Sale value other', $values);
+        self::assertContains('Sale value only default', $values);
+        self::assertNotContains('Sale value default', $values);
+    }
+
+    public function testTheCatalogPriceRuleScreenListsReadInTheInterfaceLanguageWithAFallback(): void
+    {
+        $default = (string) $this->defaultLang->getLocale();
+        $other = (string) $this->otherLang->getLocale();
+        $both = $this->categoryTitled('Rule category default', 'Rule category other');
+        $this->categoryTitled('Rule category only default', null);
+        $untitled = $this->categoryTitled(null, null);
+        $brand = $this->factory->brand(['locale' => $default, 'title' => 'Rule brand default']);
+        $brand->setLocale($other)->setTitle('Rule brand other')->save($this->getPropelConnection());
+        $this->factory->brand(['locale' => $default, 'title' => 'Rule brand only default']);
+        $template = $this->factory->template(['locale' => $default, 'name' => 'Rule template default']);
+        $template->setLocale($other)->setName('Rule template other')->save($this->getPropelConnection());
+        $feature = $this->factory->feature(['locale' => $default, 'title' => 'Rule feature default']);
+        $feature->setLocale($other)->setTitle('Rule feature other')->save($this->getPropelConnection());
+        $featureValue = $this->factory->featureAv($feature, ['locale' => $default, 'title' => 'Rule feature value default']);
+        $featureValue->setLocale($other)->setTitle('Rule feature value other')->save($this->getPropelConnection());
+        $this->factory->featureAv($feature, ['locale' => $default, 'title' => 'Rule feature value only default']);
+        $product = $this->factory->product($both, $this->factory->taxRule(), Currency::getDefaultCurrency(), ['ref' => 'RULE-NONE']);
+        $rule = $this->factory->catalogPriceRule(['locale' => $default]);
+        $this->factory->catalogPriceRuleCriterion($rule, CatalogPriceRule::CRITERION_PRODUCT, (int) $product->getId());
+
+        $crawler = $this->client->request('GET', '/admin/catalog-price-rule/update/'.$rule->getId().'?lang='.$this->otherLang->getCode().'&edit_language_id='.$this->defaultLang->getId());
+        $options = static fn (string $select) => $crawler->filter('[data-testid="'.$select.'"] option')->each(static fn ($option): string => trim($option->text()));
+
+        $categories = $options('catalog-price-rule-criteria-category');
+        self::assertContains('Rule category other', $categories);
+        self::assertNotContains('Rule category default', $categories);
+        self::assertContains('Rule category only default', $categories);
+        self::assertContains('#'.$untitled->getId(), $categories);
+        $brands = $options('catalog-price-rule-criteria-brand');
+        self::assertContains('Rule brand other', $brands);
+        self::assertNotContains('Rule brand default', $brands);
+        self::assertContains('Rule brand only default', $brands);
+        $templates = $options('catalog-price-rule-criteria-template');
+        self::assertContains('Rule template other', $templates);
+        self::assertNotContains('Rule template default', $templates);
+        $features = $options('catalog-price-rule-criteria-feature-av');
+        self::assertContains('Rule feature value other', $features);
+        self::assertNotContains('Rule feature value default', $features);
+        self::assertContains('Rule feature value only default', $features);
+        $groups = $crawler->filter('[data-testid="catalog-price-rule-criteria-feature-av"] optgroup')->each(static fn ($group): string => (string) $group->attr('label'));
+        self::assertContains('Rule feature other', $groups);
+        self::assertNotContains('Rule feature default', $groups);
+        self::assertStringContainsString('RULE-NONE', $crawler->filter('[data-testid="catalog-price-rule-product-check-'.$product->getId().'"]')->ancestors()->first()->text(), 'A named product with no title shows its reference.');
+
+        $this->client->request('GET', '/admin/catalog-price-rule/products-by-categories.json?categories='.$both->getId().'&lang='.$this->otherLang->getCode());
+        $titles = array_column((array) json_decode((string) $this->client->getResponse()->getContent(), true)['products'], 'title', 'ref');
+        self::assertSame('RULE-NONE', $titles['RULE-NONE']);
     }
 
     public function testTheProductSheetLookupsReadInTheInterfaceLanguageWithAFallback(): void
