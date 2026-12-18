@@ -123,6 +123,7 @@ final class EditLanguageContentTest extends WebIntegrationTestCase
         self::assertSame($this->otherLang->getLocale(), $crawler->filter('input[name="'.$form.'[locale]"]')->attr('value'), 'The dialog saves in the language being edited.');
         self::assertSame('Other variable title', $crawler->filter('input[name="'.$form.'[title]"]')->attr('value'), 'The dialog shows the wording of that language.');
         self::assertSame($this->otherLang->getLocale(), $crawler->filter('input[name="thelia_config_create[locale]"]')->attr('value'), 'A new variable is written in the language being edited.');
+        self::assertGreaterThan(0, \count($crawler->filter('[data-testid="variables-edit-language"] a[href*="edit_language_id="], [data-testid="variables-edit-language"] option')), 'The page offers the language being edited.');
         self::assertStringContainsString('Default variable title', (string) $this->client->getResponse()->getContent(), 'The list itself reads in the interface language.');
     }
 

@@ -35,6 +35,10 @@
             {% endif %}
         </div>
 
+        <div class="mb-3" data-testid="variables-edit-language">
+            {{ component('BoLanguageSwitcher', { currentLanguageId: edit_language_id }) }}
+        </div>
+
         <form action="{{ path('admin.configuration.variables.update-values') }}" method="post" data-testid="variable-update-values-form">
             <input type="hidden" name="_token" value="{{ assignToken() }}">
             {{ component('BoDataTable', {

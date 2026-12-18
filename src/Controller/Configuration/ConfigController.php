@@ -40,6 +40,7 @@ use Thelia\Core\Template\TemplateDefinition;
 use Thelia\Core\Template\TemplateHelperInterface;
 use Thelia\Model\Config;
 use Thelia\Model\ConfigQuery;
+use Thelia\Model\Lang;
 use Thelia\Tools\TokenProvider;
 use Twig\Environment;
 
@@ -245,7 +246,8 @@ final class ConfigController
         $defaultLocale = $this->resolveDefaultLocale();
         $displayLocale = $request?->getLocale() ?? $defaultLocale;
         // The dialogs edit the wording of a variable: it is content, written in the language being edited.
-        $editLocale = $request !== null ? ($this->editLocale->resolveFromRequest($request)->getLocale() ?? $defaultLocale) : $defaultLocale;
+        $editLang = $request !== null ? $this->editLocale->resolveFromRequest($request) : Lang::getDefaultLanguage();
+        $editLocale = $editLang->getLocale() ?? $defaultLocale;
 
         foreach ($configs as $config) {
             $rows[] = $this->configToRow($config, $displayLocale, $defaultLocale);
@@ -261,6 +263,7 @@ final class ConfigController
             'rows' => $rows,
             'edit_forms' => $editForms,
             'create_form' => $createForm->createView(),
+            'edit_language_id' => (int) $editLang->getId(),
             'sort_field' => $sort->field,
             'sort_direction' => $sort->direction,
         ];
