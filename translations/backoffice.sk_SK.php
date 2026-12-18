@@ -64,7 +64,7 @@ return [
     'Active' => 'Aktívny',
     'Active filters:' => 'Aktívne filtre:',
     'Add' => 'Pridať',
-    'Add a attribute value' => 'Pridať hodnotu vlastnosti',
+    'Add an attribute value' => 'Pridať hodnotu vlastnosti',
     'Add a combination' => 'Pridať kombináciu',
     'Add a condition' => 'Pridať podmienku',
     'Add a customer title' => 'Pridať titul zákazníka',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Obchod už neponúka prihlásenie na odber newslettera. Existujúci odberatelia zostávajú zachovaní.',
     'Newsletter sign-up switch' => 'Prepínač prihlásenia na odber newslettera',
     'The state asked for the newsletter is not valid.' => 'Požadovaný stav newslettera nie je platný.',
+    'Export: %name%' => 'Export: %name%',
+    'Export name' => 'Export',
+    'Import: %name%' => 'Import: %name%',
+    'Import name' => 'Import',
 ];

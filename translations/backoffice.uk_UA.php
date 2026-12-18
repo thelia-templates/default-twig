@@ -64,7 +64,7 @@ return [
     'Active' => 'Активний',
     'Active filters:' => 'Активні фільтри:',
     'Add' => 'Додати',
-    'Add a attribute value' => 'Додати значення атрибута',
+    'Add an attribute value' => 'Додати значення атрибута',
     'Add a combination' => 'Додати комбінацію',
     'Add a condition' => 'Додати умову',
     'Add a customer title' => 'Додати звертання до клієнта',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Магазин більше не пропонує підписку на розсилку. Наявні підписники зберігаються.',
     'Newsletter sign-up switch' => 'Перемикач підписки на розсилку',
     'The state asked for the newsletter is not valid.' => 'Запитаний стан розсилки недійсний.',
+    'Export: %name%' => 'Експорт: %name%',
+    'Export name' => 'Експорт',
+    'Import: %name%' => 'Імпорт: %name%',
+    'Import name' => 'Імпорт',
 ];

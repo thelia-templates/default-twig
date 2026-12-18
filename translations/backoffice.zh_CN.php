@@ -64,7 +64,7 @@ return [
     'Active' => '激活',
     'Active filters:' => '活跃筛选条件：',
     'Add' => '添加',
-    'Add a attribute value' => '添加属性值',
+    'Add an attribute value' => '添加属性值',
     'Add a combination' => '添加组合',
     'Add a condition' => '添加条件',
     'Add a customer title' => '添加客户称谓',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => '商店不再提供电子报订阅。现有订阅者将保留。',
     'Newsletter sign-up switch' => '电子报订阅开关',
     'The state asked for the newsletter is not valid.' => '电子报所请求的状态无效。',
+    'Export: %name%' => '导出: %name%',
+    'Export name' => '导出',
+    'Import: %name%' => '导入: %name%',
+    'Import name' => '导入',
 ];

@@ -64,7 +64,7 @@ return [
     'Active' => 'Aktif',
     'Active filters:' => 'Aktif filtreler:',
     'Add' => 'Ekle',
-    'Add a attribute value' => 'Bir öznitelik değeri ekle',
+    'Add an attribute value' => 'Bir öznitelik değeri ekle',
     'Add a combination' => 'Bir kombinasyon ekle',
     'Add a condition' => 'Bir koşulu ekleyin',
     'Add a customer title' => 'Müşteri unvanı ekle',
@@ -1486,4 +1486,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Mağaza artık bülten kaydı sunmuyor. Mevcut aboneler korunur.',
     'Newsletter sign-up switch' => 'Bülten kaydı anahtarı',
     'The state asked for the newsletter is not valid.' => 'Bülten için istenen durum geçerli değil.',
+    'Export: %name%' => 'Dışa aktarma: %name%',
+    'Export name' => 'Dışa aktarma',
+    'Import: %name%' => 'İçe aktarma: %name%',
+    'Import name' => 'İçe aktarma',
 ];

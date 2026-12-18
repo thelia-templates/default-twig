@@ -71,7 +71,7 @@ return [
     'Active' => 'Activado',
     'Active filters:' => 'Filtros activos:',
     'Add' => 'Añadir',
-    'Add a attribute value' => 'Añadir un valor de atributo',
+    'Add an attribute value' => 'Añadir un valor de atributo',
     'Add a combination' => 'Añadir una combinación',
     'Add a condition' => 'Añadir una condición',
     'Add a customer title' => 'Añadir un título de cliente',
@@ -1736,4 +1736,8 @@ return [
     'the customer account' => 'la cuenta de cliente',
     'the shipping account' => 'la cuenta de envío',
     'the accounts of the tax rates' => 'las cuentas de los tipos de impuesto',
+    'Export: %name%' => 'Exportar: %name%',
+    'Export name' => 'Exportar',
+    'Import: %name%' => 'importar: %name%',
+    'Import name' => 'importar',
 ];

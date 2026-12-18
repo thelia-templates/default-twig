@@ -64,7 +64,7 @@ return [
     'Active' => 'Активен',
     'Active filters:' => 'Активные фильтры:',
     'Add' => 'Добавить',
-    'Add a attribute value' => 'Добавить значение атрибута',
+    'Add an attribute value' => 'Добавить значение атрибута',
     'Add a combination' => 'Добавить комбинацию',
     'Add a condition' => 'Добавить условие',
     'Add a customer title' => 'Добавить обращение',
@@ -1642,4 +1642,8 @@ return [
     'the customer account' => 'счёт клиента',
     'the shipping account' => 'счёт доставки',
     'the accounts of the tax rates' => 'счета налоговых ставок',
+    'Export: %name%' => 'Экспорт: %name%',
+    'Export name' => 'Экспорт',
+    'Import: %name%' => 'Импорт: %name%',
+    'Import name' => 'Импорт',
 ];

@@ -1,6 +1,6 @@
 {% extends '@BackOfficeDefaultTwig/base.html.twig' %}
 
-{% block title %}{{ 'Export'|trans }} : {{ export.title }}{% endblock %}
+{% block title %}{{ 'Export: %name%'|trans({'%name%': export.title}) }}{% endblock %}
 {% block body_testid %}export-edit{% endblock %}
 
 {% block breadcrumb %}
@@ -9,7 +9,7 @@
             <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
             <li class="breadcrumb-item"><a href="{{ path('admin.tools.index') }}">{{ 'Tools'|trans }}</a></li>
             <li class="breadcrumb-item"><a href="{{ path('export.list') }}">{{ 'Exports'|trans }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ 'Export'|trans }} : {{ export.title }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Export: %name%'|trans({'%name%': export.title}) }}</li>
         </ol>
     </nav>
 {% endblock %}
@@ -19,7 +19,7 @@
          data-controller="bo-export-form"
          data-bo-export-form-active-class="show">
 
-        <h1 class="h3 mb-3">{{ 'Export'|trans }} : {{ export.title }}</h1>
+        <h1 class="h3 mb-3">{{ 'Export: %name%'|trans({'%name%': export.title}) }}</h1>
 
         <form method="post" action="{{ path('export.process', { id: export_id }) }}" enctype="multipart/form-data" data-testid="export-form">
             <input type="hidden" name="_token" value="{{ assignToken() }}">

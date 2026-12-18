@@ -2,7 +2,7 @@
 
 {% set import_title = job.import ? job.import.title : 'Import'|trans %}
 
-{% block title %}{{ 'Import'|trans }} : {{ import_title }}{% endblock %}
+{% block title %}{{ 'Import: %name%'|trans({'%name%': import_title}) }}{% endblock %}
 {% block body_testid %}import-job{% endblock %}
 
 {% block head_extra %}
@@ -27,7 +27,7 @@
     {% import '@BackOfficeDefaultTwig/fragments/_job_status.html.twig' as job_status %}
 
     <div class="container-fluid" data-testid="import-job-page" data-import-job-status="{{ job.status }}">
-        <h1 class="h3 mb-3">{{ 'Import'|trans }} : {{ import_title }}</h1>
+        <h1 class="h3 mb-3">{{ 'Import: %name%'|trans({'%name%': import_title}) }}</h1>
 
         <div class="card">
             <div class="card-body" role="status">

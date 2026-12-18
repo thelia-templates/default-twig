@@ -64,7 +64,7 @@ return [
     'Active' => 'Aktív',
     'Active filters:' => 'Aktív szűrők:',
     'Add' => 'Hozzáad',
-    'Add a attribute value' => 'Tulajdonságérték hozzáadása',
+    'Add an attribute value' => 'Tulajdonságérték hozzáadása',
     'Add a combination' => 'Variáció hozzáadása',
     'Add a condition' => 'Feltétel hozzáadása',
     'Add a customer title' => 'Ügyfél megszólítás hozzáadása',
@@ -1486,4 +1486,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'A bolt már nem kínál hírlevél-feliratkozást. A meglévő feliratkozók megmaradnak.',
     'Newsletter sign-up switch' => 'Hírlevél-feliratkozás kapcsolója',
     'The state asked for the newsletter is not valid.' => 'A hírlevélhez kért állapot érvénytelen.',
+    'Export: %name%' => 'Exportálás: %name%',
+    'Export name' => 'Exportálás',
+    'Import: %name%' => 'Importálás: %name%',
+    'Import name' => 'Importálás',
 ];

@@ -64,7 +64,7 @@ return [
     'Active' => 'Aktywny',
     'Active filters:' => 'Aktywne filtry:',
     'Add' => 'Dodaj',
-    'Add a attribute value' => 'Dodaj wartość atrybutu',
+    'Add an attribute value' => 'Dodaj wartość atrybutu',
     'Add a combination' => 'Dodaj kombinację',
     'Add a condition' => 'Dodaj warunek',
     'Add a customer title' => 'Dodaj tytuł klienta',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Sklep nie oferuje już zapisu do newslettera. Dotychczasowi subskrybenci są zachowani.',
     'Newsletter sign-up switch' => 'Przełącznik zapisu do newslettera',
     'The state asked for the newsletter is not valid.' => 'Żądany stan newslettera jest nieprawidłowy.',
+    'Export: %name%' => 'Eksport: %name%',
+    'Export name' => 'Eksport',
+    'Import: %name%' => 'Import: %name%',
+    'Import name' => 'Import',
 ];

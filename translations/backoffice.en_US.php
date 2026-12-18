@@ -1856,6 +1856,7 @@ return [
     'all pages' => 'all pages',
     'The number of days must be between 1 and %max%: %default% days applied.' => 'The number of days must be between 1 and %max%: %default% days applied.',
     'Sales rep' => 'Sales rep',
+    'Offered line' => 'Offered',
     'VIEW' => 'View',
     'CREATE' => 'Create',
     'UPDATE' => 'Update',

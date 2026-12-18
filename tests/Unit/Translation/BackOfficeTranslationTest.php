@@ -50,25 +50,25 @@ final class BackOfficeTranslationTest extends TestCase
 
     /** The texts each catalogue lacks, as measured when it was last changed. */
     private const KNOWN_GAPS = [
-        'ar_SA' => 3156,
-        'cs_CZ' => 3008,
-        'de_DE' => 2884,
-        'el_GR' => 3156,
-        'es_ES' => 2936,
-        'fa_IR' => 3156,
-        'he_IL' => 3156,
-        'hu_HU' => 3156,
-        'id_ID' => 3156,
-        'it_IT' => 2936,
-        'nl_NL' => 3007,
-        'pl_PL' => 3156,
-        'pt_BR' => 3155,
-        'pt_PT' => 3155,
-        'ru_RU' => 3008,
-        'sk_SK' => 3156,
-        'tr_TR' => 3156,
-        'uk_UA' => 3156,
-        'zh_CN' => 3156,
+        'ar_SA' => 3157,
+        'cs_CZ' => 3009,
+        'de_DE' => 2885,
+        'el_GR' => 3157,
+        'es_ES' => 2937,
+        'fa_IR' => 3157,
+        'he_IL' => 3157,
+        'hu_HU' => 3157,
+        'id_ID' => 3157,
+        'it_IT' => 2937,
+        'nl_NL' => 3008,
+        'pl_PL' => 3157,
+        'pt_BR' => 3156,
+        'pt_PT' => 3156,
+        'ru_RU' => 3009,
+        'sk_SK' => 3157,
+        'tr_TR' => 3157,
+        'uk_UA' => 3157,
+        'zh_CN' => 3157,
     ];
 
     #[DataProvider('catalogues')]
@@ -258,6 +258,44 @@ final class BackOfficeTranslationTest extends TestCase
             'short',
             'long',
         ]));
+    }
+
+    /**
+     * The French values that read wrong in their screen, and the texts split in two because one
+     * word served two meanings. A value read from the catalogue itself, so that one is not
+     * changed back without a word.
+     */
+    #[DataProvider('reviewedFrenchTexts')]
+    public function testTheReviewedFrenchTextsAreRight(string $text, string $french): void
+    {
+        $catalogue = require self::root().'/translations/backoffice.fr_FR.php';
+
+        self::assertSame($french, $catalogue[$text] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function reviewedFrenchTexts(): iterable
+    {
+        yield 'Long form, next to the short form' => ['Long form', 'Forme longue'];
+        yield 'a status is feminine' => ['Refunded', 'Remboursée'];
+        yield 'the end of a delivery slot' => ['To', 'À'];
+        yield 'a sale unit is masculine' => ['inactive sale unit', 'inactif'];
+        yield 'attributes are called variations' => ['Attributes', 'Déclinaisons'];
+        yield 'the source text is English' => ['Add an attribute value', 'Ajouter une valeur de déclinaison'];
+        yield 'an accent' => ['Edit order address', 'Modifier l\'adresse de commande'];
+        yield 'a failed job is a task' => ['Delete this failed job? It can no longer be replayed.', 'Supprimer cette tâche en échec ? Elle ne pourra plus être rejouée.'];
+        yield 'the end of the period of a log filter' => ['Started until', 'Commencé au plus tard le'];
+        yield 'a sale is a promotion' => ['Customer groups this sale is reserved for', 'Groupes de clients auxquels cette promotion est réservée'];
+        yield 'a free cart line' => ['Offered line', 'Offert'];
+        yield 'the kind of relation stays' => ['Offered', 'Proposé'];
+        yield 'an export title' => ['Export: %name%', 'Export : %name%'];
+        yield 'an import title' => ['Import: %name%', 'Import : %name%'];
+        yield 'the verb of a button stays' => ['Export', 'Exporter'];
+        yield 'the name column of the exports' => ['Export name', 'Nom de l\'export'];
+        yield 'the states are regions too' => ['States', 'États/régions'];
+        yield 'a state' => ['This state is online', 'Cet état/région est en ligne'];
     }
 
     /**

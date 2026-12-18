@@ -30,7 +30,7 @@
                             {{ safe_hook('imports.row', { category: category.id|default(null) }) }}
 
                             {% set columns = [
-                                column_html('title_html', 'Import'|trans),
+                                column_html('title_html', 'Import name'|trans),
                                 column_actions(),
                             ] %}
 

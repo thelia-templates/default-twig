@@ -65,7 +65,7 @@ return [
     'Active' => 'Aktiv',
     'Active filters:' => 'Aktive Filter:',
     'Add' => 'Hinzufügen',
-    'Add a attribute value' => 'Einen Attributwert hinzufügen',
+    'Add an attribute value' => 'Einen Attributwert hinzufügen',
     'Add a combination' => 'Eine Kombination hinzufügen',
     'Add a condition' => 'Eine Bedingung hinzufügen',
     'Add a customer title' => 'Eine Kundenanrede hinzufügen',
@@ -1785,4 +1785,8 @@ return [
     'The draft is saved: the totals are up to date.' => 'Der Entwurf ist gespeichert: die Summen sind aktuell.',
     'The draft could not be saved. What you typed is still on the screen.' => 'Der Entwurf konnte nicht gespeichert werden. Ihre Eingaben bleiben auf dem Bildschirm.',
     'Discount granted on the lines' => 'Gewährter Rabatt auf die Positionen',
+    'Export: %name%' => 'Exportieren: %name%',
+    'Export name' => 'Exportieren',
+    'Import: %name%' => 'Import: %name%',
+    'Import name' => 'Import',
 ];

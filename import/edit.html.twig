@@ -1,6 +1,6 @@
 {% extends '@BackOfficeDefaultTwig/base.html.twig' %}
 
-{% block title %}{{ 'Import'|trans }} : {{ import.title }}{% endblock %}
+{% block title %}{{ 'Import: %name%'|trans({'%name%': import.title}) }}{% endblock %}
 {% block body_testid %}import-edit{% endblock %}
 
 {% block breadcrumb %}
@@ -9,14 +9,14 @@
             <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
             <li class="breadcrumb-item"><a href="{{ path('admin.tools.index') }}">{{ 'Tools'|trans }}</a></li>
             <li class="breadcrumb-item"><a href="{{ path('import.list') }}">{{ 'Imports'|trans }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ 'Import'|trans }} : {{ import.title }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Import: %name%'|trans({'%name%': import.title}) }}</li>
         </ol>
     </nav>
 {% endblock %}
 
 {% block content %}
     <div class="container-fluid" data-testid="import-edit-page">
-        <h1 class="h3 mb-3">{{ 'Import'|trans }} : {{ import.title }}</h1>
+        <h1 class="h3 mb-3">{{ 'Import: %name%'|trans({'%name%': import.title}) }}</h1>
 
         <form method="post" action="{{ path('import.process', { id: import_id }) }}" enctype="multipart/form-data" data-testid="import-form">
             <input type="hidden" name="_token" value="{{ assignToken() }}">

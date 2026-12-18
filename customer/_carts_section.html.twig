@@ -16,7 +16,7 @@
                 ? '<a href="' ~ line.productUrl|e ~ '" class="link-primary text-decoration-none" data-testid="customer-current-cart-product-link">' ~ line.title|e ~ '</a>'
                 : line.title|e %}
             {% if line.isOffered %}
-                {% set title_html = title_html ~ ' <span class="badge text-bg-success-subtle text-success-emphasis">' ~ 'Offered'|trans|e ~ '</span>' %}
+                {% set title_html = title_html ~ ' <span class="badge text-bg-success-subtle text-success-emphasis">' ~ 'Offered line'|trans|e ~ '</span>' %}
             {% elseif line.isPromo %}
                 {% set title_html = title_html ~ ' <span class="badge text-bg-warning-subtle text-warning-emphasis">' ~ 'Promo'|trans|e ~ '</span>' %}
             {% endif %}

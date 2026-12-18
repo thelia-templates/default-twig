@@ -64,7 +64,7 @@ return [
     'Active' => 'פעיל',
     'Active filters:' => 'מסננים פעילים:',
     'Add' => 'הוסף',
-    'Add a attribute value' => 'הוסף ערך מאפיין',
+    'Add an attribute value' => 'הוסף ערך מאפיין',
     'Add a combination' => 'הוסף שילוב',
     'Add a condition' => 'הוסף תנאי',
     'Add a customer title' => 'הוסף תואר לקוח',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'החנות כבר אינה מציעה הרשמה לניוזלטר. המנויים הקיימים נשמרים.',
     'Newsletter sign-up switch' => 'מתג ההרשמה לניוזלטר',
     'The state asked for the newsletter is not valid.' => 'המצב שהתבקש עבור הניוזלטר אינו תקין.',
+    'Export: %name%' => 'ייצוא: %name%',
+    'Export name' => 'ייצוא',
+    'Import: %name%' => 'ייבוא: %name%',
+    'Import name' => 'ייבוא',
 ];

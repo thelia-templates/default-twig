@@ -64,7 +64,7 @@ return [
     'Active' => 'Actief',
     'Active filters:' => 'Actieve filters:',
     'Add' => 'Toevoegen',
-    'Add a attribute value' => 'Een attribuutwaarde toevoegen',
+    'Add an attribute value' => 'Een attribuutwaarde toevoegen',
     'Add a combination' => 'Een combinatie toevoegen',
     'Add a condition' => 'Een voorwaarde toevoegen',
     'Add a customer title' => 'Een aanhef toevoegen',
@@ -1642,4 +1642,8 @@ return [
     'the customer account' => 'de klantrekening',
     'the shipping account' => 'de verzendrekening',
     'the accounts of the tax rates' => 'de rekeningen van de belastingtarieven',
+    'Export: %name%' => 'Exporteren: %name%',
+    'Export name' => 'Exporteren',
+    'Import: %name%' => 'Importeren: %name%',
+    'Import name' => 'Importeren',
 ];

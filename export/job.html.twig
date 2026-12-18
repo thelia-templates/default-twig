@@ -2,7 +2,7 @@
 
 {% set export_title = job.export ? job.export.title : 'Export'|trans %}
 
-{% block title %}{{ 'Export'|trans }} : {{ export_title }}{% endblock %}
+{% block title %}{{ 'Export: %name%'|trans({'%name%': export_title}) }}{% endblock %}
 {% block body_testid %}export-job{% endblock %}
 
 {% block head_extra %}
@@ -27,7 +27,7 @@
     {% import '@BackOfficeDefaultTwig/fragments/_job_status.html.twig' as job_status %}
 
     <div class="container-fluid" data-testid="export-job-page" data-export-job-status="{{ job.status }}">
-        <h1 class="h3 mb-3">{{ 'Export'|trans }} : {{ export_title }}</h1>
+        <h1 class="h3 mb-3">{{ 'Export: %name%'|trans({'%name%': export_title}) }}</h1>
 
         <div class="card">
             <div class="card-body" role="status">

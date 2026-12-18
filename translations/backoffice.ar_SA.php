@@ -64,7 +64,7 @@ return [
     'Active' => 'مفعل',
     'Active filters:' => 'الفلاتر النشطة:',
     'Add' => 'اضافة',
-    'Add a attribute value' => 'إضافة قيمة خاصية',
+    'Add an attribute value' => 'إضافة قيمة خاصية',
     'Add a combination' => 'إضافة مجموعة',
     'Add a condition' => 'إضافة شرط',
     'Add a customer title' => 'إضافة لقب للعميل',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'لم يعد المتجر يتيح التسجيل في النشرة البريدية. يتم الاحتفاظ بالمشتركين الحاليين.',
     'Newsletter sign-up switch' => 'مفتاح التسجيل في النشرة البريدية',
     'The state asked for the newsletter is not valid.' => 'الحالة المطلوبة للنشرة البريدية غير صالحة.',
+    'Export: %name%' => 'تصدير: %name%',
+    'Export name' => 'تصدير',
+    'Import: %name%' => 'استيراد: %name%',
+    'Import name' => 'استيراد',
 ];

@@ -64,7 +64,7 @@ return [
     'Active' => 'Aktivní',
     'Active filters:' => 'Aktivní filtry:',
     'Add' => 'Přidat',
-    'Add a attribute value' => 'Přidat hodnotu atributu',
+    'Add an attribute value' => 'Přidat hodnotu atributu',
     'Add a combination' => 'Přidat kombinaci',
     'Add a condition' => 'Přidat podmínku',
     'Add a customer title' => 'Přidat oslovení zákazníka',
@@ -1641,4 +1641,8 @@ return [
     'the customer account' => 'účet zákazníka',
     'the shipping account' => 'účet dopravy',
     'the accounts of the tax rates' => 'účty daňových sazeb',
+    'Export: %name%' => 'Export: %name%',
+    'Export name' => 'Export',
+    'Import: %name%' => 'Import: %name%',
+    'Import name' => 'Import',
 ];

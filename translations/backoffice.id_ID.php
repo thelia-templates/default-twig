@@ -64,7 +64,7 @@ return [
     'Active' => 'Aktif',
     'Active filters:' => 'Filter aktif:',
     'Add' => 'Tambah',
-    'Add a attribute value' => 'Tambah nilai atribut',
+    'Add an attribute value' => 'Tambah nilai atribut',
     'Add a combination' => 'Tambah kombinasi',
     'Add a condition' => 'Tambahkan kondisi',
     'Add a customer title' => 'Tambah gelar pelanggan',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Toko tidak lagi menawarkan pendaftaran newsletter. Pelanggan yang ada tetap dipertahankan.',
     'Newsletter sign-up switch' => 'Sakelar pendaftaran newsletter',
     'The state asked for the newsletter is not valid.' => 'Status yang diminta untuk newsletter tidak valid.',
+    'Export: %name%' => 'Ekspor: %name%',
+    'Export name' => 'Ekspor',
+    'Import: %name%' => 'Impor: %name%',
+    'Import name' => 'Impor',
 ];

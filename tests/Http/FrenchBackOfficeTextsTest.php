@@ -16,13 +16,14 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Model\ConfigQuery;
+use Thelia\Model\ExportQuery;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
 /**
- * Screens a French administrator reads: the dialogs and the columns that fell back to English
- * or to a raw code.
+ * Screens a French administrator reads: the dialogs and the columns that fell back to English or
+ * to a raw code, the messages that carry a variable, and the titles that join a word and a name.
  */
 final class FrenchBackOfficeTextsTest extends WebIntegrationTestCase
 {
@@ -105,5 +106,29 @@ final class FrenchBackOfficeTextsTest extends WebIntegrationTestCase
         $this->client->followRedirect();
 
         self::assertStringContainsString('Le titre court ne doit pas dépasser 10 caractères.', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testAnExportTitleJoinsItsWordAndItsNameTheWayTheLanguageDoes(): void
+    {
+        $export = ExportQuery::create()->findOneByRef('thelia.export.prices');
+        self::assertNotNull($export);
+        $name = (string) $export->setLocale('fr_FR')->getTitle();
+
+        $crawler = $this->client->request('GET', '/admin/export/'.$export->getId().'?lang=fr');
+        self::assertSame('Export : '.$name, trim($crawler->filter('h1')->first()->text()), 'French puts a space before the colon.');
+
+        $crawler = $this->client->request('GET', '/admin/export/'.$export->getId().'?lang=en');
+        self::assertMatchesRegularExpression('/^Export: \S/', trim($crawler->filter('h1')->first()->text()), 'English does not.');
+    }
+
+    public function testTheStatusColumnOfTheCatalogPriceRulesIsNotCalledAState(): void
+    {
+        $this->factory->catalogPriceRule();
+
+        $crawler = $this->client->request('GET', '/admin/catalog-price-rule?lang=fr');
+        $headers = array_map('trim', $crawler->filter('table thead th')->each(static fn ($th): string => $th->text()));
+
+        self::assertContains('État', $headers);
+        self::assertNotContains('État/région', $headers);
     }
 }

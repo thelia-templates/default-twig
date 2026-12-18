@@ -64,7 +64,7 @@ return [
     'Active' => 'فعال',
     'Active filters:' => 'فیلترهای فعال:',
     'Add' => 'ﺍﻓﺰﻭﺩﻥ',
-    'Add a attribute value' => 'افزودن مقدار خصوصیت',
+    'Add an attribute value' => 'افزودن مقدار خصوصیت',
     'Add a combination' => 'افزودن ترکیب',
     'Add a condition' => 'اضافه کردن یک شرط',
     'Add a customer title' => 'افزودن عنوان مشتری',
@@ -1486,4 +1486,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'فروشگاه دیگر ثبت‌نام در خبرنامه را ارائه نمی‌دهد. مشترکان فعلی حفظ می‌شوند.',
     'Newsletter sign-up switch' => 'کلید ثبت‌نام در خبرنامه',
     'The state asked for the newsletter is not valid.' => 'وضعیت درخواستی برای خبرنامه معتبر نیست.',
+    'Export: %name%' => 'خروجی گرفتن: %name%',
+    'Export name' => 'خروجی گرفتن',
+    'Import: %name%' => 'درون ریزی: %name%',
+    'Import name' => 'درون ریزی',
 ];

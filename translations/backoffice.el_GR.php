@@ -64,7 +64,7 @@ return [
     'Active' => 'Ενεργό',
     'Active filters:' => 'Ενεργά φίλτρα:',
     'Add' => 'Προσθήκη',
-    'Add a attribute value' => 'Προσθήκη τιμής χαρακτηριστικού',
+    'Add an attribute value' => 'Προσθήκη τιμής χαρακτηριστικού',
     'Add a combination' => 'Προσθήκη συνδυασμού',
     'Add a condition' => 'Προσθήκη συνθήκης',
     'Add a customer title' => 'Προσθήκη τίτλου πελάτη',
@@ -1485,4 +1485,8 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Το κατάστημα δεν προσφέρει πλέον εγγραφή στο ενημερωτικό δελτίο. Οι υπάρχοντες συνδρομητές διατηρούνται.',
     'Newsletter sign-up switch' => 'Διακόπτης εγγραφής στο ενημερωτικό δελτίο',
     'The state asked for the newsletter is not valid.' => 'Η κατάσταση που ζητήθηκε για το ενημερωτικό δελτίο δεν είναι έγκυρη.',
+    'Export: %name%' => 'Εξαγωγή: %name%',
+    'Export name' => 'Εξαγωγή',
+    'Import: %name%' => 'Εισαγωγή: %name%',
+    'Import name' => 'Εισαγωγή',
 ];
