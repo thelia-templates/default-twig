@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Service\Admin;
 
 use BackOfficeDefaultTwigBundle\Repository\DataTransferRepository;
+use Symfony\Component\HttpFoundation\Request;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Messenger\Monitoring\BackgroundJobsMonitor;
@@ -39,8 +40,10 @@ final readonly class BackgroundJobsScreen
     /**
      * @return array<string, mixed>
      */
-    public function view(): array
+    public function view(?Request $request = null): array
     {
+        // The titles of the exports and imports are read in the language the administrator edits in.
+        $locale = $this->repository->editLocale($request);
         $authorId = $this->jobAccess->currentAdminId();
         $everyAuthor = $this->jobAccess->isSuperAdministrator();
 
@@ -52,8 +55,8 @@ final readonly class BackgroundJobsScreen
             'failed_recurring_tasks' => $this->recurringTaskFailures->all(),
             // An export or an import is the business of whoever asked for it, and of the
             // super-administrators: the lists show nothing else.
-            'recent_exports' => $this->repository->findRecentExportJobs(self::RECENT_JOBS, $authorId, $everyAuthor),
-            'recent_imports' => $this->repository->findRecentImportJobs(self::RECENT_JOBS, $authorId, $everyAuthor),
+            'recent_exports' => $this->repository->findRecentExportJobs(self::RECENT_JOBS, $authorId, $everyAuthor, $locale),
+            'recent_imports' => $this->repository->findRecentImportJobs(self::RECENT_JOBS, $authorId, $everyAuthor, $locale),
             // Asked without an audit entry: the screen adapts, nobody tried anything.
             'can_retry' => $this->access->can(AdminResources::BACKGROUND_JOBS, AccessManager::UPDATE),
             'can_delete' => $this->access->can(AdminResources::BACKGROUND_JOBS, AccessManager::DELETE),

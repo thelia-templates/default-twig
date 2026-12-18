@@ -136,13 +136,15 @@ final readonly class DataTransferRepository
     }
 
     /**
-     * The last jobs of every administrator, or of one only.
+     * The last jobs of every administrator, or of one only, each with the title of its export in
+     * the given language (the language the administrator edits in); the shop's default language
+     * stands in for a export that has no title there.
      *
      * @return list<ExportJob>
      */
-    public function findRecentExportJobs(int $limit, ?int $authorId = null, bool $everyAuthor = false): array
+    public function findRecentExportJobs(int $limit, ?int $authorId = null, bool $everyAuthor = false, ?string $locale = null): array
     {
-        $locale = $this->defaultLocale();
+        $locale ??= $this->defaultLocale();
         // The export and its title come with each job: one query for the list.
         $query = ExportJobQuery::create()
             ->joinWithExport()
@@ -161,20 +163,22 @@ final readonly class DataTransferRepository
         $jobs = self::listOf($query->find());
 
         foreach ($jobs as $job) {
-            $job->getExport()->setLocale($locale);
+            $this->showIn($job->getExport(), $locale);
         }
 
         return $jobs;
     }
 
     /**
-     * The last jobs of every administrator, or of one only.
+     * The last jobs of every administrator, or of one only, each with the title of its import in
+     * the given language (the language the administrator edits in); the shop's default language
+     * stands in for a import that has no title there.
      *
      * @return list<ImportJob>
      */
-    public function findRecentImportJobs(int $limit, ?int $authorId = null, bool $everyAuthor = false): array
+    public function findRecentImportJobs(int $limit, ?int $authorId = null, bool $everyAuthor = false, ?string $locale = null): array
     {
-        $locale = $this->defaultLocale();
+        $locale ??= $this->defaultLocale();
         // The import and its title come with each job: one query for the list.
         $query = ImportJobQuery::create()
             ->joinWithImport()
@@ -193,7 +197,7 @@ final readonly class DataTransferRepository
         $jobs = self::listOf($query->find());
 
         foreach ($jobs as $job) {
-            $job->getImport()->setLocale($locale);
+            $this->showIn($job->getImport(), $locale);
         }
 
         return $jobs;

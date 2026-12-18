@@ -61,13 +61,13 @@ final readonly class BackgroundJobsController
     }
 
     #[Route('', name: '', methods: ['GET'])]
-    public function index(): Response
+    public function index(Request $request): Response
     {
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::VIEW)) {
             return $denied;
         }
 
-        return new Response($this->twig->render('@BackOfficeDefaultTwig/configuration/background-jobs/index.html.twig', $this->screen->view()));
+        return new Response($this->twig->render('@BackOfficeDefaultTwig/configuration/background-jobs/index.html.twig', $this->screen->view($request)));
     }
 
     #[Route('/{id}/retry', name: '.retry', methods: ['POST'])]
