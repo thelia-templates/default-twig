@@ -127,7 +127,7 @@ final class ProductController
         $filters = ProductFilters::fromRequest($request);
         $locale = $request->getLocale();
         $editLocale = $this->editLocaleOf($request);
-        $categories = $this->categoryChoices($editLocale);
+        $categories = $this->categoryChoices($locale);
 
         return new Response($this->twig->render(self::LIST_TEMPLATE, array_merge(
             $this->paginatedRows($filters, $page, $request->getLocale()),
@@ -142,7 +142,7 @@ final class ProductController
                 'allow_manual_ordering' => $filters->allowsManualOrdering(),
                 'create_form' => $this->buildCreateForm($editLocale)->createView(),
                 'clone_form' => $this->buildCloneForm()->createView(),
-                'available_categories' => $categories,
+                'available_categories' => $this->categoryChoices($editLocale),
                 'available_currencies' => $this->currencyChoices(),
                 'available_tax_rules' => $this->taxRuleChoices($request->getLocale()),
                 'can_price_from_cost' => $this->margins->mayPriceFromCost(),

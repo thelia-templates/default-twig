@@ -89,7 +89,7 @@ final class AddressController
             return new RedirectResponse($this->urls->generate('admin.customers'));
         }
 
-        $form = $this->buildUpdateForm($this->addressToFormData($address));
+        $form = $this->buildUpdateForm($request->getLocale(), $this->addressToFormData($address));
 
         return new Response($this->twig->render(self::EDIT_TEMPLATE, [
             'form' => $form->createView(),
@@ -105,7 +105,7 @@ final class AddressController
             return $denied;
         }
 
-        $form = $this->buildCreateForm();
+        $form = $this->buildCreateForm($request->getLocale());
         $customerId = (int) ($request->request->all(self::CREATE_FORM_NAME)['customer_id'] ?? 0);
         $this->portfolio->assertReaches($customerId);
 
@@ -156,7 +156,7 @@ final class AddressController
             $this->portfolio->assertReaches((int) $address->getCustomerId());
         }
         $customerId = (int) $address?->getCustomerId();
-        $form = $this->buildUpdateForm(null);
+        $form = $this->buildUpdateForm($request->getLocale(), null);
 
         try {
             $validated = $this->validator->validate($form);
@@ -238,18 +238,18 @@ final class AddressController
         );
     }
 
-    private function buildCreateForm(): FormInterface
+    private function buildCreateForm(string $locale): FormInterface
     {
-        return $this->formFactory->createNamed(self::CREATE_FORM_NAME, AddressType::class, null, array_merge($this->formOptions(), [
+        return $this->formFactory->createNamed(self::CREATE_FORM_NAME, AddressType::class, null, array_merge($this->formOptions($locale), [
         ]));
     }
 
     /**
      * @param array<string, mixed>|null $data
      */
-    private function buildUpdateForm(?array $data): FormInterface
+    private function buildUpdateForm(string $locale, ?array $data): FormInterface
     {
-        return $this->formFactory->createNamed(self::UPDATE_FORM_NAME, AddressType::class, $data, array_merge($this->formOptions(), [
+        return $this->formFactory->createNamed(self::UPDATE_FORM_NAME, AddressType::class, $data, array_merge($this->formOptions($locale), [
             'include_id' => true,
         ]));
     }
@@ -257,12 +257,12 @@ final class AddressController
     /**
      * @return array<string, mixed>
      */
-    private function formOptions(): array
+    private function formOptions(string $locale): array
     {
         return [
             'title_choices' => $this->titleService->getTitleAsFormChoices(),
-            'country_choices' => $this->countryChoices(),
-            'states' => $this->stateChoices->forLocale(),
+            'country_choices' => $this->countryChoices($locale),
+            'states' => $this->stateChoices->forLocale($locale),
         ];
     }
 
@@ -321,10 +321,10 @@ final class AddressController
     /**
      * @return array<string, int>
      */
-    private function countryChoices(): array
+    private function countryChoices(string $locale): array
     {
         $choices = [];
-        foreach ($this->countryStates->countries() as $country) {
+        foreach ($this->countryStates->countries($locale) as $country) {
             if ($country['title'] === '') {
                 continue;
             }

@@ -137,7 +137,7 @@ final readonly class DataTransferRepository
 
     /**
      * The last jobs of every administrator, or of one only, each with the title of its export in
-     * the given language (the language the administrator edits in); the shop's default language
+     * the given language (the language of the interface); the shop's default language
      * stands in for a export that has no title there.
      *
      * @return list<ExportJob>
@@ -172,7 +172,7 @@ final readonly class DataTransferRepository
 
     /**
      * The last jobs of every administrator, or of one only, each with the title of its import in
-     * the given language (the language the administrator edits in); the shop's default language
+     * the given language (the language of the interface); the shop's default language
      * stands in for a import that has no title there.
      *
      * @return list<ImportJob>
@@ -221,8 +221,17 @@ final readonly class DataTransferRepository
     }
 
     /**
-     * The locale the screens show the exports and imports in: the language the
-     * administrator edits in, the shop's default language when there is no request.
+     * The locale the screens show the exports and imports in: the language of the
+     * interface, the shop's default language when there is no request. They are lookup
+     * lists, not content the administrator edits.
+     */
+    public function displayLocale(?Request $request): string
+    {
+        return $request?->getLocale() ?? $this->defaultLocale();
+    }
+
+    /**
+     * The language the administrator edits in, the shop's default language when there is no request.
      */
     public function editLocale(?Request $request): string
     {

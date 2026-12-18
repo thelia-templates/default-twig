@@ -232,15 +232,15 @@ final class CustomerController
         }
 
         $hasAddress = $customer->getDefaultAddress() !== null;
-        $form = $this->buildUpdateForm($this->defaultLocale(), $this->customerToFormData($customer), $hasAddress);
+        $form = $this->buildUpdateForm($request->getLocale(), $this->customerToFormData($customer), $hasAddress);
         $addressCreateForm = $this->formFactory->createNamed(
             'thelia_address_create',
             AddressType::class,
             ['customer_id' => $customer->getId()],
             [
                 'title_choices' => $this->titleService->getTitleAsFormChoices(),
-                'country_choices' => $this->countryChoices($this->defaultLocale()),
-                'states' => $this->stateChoices->forLocale($this->defaultLocale()),
+                'country_choices' => $this->countryChoices($request->getLocale()),
+                'states' => $this->stateChoices->forLocale($request->getLocale()),
             ],
         );
 
@@ -268,7 +268,7 @@ final class CustomerController
             'customer_company' => $this->companyLinks->ofCustomer($customerId, $request->getLocale()),
             'can_view_subscriptions' => $this->subscriptions->canView(),
             'subscriptions' => $this->subscriptions->forCustomer($customerId, $request->getLocale()),
-            'recent_orders' => $overview->canViewOrders ? $this->customerOrdersPage($customerId, $ordersPage, $ordersPerPage) : [],
+            'recent_orders' => $overview->canViewOrders ? $this->customerOrdersPage($customerId, $ordersPage, $ordersPerPage, $request->getLocale()) : [],
             'orders_total' => $ordersTotal,
             'orders_page' => $ordersPage,
             'orders_last_page' => $ordersLastPage,
@@ -284,7 +284,7 @@ final class CustomerController
             return $denied;
         }
 
-        $form = $this->buildCreateForm($this->defaultLocale());
+        $form = $this->buildCreateForm($request->getLocale());
 
         return $this->action->submit(
             resource: self::RESOURCE,
@@ -323,7 +323,7 @@ final class CustomerController
         $hasAddress = $customer->getDefaultAddress() !== null;
         // A restricted administrator's group field is disabled: it keeps the group the account holds.
         $form = $this->buildUpdateForm(
-            $this->defaultLocale(),
+            $request->getLocale(),
             $this->restricted->isRestricted() ? ['customer_group_id' => $customer->getCustomerGroupId()] : null,
             $hasAddress,
         );
@@ -596,7 +596,7 @@ final class CustomerController
     /**
      * @return list<array{id: int, ref: string, created_at: \DateTimeInterface|null, status_title: string, status_color: string, amount: float, currency_code: string, edit_url: string}>
      */
-    private function customerOrdersPage(int $customerId, int $page, int $perPage): array
+    private function customerOrdersPage(int $customerId, int $page, int $perPage, string $locale): array
     {
         $orders = $this->orderRepository->findByCustomerPage($customerId, $page, $perPage);
         $amounts = $this->orderRepository->findTotalAmountByOrder(
@@ -611,7 +611,7 @@ final class CustomerController
                 'id' => (int) $order->getId(),
                 'ref' => (string) $order->getRef(),
                 'created_at' => $order->getCreatedAt(),
-                'status_title' => $status !== null ? (string) $status->getTitle() : '',
+                'status_title' => $status !== null ? (string) $status->setLocale($locale)->getTitle() : '',
                 'status_color' => $status !== null ? (string) $status->getColor() : '#6c757d',
                 'amount' => $amounts[(int) $order->getId()] ?? (float) $order->getTotalAmount(),
                 'currency_code' => (string) $currency->getCode(),
@@ -828,13 +828,6 @@ final class CustomerController
         }
 
         return $choices;
-    }
-
-    private function defaultLocale(): string
-    {
-        $defaultLang = LangQuery::create()->findOneByByDefault(1);
-
-        return $defaultLang?->getLocale() ?? 'en_US';
     }
 
     private function stringOrNull(mixed $value): ?string

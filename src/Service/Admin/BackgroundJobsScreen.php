@@ -42,8 +42,8 @@ final readonly class BackgroundJobsScreen
      */
     public function view(?Request $request = null): array
     {
-        // The titles of the exports and imports are read in the language the administrator edits in.
-        $locale = $this->repository->editLocale($request);
+        // The titles of the exports and imports are read in the language of the interface.
+        $locale = $this->repository->displayLocale($request);
         $authorId = $this->jobAccess->currentAdminId();
         $everyAuthor = $this->jobAccess->isSuperAdministrator();
 

@@ -41,6 +41,7 @@ use Thelia\Model\ExportJobQuery;
 use Thelia\Model\ExportQuery;
 use Thelia\Model\ImportJobQuery;
 use Thelia\Model\ImportQuery;
+use Thelia\Model\Lang;
 use Thelia\Model\LangQuery;
 use Thelia\Scheduler\RecurringTaskFailures;
 use Thelia\Test\FixtureFactory;
@@ -232,7 +233,7 @@ final class BackgroundJobsScreenTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('background-jobs-retry-'.$id, $this->html());
     }
 
-    public function testTheRecentExportsAreTitledInTheEditLanguage(): void
+    public function testTheRecentExportsAreTitledInTheLanguageOfTheInterface(): void
     {
         $export = ExportQuery::create()->findOneByRef('thelia.export.orders');
         self::assertNotNull($export);
@@ -243,11 +244,11 @@ final class BackgroundJobsScreenTest extends WebIntegrationTestCase
         $job->save($this->getPropelConnection());
         $this->loginAs($this->factory->admin());
 
-        $this->client->request('GET', self::URL.'?edit_language_id='.$french->getId());
+        $this->client->request('GET', self::URL.'?lang='.$french->getCode().'&edit_language_id='.Lang::getDefaultLanguage()->getId());
 
         $row = $this->client->getCrawler()->filter('[data-testid="background-jobs-export-'.$job->getId().'"]');
         self::assertCount(1, $row);
-        self::assertStringContainsString('Commandes du back-office', $row->text(), 'The export is titled in the language the administrator edits in.');
+        self::assertStringContainsString('Commandes du back-office', $row->text(), 'The export is titled in the language of the interface, whatever language is being edited.');
     }
 
     /**

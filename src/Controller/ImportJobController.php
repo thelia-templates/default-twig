@@ -58,7 +58,7 @@ final readonly class ImportJobController
         }
 
         // Never null: the row goes with its import (foreign key on delete cascade).
-        $this->repository->showIn($job->getImport(), $this->repository->editLocale($request));
+        $this->repository->showIn($job->getImport(), $this->repository->displayLocale($request));
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/import/job.html.twig', ['job' => $job, ...JobPageRefresh::of($job->isFinished(), $request)]));
     }

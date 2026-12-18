@@ -64,7 +64,7 @@ final readonly class ExportJobController
         }
 
         // Never null: the row goes with its export (foreign key on delete cascade).
-        $this->repository->showIn($job->getExport(), $this->repository->editLocale($request));
+        $this->repository->showIn($job->getExport(), $this->repository->displayLocale($request));
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/export/job.html.twig', [
             'job' => $job,

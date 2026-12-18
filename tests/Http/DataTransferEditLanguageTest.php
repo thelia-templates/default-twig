@@ -27,8 +27,8 @@ use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
 /**
- * The export and import screens speak the language the administrator edits in, and the
- * default language of the shop when the export has no title in it.
+ * The export and import screens speak the language of the interface, whatever language the
+ * administrator edits in, and the default language of the shop when the export has no title in it.
  */
 final class DataTransferEditLanguageTest extends WebIntegrationTestCase
 {
@@ -64,21 +64,21 @@ final class DataTransferEditLanguageTest extends WebIntegrationTestCase
         parent::tearDown();
     }
 
-    public function testTheExportListAndFormAreShownInTheEditLanguage(): void
+    public function testTheExportListAndFormAreShownInTheLanguageOfTheInterface(): void
     {
         [$export, $translated, $default] = $this->exportTitles();
         $lang = $this->langOf('fr_FR');
 
-        $list = (string) $this->client->request('GET', '/admin/export?edit_language_id='.$lang->getId())->html();
+        $list = (string) $this->client->request('GET', '/admin/export?lang='.$lang->getCode().'&edit_language_id='.Lang::getDefaultLanguage()->getId())->html();
         self::assertStringContainsString($translated, $list);
         self::assertStringNotContainsString($default, $list);
 
-        $form = (string) $this->client->request('GET', '/admin/export/'.$export->getId().'?edit_language_id='.$lang->getId())->html();
+        $form = (string) $this->client->request('GET', '/admin/export/'.$export->getId().'?lang='.$lang->getCode().'&edit_language_id='.Lang::getDefaultLanguage()->getId())->html();
         self::assertStringContainsString($translated, $form);
         self::assertStringNotContainsString($default, $form);
     }
 
-    public function testTheImportListAndFormAreShownInTheEditLanguage(): void
+    public function testTheImportListAndFormAreShownInTheLanguageOfTheInterface(): void
     {
         $import = ImportQuery::create()->findOneByRef('thelia.import.price');
         self::assertInstanceOf(Import::class, $import);
@@ -87,24 +87,24 @@ final class DataTransferEditLanguageTest extends WebIntegrationTestCase
         self::assertNotSame($translated, $default);
         $lang = $this->langOf('fr_FR');
 
-        $list = (string) $this->client->request('GET', '/admin/import?edit_language_id='.$lang->getId())->html();
+        $list = (string) $this->client->request('GET', '/admin/import?lang='.$lang->getCode().'&edit_language_id='.Lang::getDefaultLanguage()->getId())->html();
         self::assertStringContainsString((string) $translated, $list);
         self::assertStringNotContainsString((string) $default, $list);
 
-        $form = (string) $this->client->request('GET', '/admin/import/'.$import->getId().'?edit_language_id='.$lang->getId())->html();
+        $form = (string) $this->client->request('GET', '/admin/import/'.$import->getId().'?lang='.$lang->getCode().'&edit_language_id='.Lang::getDefaultLanguage()->getId())->html();
         self::assertStringContainsString((string) $translated, $form);
         self::assertStringNotContainsString((string) $default, $form);
     }
 
-    public function testALanguageWithoutTitleFallsBackToTheDefaultOne(): void
+    public function testAnInterfaceLanguageWithoutTitleFallsBackToTheDefaultOne(): void
     {
         [$export, , $default] = $this->exportTitles();
         $lang = $this->langOf('es_ES');
 
-        $list = (string) $this->client->request('GET', '/admin/export?edit_language_id='.$lang->getId())->html();
+        $list = (string) $this->client->request('GET', '/admin/export?lang='.$lang->getCode().'&edit_language_id='.Lang::getDefaultLanguage()->getId())->html();
         self::assertStringContainsString($default, $list);
 
-        $form = (string) $this->client->request('GET', '/admin/export/'.$export->getId().'?edit_language_id='.$lang->getId())->html();
+        $form = (string) $this->client->request('GET', '/admin/export/'.$export->getId().'?lang='.$lang->getCode().'&edit_language_id='.Lang::getDefaultLanguage()->getId())->html();
         self::assertStringContainsString($default, $form);
     }
 

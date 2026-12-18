@@ -252,13 +252,13 @@ final class CategoryController
     }
 
     #[Route('/tree', name: 'tree', methods: ['GET'])]
-    public function tree(): Response
+    public function tree(Request $request): Response
     {
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::VIEW)) {
             return $denied;
         }
 
-        $locale = $this->defaultLocale();
+        $locale = $request->getLocale();
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/catalog/category/tree.html.twig', [
             'tree' => $this->buildTree(0, $locale),
@@ -267,13 +267,13 @@ final class CategoryController
     }
 
     #[Route('/tree-data', name: 'tree-data', methods: ['GET'])]
-    public function treeData(): JsonResponse
+    public function treeData(Request $request): JsonResponse
     {
         if ($this->access->check(self::RESOURCE, [], AccessManager::VIEW) !== null) {
             return new JsonResponse(['error' => 'forbidden'], Response::HTTP_FORBIDDEN);
         }
 
-        return new JsonResponse($this->buildTree(0, $this->defaultLocale()));
+        return new JsonResponse($this->buildTree(0, $request->getLocale()));
     }
 
     #[Route('/move', name: 'move', methods: ['POST'])]

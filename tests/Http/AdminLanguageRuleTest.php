@@ -16,9 +16,11 @@ namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Model\Area;
+use Thelia\Model\Category;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Country;
 use Thelia\Model\CountryArea;
+use Thelia\Model\ExportQuery;
 use Thelia\Model\Lang;
 use Thelia\Model\LangQuery;
 use Thelia\Test\FixtureFactory;
@@ -151,6 +153,116 @@ final class AdminLanguageRuleTest extends WebIntegrationTestCase
         $this->client->request('GET', '/admin/configuration/countries/data?lang='.$this->otherLang->getCode());
         self::assertStringContainsString('Other country title', (string) $this->client->getResponse()->getContent(), 'The country feed.');
         self::assertStringNotContainsString('Default country title', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testTheCategoryTreeReadsInTheLanguageOfTheInterface(): void
+    {
+        $this->categoryTitled('Default tree title', 'Other tree title');
+
+        $this->client->request('GET', '/admin/categories/tree?lang='.$this->otherLang->getCode());
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Other tree title', $page, 'The tree page.');
+        self::assertStringNotContainsString('Default tree title', $page);
+
+        $this->client->request('GET', '/admin/categories/tree-data?lang='.$this->otherLang->getCode());
+        $feed = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Other tree title', $feed, 'The tree feed.');
+        self::assertStringNotContainsString('Default tree title', $feed);
+    }
+
+    public function testTheCategoryListsOfTheProductScreenReadInTheLanguageOfTheInterface(): void
+    {
+        $this->categoryTitled('Default bulk title', 'Other bulk title');
+
+        // The language being edited is the default one: the lookup still follows the interface.
+        $crawler = $this->client->request('GET', '/admin/products?lang='.$this->otherLang->getCode().'&edit_language_id='.$this->defaultLang->getId());
+
+        foreach (['#bulk-default-category', '#product-filter-category'] as $select) {
+            self::assertStringContainsString('Other bulk title', $crawler->filter($select)->text(), $select);
+            self::assertStringNotContainsString('Default bulk title', $crawler->filter($select)->text(), $select);
+        }
+    }
+
+    public function testTheProfileListReadsInTheLanguageOfTheInterface(): void
+    {
+        $translated = $this->factory->profile(['title' => 'Default profile title']);
+        $translated->setLocale($this->otherLang->getLocale())->setTitle('Other profile title')->save($this->getPropelConnection());
+        $this->factory->profile(['title' => 'Only in the default language']);
+
+        $this->client->request('GET', '/admin/configuration/profiles?lang='.$this->otherLang->getCode());
+        $page = (string) $this->client->getResponse()->getContent();
+
+        self::assertStringContainsString('Other profile title', $page);
+        self::assertStringNotContainsString('Default profile title', $page);
+        // No title in the language of the page: the one of the shop stands in, not the code.
+        self::assertStringContainsString('Only in the default language', $page);
+    }
+
+    public function testTheCustomerSheetReadsItsListsInTheLanguageOfTheInterface(): void
+    {
+        $country = $this->countryTitled('Default sheet country', 'Other sheet country');
+        $group = $this->factory->customerGroup(title: 'Default sheet group');
+        $group->setLocale($this->otherLang->getLocale())->setTitle('Other sheet group')->save($this->getPropelConnection());
+        $customer = $this->factory->customer($this->factory->customerTitle());
+        $this->factory->address($customer, $country);
+        $order = $this->factory->order($customer);
+        $status = $order->getOrderStatus();
+        $status->setLocale($this->defaultLang->getLocale())->setTitle('Default sheet status')->save($this->getPropelConnection());
+        $status->setLocale($this->otherLang->getLocale())->setTitle('Other sheet status')->save($this->getPropelConnection());
+
+        $this->client->request('GET', '/admin/customer/update?customer_id='.$customer->getId().'&lang='.$this->otherLang->getCode().'&edit_language_id='.$this->defaultLang->getId());
+        $page = (string) $this->client->getResponse()->getContent();
+
+        self::assertStringContainsString('Other sheet country', $page, 'The countries.');
+        self::assertStringNotContainsString('Default sheet country', $page);
+        self::assertStringContainsString('Other sheet group', $page, 'The groups.');
+        self::assertStringNotContainsString('Default sheet group', $page);
+        self::assertStringContainsString('Other sheet status', $page, 'The status of the orders.');
+        self::assertStringNotContainsString('Default sheet status', $page);
+    }
+
+    public function testTheAddressPageReadsTheCountriesInTheLanguageOfTheInterface(): void
+    {
+        $country = $this->countryTitled('Default address country', 'Other address country');
+        $customer = $this->factory->customer($this->factory->customerTitle());
+        $address = $this->factory->address($customer, $country);
+
+        $this->client->request('GET', '/admin/address/update?address_id='.$address->getId().'&lang='.$this->otherLang->getCode());
+        $page = (string) $this->client->getResponse()->getContent();
+
+        self::assertStringContainsString('Other address country', $page);
+        self::assertStringNotContainsString('Default address country', $page);
+    }
+
+    public function testTheExportAndImportScreensReadInTheLanguageOfTheInterface(): void
+    {
+        $export = ExportQuery::create()->orderById()->findOne();
+        self::assertNotNull($export, 'The test shop has no export.');
+        $export->setLocale($this->defaultLang->getLocale())->setTitle('Default export title')->save($this->getPropelConnection());
+        $export->setLocale($this->otherLang->getLocale())->setTitle('Other export title')->save($this->getPropelConnection());
+
+        // The language being edited is the default one.
+        $this->client->request('GET', '/admin/export?lang='.$this->otherLang->getCode().'&edit_language_id='.$this->defaultLang->getId());
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Other export title', $page, 'The export list.');
+        self::assertStringNotContainsString('Default export title', $page);
+
+        $this->client->request('GET', '/admin/export/'.$export->getId().'?lang='.$this->otherLang->getCode().'&edit_language_id='.$this->defaultLang->getId());
+        self::assertStringContainsString('Other export title', (string) $this->client->getResponse()->getContent(), 'The export page.');
+    }
+
+    private function categoryTitled(string $defaultTitle, string $otherTitle): Category
+    {
+        $category = $this->factory->category();
+        $category->setLocale($this->defaultLocaleCode())->setTitle($defaultTitle)->save($this->getPropelConnection());
+        $category->setLocale($this->otherLang->getLocale())->setTitle($otherTitle)->save($this->getPropelConnection());
+
+        return $category;
+    }
+
+    private function defaultLocaleCode(): string
+    {
+        return (string) $this->defaultLang->getLocale();
     }
 
     private function productTitled(string $defaultTitle, string $otherTitle): void

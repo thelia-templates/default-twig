@@ -54,7 +54,7 @@ final readonly class DataTransferListController
         }
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/export/list.html.twig', [
-            'categories' => $this->repository->findExportCatalogue($this->repository->editLocale($request), $this->exportAccess->mayRun(...)),
+            'categories' => $this->repository->findExportCatalogue($this->repository->displayLocale($request), $this->exportAccess->mayRun(...)),
             'position_url' => $this->urls->generate('export.position'),
         ]));
     }
@@ -67,7 +67,7 @@ final readonly class DataTransferListController
         }
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/import/list.html.twig', [
-            'categories' => $this->repository->findImportCatalogue($this->repository->editLocale($request), $this->importAccess->mayView(...)),
+            'categories' => $this->repository->findImportCatalogue($this->repository->displayLocale($request), $this->importAccess->mayView(...)),
             'position_url' => $this->urls->generate('import.position'),
         ]));
     }

@@ -85,7 +85,7 @@ final class ProfileController
     }
 
     #[Route('/add', name: 'add', methods: ['POST'])]
-    public function add(): Response
+    public function add(Request $request): Response
     {
         $form = $this->formFactory->createNamed('thelia_profile_create', ProfileType::class, null, [
         ]);
@@ -109,7 +109,7 @@ final class ProfileController
             },
             actionLabel: 'Profile creation',
             successRoute: self::LIST_ROUTE,
-            renderError: fn (): Response => $this->renderListWithError(),
+            renderError: fn (): Response => $this->renderListWithError($request),
             describeForLog: fn (ProfileEvent $event): array => $this->describeProfile($event, 'created', $this->translator->trans('No profile was created.')),
         );
     }
@@ -239,10 +239,10 @@ final class ProfileController
         return [\sprintf('Profile %s (ID %d) %s', $profile->getTitle(), $profile->getId(), $action), $profile->getId()];
     }
 
-    private function renderListWithError(): Response
+    private function renderListWithError(Request $request): Response
     {
         return new Response(
-            $this->twig->render(self::LIST_TEMPLATE, $this->buildListContext()),
+            $this->twig->render(self::LIST_TEMPLATE, $this->buildListContext($request)),
             Response::HTTP_BAD_REQUEST,
         );
     }
@@ -259,16 +259,17 @@ final class ProfileController
         $query = ProfileQuery::create();
         match ($sort->field) {
             'code' => $query->orderByCode($criteria),
-            'title' => $query->useProfileI18nQuery(null, Criteria::LEFT_JOIN)->filterByLocale($this->resolveDefaultLocale())->orderByTitle($criteria)->endUse(),
+            'title' => $query->useProfileI18nQuery(null, Criteria::LEFT_JOIN)->filterByLocale($request?->getLocale() ?? $this->resolveDefaultLocale())->orderByTitle($criteria)->endUse(),
             default => $query->orderById($criteria),
         };
         $profiles = $query->find();
         $rows = [];
-        $listLocale = $this->resolveDefaultLocale();
-        $createLocale = $request?->getLocale() ?? $listLocale;
+        $listLocale = $request?->getLocale() ?? $this->resolveDefaultLocale();
+        $createLocale = $listLocale;
 
+        $referenceLocale = $this->resolveDefaultLocale();
         foreach ($profiles as $profile) {
-            $rows[] = $this->profileToRow($profile->setLocale($listLocale));
+            $rows[] = $this->profileToRow($profile->setLocale($listLocale), $referenceLocale);
         }
 
         $createForm = $this->formFactory->createNamed('thelia_profile_create', ProfileType::class, [
@@ -345,10 +346,14 @@ final class ProfileController
     /**
      * @return array<string, mixed>
      */
-    private function profileToRow(Profile $profile): array
+    private function profileToRow(Profile $profile, string $referenceLocale): array
     {
         $id = $profile->getId();
-        $title = $profile->getTitle() ?: $profile->getCode();
+        $title = $profile->getTitle();
+        if ($title === null || $title === '') {
+            // No title in the language of the page: the one of the shop, then the code.
+            $title = $profile->setLocale($referenceLocale)->getTitle() ?: $profile->getCode();
+        }
 
         $actions = [
             new RowAction(

@@ -70,7 +70,7 @@ final readonly class ImportController
             return $denied;
         }
 
-        $this->repository->showIn($import, $this->repository->editLocale($request));
+        $this->repository->showIn($import, $this->repository->displayLocale($request));
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/import/edit.html.twig', [
             'import' => $import,
