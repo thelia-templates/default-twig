@@ -15,15 +15,19 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Thelia\Model\Admin;
+use Thelia\Model\AdminLogQuery;
 use Thelia\Model\ConfigQuery;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
 
 /**
  * The lost password form mails the administrator it names a link that sets a new
- * password: it is what a visitor who knows a login may ask for, a few times.
+ * password: it is what a visitor who knows a login may ask for, a few times. Whatever
+ * the visitor typed, the answer is the same: it must not tell which logins and
+ * addresses belong to an administrator.
  */
 final class LostPasswordTest extends WebIntegrationTestCase
 {
@@ -32,6 +36,8 @@ final class LostPasswordTest extends WebIntegrationTestCase
     private const PER_ADMIN = 5;
 
     private const PER_CALLER = 10;
+
+    private const SUCCESS_URL = '/admin/password-create-request-success';
 
     private FixtureFactory $factory;
 
@@ -47,6 +53,13 @@ final class LostPasswordTest extends WebIntegrationTestCase
         // The throttle of the caller survives the test transaction: the key AuthThrottle
         // writes for the test client, whose address is 127.0.0.1.
         $this->getService(CacheItemPoolInterface::class)->deleteItem('bo_auth_throttle.'.sha1(inet_pton('127.0.0.1').'|lost-password'));
+    }
+
+    protected function tearDown(): void
+    {
+        ConfigQuery::resetCache();
+
+        parent::tearDown();
     }
 
     /**
@@ -70,8 +83,55 @@ final class LostPasswordTest extends WebIntegrationTestCase
         self::assertStringContainsString('Too many attempts', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testAnAdministratorIsMailedALink(): void
+    {
+        $admin = $this->factory->admin();
+        $this->resetTheLimitOf($admin);
+
+        $this->ask($admin->getLogin(), withAShopAddress: true);
+
+        $this->assertTheSameAnswer();
+        self::assertSame(1, $this->mailsTo((string) $admin->getEmail()));
+    }
+
+    public function testAnUnknownLoginIsAnsweredLikeAKnownOne(): void
+    {
+        $before = $this->logged('Lost password request for an unknown username or email');
+
+        $this->ask('nobody-'.bin2hex(random_bytes(4)), withAShopAddress: true);
+
+        $this->assertTheSameAnswer();
+        self::assertSame([], self::getMailerMessages(), 'Nobody is mailed.');
+        self::assertSame($before + 1, $this->logged('Lost password request for an unknown username or email'));
+    }
+
+    public function testAnUnknownEmailAddressIsAnsweredLikeAKnownOne(): void
+    {
+        $before = $this->logged('Lost password request for an unknown username or email');
+
+        $this->ask('nobody-'.bin2hex(random_bytes(4)).'@example.com', withAShopAddress: true);
+
+        $this->assertTheSameAnswer();
+        self::assertSame([], self::getMailerMessages(), 'Nobody is mailed.');
+        self::assertSame($before + 1, $this->logged('Lost password request for an unknown username or email'));
+    }
+
+    public function testAnAdministratorWithoutAnEmailAddressIsAnsweredLikeAnyOther(): void
+    {
+        $admin = $this->factory->admin(['email' => '']);
+        $this->resetTheLimitOf($admin);
+        $before = $this->logged('Lost password request for an administrator without an email');
+
+        $this->ask($admin->getLogin(), withAShopAddress: true);
+
+        $this->assertTheSameAnswer();
+        self::assertSame([], self::getMailerMessages(), 'There is no address to mail.');
+        self::assertSame($before + 1, $this->logged('Lost password request for an administrator without an email'));
+    }
+
     /**
-     * Whoever knows a login mails that administrator a few links an hour, not a flood.
+     * Whoever knows a login mails that administrator a few links an hour, not a flood,
+     * and the request beyond reads like any other.
      */
     public function testAnAdministratorIsMailedFiveLinksAnHourNotOneMore(): void
     {
@@ -82,17 +142,56 @@ final class LostPasswordTest extends WebIntegrationTestCase
             $this->ask($admin->getLogin());
             self::assertSame(302, $this->client->getResponse()->getStatusCode(), \sprintf('request %d', $asked + 1));
         }
+        $before = $this->logged('Too many lost password requests for this administrator');
 
-        $this->ask($admin->getLogin());
+        $this->ask($admin->getLogin(), withAShopAddress: true);
 
-        self::assertSame(200, $this->client->getResponse()->getStatusCode());
-        self::assertStringContainsString('Too many attempts', (string) $this->client->getResponse()->getContent());
+        $this->assertTheSameAnswer();
+        self::assertSame(0, $this->mailsTo((string) $admin->getEmail()), 'No link beyond the limit.');
+        self::assertSame($before + 1, $this->logged('Too many lost password requests for this administrator'));
     }
 
-    private function ask(string $login): void
+    /**
+     * The answer to the last request: the success page, and no error on the form.
+     */
+    private function assertTheSameAnswer(): void
+    {
+        $response = $this->client->getResponse();
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertSame(self::SUCCESS_URL, parse_url((string) $response->headers->get('Location'), \PHP_URL_PATH));
+        self::assertStringNotContainsString('lost-password-error', (string) $response->getContent());
+    }
+
+    /**
+     * The mails the last request sent to this address.
+     */
+    private function mailsTo(string $address): int
+    {
+        return \count(array_filter(
+            self::getMailerMessages(),
+            static fn (object $message): bool => $message instanceof Email && $message->getTo()[0]->getAddress() === $address,
+        ));
+    }
+
+    private function logged(string $message): int
+    {
+        return AdminLogQuery::create()->filterByAction('ADMIN_LOST_PASSWORD')->filterByMessage($message)->count();
+    }
+
+    /**
+     * @param bool $withAShopAddress whether the shop has the sender address a mail needs to leave
+     */
+    private function ask(string $login, bool $withAShopAddress = false): void
     {
         $crawler = $this->client->request('GET', self::URL);
         $token = (string) $crawler->filter('input[name="lost_password[_token]"]')->attr('value');
+
+        if ($withAShopAddress) {
+            // After the first request: a configuration written before it loses the session.
+            ConfigQuery::write('store_email', 'shop@example.com');
+            ConfigQuery::resetCache();
+        }
 
         $this->client->request('POST', self::URL, ['lost_password' => ['username_or_email' => $login, '_token' => $token]]);
     }
