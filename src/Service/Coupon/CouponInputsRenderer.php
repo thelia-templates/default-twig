@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Service\Coupon;
 
+use Symfony\Component\HttpFoundation\RequestStack;
 use Thelia\Domain\Promotion\Coupon\Type\AbstractRemoveOnAttributeValues;
 use Thelia\Domain\Promotion\Coupon\Type\AbstractRemoveOnCategories;
 use Thelia\Domain\Promotion\Coupon\Type\AbstractRemoveOnProducts;
@@ -81,6 +82,7 @@ final readonly class CouponInputsRenderer
 
     public function __construct(
         private Environment $twig,
+        private RequestStack $requestStack,
     ) {
     }
 
@@ -269,11 +271,16 @@ final readonly class CouponInputsRenderer
      */
     private function categoryChoices(): array
     {
-        $locale = $this->defaultLocale();
+        $locale = $this->interfaceLocale();
+        $default = $this->defaultLocale();
         $items = [];
         foreach (CategoryQuery::create()->orderByPosition()->joinWithI18n($locale)->find() as $category) {
-            $category->setLocale($locale);
-            $items[] = ['id' => (int) $category->getId(), 'title' => (string) $category->getTitle()];
+            $title = trim((string) $category->setLocale($locale)->getTitle());
+            if ($title === '' && $default !== $locale) {
+                // No title in the language of the interface: the one of the shop, then the id.
+                $title = trim((string) $category->setLocale($default)->getTitle());
+            }
+            $items[] = ['id' => (int) $category->getId(), 'title' => $title !== '' ? $title : '#'.$category->getId()];
         }
 
         return $items;
@@ -341,7 +348,8 @@ final readonly class CouponInputsRenderer
      */
     private function productChoicesByCategory(): array
     {
-        $locale = $this->defaultLocale();
+        $locale = $this->interfaceLocale();
+        $default = $this->defaultLocale();
 
         $defaultCategoryIds = [];
         foreach (ProductCategoryQuery::create()->filterByDefaultCategory(true)->find() as $productCategory) {
@@ -352,8 +360,11 @@ final readonly class CouponInputsRenderer
         foreach (ProductQuery::create()->orderByPosition()->joinWithI18n($locale)->find() as $product) {
             $product->setLocale($locale);
             $productId = (int) $product->getId();
-            // A product with no title in this language shows its reference, never an empty option.
+            // No title in the language of the interface: the one of the shop, then the reference, never an empty option.
             $title = trim((string) $product->getTitle());
+            if ($title === '' && $default !== $locale) {
+                $title = trim((string) $product->setLocale($default)->getTitle());
+            }
             $grouped[$defaultCategoryIds[$productId] ?? 0][] = ['id' => $productId, 'title' => $title !== '' ? $title : (string) $product->getRef()];
         }
 
@@ -413,6 +424,11 @@ final readonly class CouponInputsRenderer
         }
 
         return [];
+    }
+
+    private function interfaceLocale(): string
+    {
+        return $this->requestStack->getCurrentRequest()?->getLocale() ?? $this->defaultLocale();
     }
 
     private function defaultLocale(): string

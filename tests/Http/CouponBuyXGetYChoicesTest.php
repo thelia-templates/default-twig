@@ -69,6 +69,31 @@ final class CouponBuyXGetYChoicesTest extends WebIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testTheProductAndCategoryListsReadInTheLanguageOfTheInterfaceWithAFallback(): void
+    {
+        $category = $this->factory->category();
+        $category->setLocale($this->defaultLang->getLocale())->setTitle('Default coupon category')->save($this->getPropelConnection());
+        $category->setLocale($this->otherLang->getLocale())->setTitle('Other coupon category')->save($this->getPropelConnection());
+        $defaultOnlyCategory = $this->factory->category();
+        $defaultOnlyCategory->setLocale($this->defaultLang->getLocale())->setTitle('Default only coupon category')->save($this->getPropelConnection());
+
+        $translated = $this->factory->product($category, $this->factory->taxRule(), $this->factory->currency(), ['ref' => 'COUPON-BOTH', 'title' => 'Default coupon product', 'locale' => $this->defaultLang->getLocale()]);
+        $translated->setLocale($this->otherLang->getLocale())->setTitle('Other coupon product')->save($this->getPropelConnection());
+        $this->factory->product($category, $this->factory->taxRule(), $this->factory->currency(), ['ref' => 'COUPON-DEFAULT', 'title' => 'Default only coupon product', 'locale' => $this->defaultLang->getLocale()]);
+
+        $this->client->request('GET', '/admin/coupon/draw/inputs/thelia.coupon.type.buy_x_get_y?lang='.$this->otherLang->getCode());
+        $products = (string) json_decode((string) $this->client->getResponse()->getContent(), true)[0];
+        self::assertStringContainsString('Other coupon product', $products);
+        self::assertStringNotContainsString('Default coupon product', $products);
+        self::assertStringContainsString('Default only coupon product', $products, 'The shop language stands in for a missing title.');
+
+        $this->client->request('GET', '/admin/coupon/draw/inputs/thelia.coupon.type.remove_amount_on_categories?lang='.$this->otherLang->getCode());
+        $categories = (string) json_decode((string) $this->client->getResponse()->getContent(), true)[0];
+        self::assertStringContainsString('Other coupon category', $categories);
+        self::assertStringNotContainsString('Default coupon category', $categories);
+        self::assertStringContainsString('Default only coupon category', $categories);
+    }
+
     public function testTheBuyXGetYProductListFallsBackToTheReferenceForAProductWithoutATitle(): void
     {
         $product = $this->factory->product(
