@@ -238,6 +238,26 @@ final class BackOfficeTranslationTest extends TestCase
     }
 
     /**
+     * The texts that fell back to English because they reach the catalogue by another way than a
+     * literal text: handed to a dialog as a plain string, read from a map, or named by a variable.
+     */
+    public function testTheTextsHandedToDialogsAndMapsAreInFrench(): void
+    {
+        self::assertSame([], self::missingFrom('fr_FR', [
+            'Delete customer tag',
+            'Deleting a tag takes it off every customer carrying it. The customer count of each tag is shown in the list above. This cannot be undone.',
+            'Set as default address',
+            'Set this address as the default address for this customer?',
+            'Delete address',
+            // The access codes of the rights columns of a profile.
+            'VIEW',
+            'CREATE',
+            'UPDATE',
+            'DELETE',
+        ]));
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function translatedCatalogues(): iterable

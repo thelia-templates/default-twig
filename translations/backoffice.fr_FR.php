@@ -5323,4 +5323,13 @@ return [
     'Right revoked' => 'Droit retiré',
     'Administrator logged out' => 'Administrateur déconnecté',
     'Deleted customer #%id%' => 'Client supprimé n°%id%',
+    'Delete customer tag' => 'Supprimer l\'étiquette client',
+    'Deleting a tag takes it off every customer carrying it. The customer count of each tag is shown in the list above. This cannot be undone.' => 'Supprimer une étiquette la retire de tous les clients qui la portent. Le nombre de clients de chaque étiquette est indiqué dans la liste ci-dessus. Cette action est irréversible.',
+    'Set as default address' => 'Définir comme adresse par défaut',
+    'Set this address as the default address for this customer?' => 'Définir cette adresse comme adresse par défaut de ce client ?',
+    'Delete address' => 'Supprimer l\'adresse',
+    'VIEW' => 'Voir',
+    'CREATE' => 'Créer',
+    'UPDATE' => 'Modifier',
+    'DELETE' => 'Supprimer',
 ];
