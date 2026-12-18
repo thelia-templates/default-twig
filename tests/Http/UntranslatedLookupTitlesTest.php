@@ -237,6 +237,73 @@ final class UntranslatedLookupTitlesTest extends WebIntegrationTestCase
         return $category;
     }
 
+    public function testTheCouponCountryListsReadInTheInterfaceLanguageWithAFallback(): void
+    {
+        $both = $this->factory->country(['isocode' => '992', 'isoalpha2' => 'ZT', 'isoalpha3' => 'ZTT']);
+        $both->setLocale($this->defaultLang->getLocale())->setTitle('Coupon country default')->save($this->getPropelConnection());
+        $both->setLocale($this->otherLang->getLocale())->setTitle('Coupon country other')->save($this->getPropelConnection());
+        $onlyDefault = $this->factory->country(['isocode' => '991', 'isoalpha2' => 'ZS', 'isoalpha3' => 'ZSS']);
+        $onlyDefault->setLocale($this->defaultLang->getLocale())->setTitle('Coupon country only default')->save($this->getPropelConnection());
+        $this->factory->country(['isocode' => '990', 'isoalpha2' => 'ZR', 'isoalpha3' => 'ZRR']);
+        $coupon = $this->factory->coupon();
+        $lang = 'lang='.$this->otherLang->getCode();
+
+        // The edit page reads its lists in the interface language, whichever language is being edited.
+        foreach (['/admin/coupon/create?'.$lang, '/admin/coupon/update/'.$coupon->getId().'?'.$lang.'&edit_language_id='.$this->defaultLang->getId()] as $url) {
+            $crawler = $this->client->request('GET', $url);
+            $labels = $crawler->filter('#for-countries-only option')->each(static fn ($option): string => trim($option->text()));
+            self::assertContains('Coupon country other', $labels, $url);
+            self::assertNotContains('Coupon country default', $labels, $url);
+            self::assertContains('Coupon country only default', $labels, $url);
+            self::assertContains('ZR', $labels, $url.': a country with no title anywhere shows its code.');
+        }
+
+        foreach (['thelia.condition.match_billing_countries', 'thelia.condition.match_delivery_countries'] as $condition) {
+            $crawler = $this->client->request('GET', '/admin/coupon/draw/read/conditionInputs/'.$condition.'?'.$lang);
+            $labels = $crawler->filter('select[data-testid="coupon-countries-select"] option')->each(static fn ($option): string => trim($option->text()));
+            self::assertContains('Coupon country other', $labels, $condition);
+            self::assertNotContains('Coupon country default', $labels, $condition);
+            self::assertContains('Coupon country only default', $labels, $condition);
+            self::assertContains('ZR', $labels, $condition);
+        }
+    }
+
+    public function testTheCouponConditionListsReadInTheInterfaceLanguageWithAFallback(): void
+    {
+        $default = (string) $this->defaultLang->getLocale();
+        $other = (string) $this->otherLang->getLocale();
+        $category = $this->factory->category();
+        $category->setLocale($default)->setTitle('Condition category default')->save($this->getPropelConnection());
+        $category->setLocale($other)->setTitle('Condition category other')->save($this->getPropelConnection());
+        $onlyDefaultCategory = $this->factory->category();
+        $onlyDefaultCategory->setLocale($default)->setTitle('Condition category only default')->save($this->getPropelConnection());
+        $untitledCategory = $this->factory->category();
+
+        $product = $this->factory->product($category, $this->factory->taxRule(), $this->factory->currency(), ['ref' => 'COND-BOTH', 'title' => 'Condition product default', 'locale' => $default]);
+        $product->setLocale($other)->setTitle('Condition product other')->save($this->getPropelConnection());
+        $this->factory->product($category, $this->factory->taxRule(), $this->factory->currency(), ['ref' => 'COND-DEFAULT', 'title' => 'Condition product only default', 'locale' => $default]);
+        $this->factory->product($category, $this->factory->taxRule(), $this->factory->currency(), ['ref' => 'COND-NONE']);
+
+        $lang = '?lang='.$this->otherLang->getCode();
+        $options = function (string $condition, string $select) use ($lang): array {
+            $crawler = $this->client->request('GET', '/admin/coupon/draw/read/conditionInputs/thelia.condition.'.$condition.$lang);
+
+            return $crawler->filter($select.' option')->each(static fn ($option): string => trim($option->text()));
+        };
+
+        $products = $options('cart_contains_products', 'select[data-testid="coupon-products-select"]');
+        self::assertContains('Condition product other', $products);
+        self::assertNotContains('Condition product default', $products);
+        self::assertContains('Condition product only default', $products);
+        self::assertContains('COND-NONE', $products);
+
+        $categories = $options('cart_contains_categories', 'select[name$="[value][]"]');
+        self::assertContains('Condition category other', $categories);
+        self::assertNotContains('Condition category default', $categories);
+        self::assertContains('Condition category only default', $categories);
+        self::assertContains('#'.$untitledCategory->getId(), $categories);
+    }
+
     private function stateOf(Country $country, string $isocode, ?string $defaultTitle): State
     {
         $state = (new State())->setCountryId($country->getId())->setIsocode($isocode)->setVisible(1);

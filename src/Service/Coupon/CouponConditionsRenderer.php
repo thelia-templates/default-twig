@@ -20,6 +20,7 @@ use BackOfficeDefaultTwigBundle\Service\I18n\CountryStateProvider;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Condition\ConditionFactory;
 use Thelia\Condition\Exception\InvalidConditionOperatorException;
@@ -61,6 +62,7 @@ final readonly class CouponConditionsRenderer
         private ConditionFactory $conditionFactory,
         #[Autowire(service: 'service_container')]
         private ContainerInterface $container,
+        private RequestStack $requestStack,
     ) {
     }
 
@@ -167,7 +169,7 @@ final readonly class CouponConditionsRenderer
     private function buildParams(ConditionInterface $condition): array
     {
         $dateFormat = $this->resolveDateFormat();
-        $locale = $this->defaultLocale();
+        $locale = $this->interfaceLocale();
         $validators = $condition->getValidators();
         $setValues = $validators['setValues'] ?? [];
 
@@ -242,10 +244,15 @@ final readonly class CouponConditionsRenderer
     private function productChoices(string $locale): array
     {
         $rows = ProductQuery::create()->orderByPosition()->find();
+        $default = $this->defaultLocale();
         $choices = [];
         foreach ($rows as $product) {
-            $product->setLocale($locale);
-            $choices[] = ['id' => (int) $product->getId(), 'label' => (string) $product->getTitle()];
+            // No title in the language of the interface: the one of the shop, then the reference.
+            $label = trim((string) $product->setLocale($locale)->getTitle());
+            if ($label === '' && $default !== $locale) {
+                $label = trim((string) $product->setLocale($default)->getTitle());
+            }
+            $choices[] = ['id' => (int) $product->getId(), 'label' => $label !== '' ? $label : (string) $product->getRef()];
         }
 
         usort($choices, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
@@ -272,11 +279,16 @@ final readonly class CouponConditionsRenderer
             ->orderByPosition()
             ->find();
 
+        $default = $this->defaultLocale();
         foreach ($children as $category) {
-            $category->setLocale($locale);
+            // No title in the language of the interface: the one of the shop, then the id.
+            $label = trim((string) $category->setLocale($locale)->getTitle());
+            if ($label === '' && $default !== $locale) {
+                $label = trim((string) $category->setLocale($default)->getTitle());
+            }
             $tree[] = [
                 'id' => (int) $category->getId(),
-                'label' => (string) $category->getTitle(),
+                'label' => $label !== '' ? $label : '#'.$category->getId(),
                 'level' => $level,
                 'indent' => str_repeat('- ', $level),
             ];
@@ -293,9 +305,14 @@ final readonly class CouponConditionsRenderer
             ->filterByType(BaseModule::DELIVERY_MODULE_TYPE)
             ->find();
 
+        $default = $this->defaultLocale();
         foreach ($modules as $module) {
-            $module->setLocale($locale);
-            $choices[] = ['id' => (int) $module->getId(), 'label' => (string) $module->getTitle()];
+            // No title in the language of the interface: the one of the shop, then the code.
+            $label = trim((string) $module->setLocale($locale)->getTitle());
+            if ($label === '' && $default !== $locale) {
+                $label = trim((string) $module->setLocale($default)->getTitle());
+            }
+            $choices[] = ['id' => (int) $module->getId(), 'label' => $label !== '' ? $label : (string) $module->getCode()];
         }
 
         usort($choices, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
@@ -308,7 +325,7 @@ final readonly class CouponConditionsRenderer
     {
         $choices = array_map(
             static fn (array $country): array => ['id' => $country['id'], 'label' => $country['title']],
-            $this->countryStates->visibleCountries($locale),
+            $this->countryStates->labelledCountries($locale, visibleOnly: true),
         );
 
         usort($choices, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
@@ -337,6 +354,11 @@ final readonly class CouponConditionsRenderer
         }
 
         return $this->translator->trans('Country is :');
+    }
+
+    private function interfaceLocale(): string
+    {
+        return $this->requestStack->getCurrentRequest()?->getLocale() ?? $this->defaultLocale();
     }
 
     private function defaultLocale(): string

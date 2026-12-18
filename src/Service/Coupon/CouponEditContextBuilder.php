@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Service\Coupon;
 use BackOfficeDefaultTwigBundle\Repository\CouponStackingRepository;
 use BackOfficeDefaultTwigBundle\Service\I18n\CountryStateProvider;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Condition\ConditionCollection;
 use Thelia\Condition\Implementation\ConditionInterface;
@@ -42,6 +43,7 @@ final readonly class CouponEditContextBuilder
         private TranslatorInterface $translator,
         private CountryStateProvider $countryStates,
         private CouponStackingRepository $stacking,
+        private RequestStack $requestStack,
     ) {
     }
 
@@ -219,7 +221,7 @@ final readonly class CouponEditContextBuilder
             'date_format' => $dateFormat,
             'available_coupons' => $this->availableCoupons(),
             'available_conditions' => $this->availableConditions(),
-            'countries' => $this->countryChoices(),
+            'countries' => $this->countryChoices($locale),
             'shipping_modules' => $this->shippingModuleChoices(),
             'per_customer_choices' => [
                 ['value' => 1, 'label' => $this->translator->trans('Per customer')],
@@ -351,10 +353,12 @@ final readonly class CouponEditContextBuilder
     /**
      * @return list<array{value: int, label: string}>
      */
-    private function countryChoices(): array
+    private function countryChoices(string $editLocale): array
     {
+        // A lookup list: the language of the interface (the edit language only where the page has no request), a country with no title there shows its default title, then its code.
+        $interfaceLocale = $this->requestStack->getCurrentRequest()?->getLocale() ?? $editLocale;
         $items = [['value' => 0, 'label' => $this->translator->trans('All countries')]];
-        foreach ($this->countryStates->countries() as $country) {
+        foreach ($this->countryStates->labelledCountries($interfaceLocale) as $country) {
             $items[] = ['value' => $country['id'], 'label' => $country['title']];
         }
 
