@@ -1653,4 +1653,5 @@ return [
     'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Deze pagina heeft wijzigingen op meerdere tabbladen. Sla eerst elk tabblad op, of vertrek zonder ze op te slaan.',
     'Start from the export:' => 'Uitgaan van de export:',
     'Import this file back:' => 'Dit bestand opnieuw importeren:',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Voor bijzondere gevallen die geen criterium kan uitdrukken: kies categorieën, laad hun producten en vink de producten aan die de regel noemt. Een genoemd product valt alleen onder de regel als het ook aan de andere criteria voldoet.',
 ];

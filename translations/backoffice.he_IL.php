@@ -1489,4 +1489,5 @@ return [
     'Export name' => 'ייצוא',
     'Import: %name%' => 'ייבוא: %name%',
     'Import name' => 'ייבוא',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'למקרים מיוחדים שאף קריטריון אינו יכול לבטא: בחרו קטגוריות, טענו את המוצרים שלהן וסמנו את אלה שהכלל נוקב בשמם. מוצר שננקב בשמו נכלל רק אם הוא עומד גם בקריטריונים האחרים.',
 ];

@@ -2449,7 +2449,7 @@ return [
     'Finish the rules whose prices are still pending, and drop the stored prices already over.' => 'Termine les règles dont les prix sont en attente et supprime les prix stockés déjà expirés.',
     'Fixed price' => 'Prix fixe',
     'Fixed price, per currency' => 'Prix fixe, par devise',
-    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered whatever the other criteria say about it.' => 'Pour les cas particuliers qu\'aucun critère n\'exprime : choisissez des catégories, chargez leurs produits et cochez ceux que la règle nomme. Un produit nommé est couvert quoi qu\'en disent les autres critères.',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Pour les cas particuliers qu\'aucun critère n\'exprime : choisissez des catégories, chargez leurs produits et cochez ceux que la règle nomme. Un produit nommé n\'est couvert que s\'il répond aussi aux autres critères.',
     'Named customers only' => 'Clients nommés uniquement',
     'Named products' => 'Produits nommés',
     'Narrows the rule down to the sale elements carrying one of these values.' => 'Restreint la règle aux déclinaisons portant l\'une de ces valeurs.',

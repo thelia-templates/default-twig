@@ -1653,4 +1653,5 @@ return [
     'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'На этой странице есть изменения в нескольких вкладках. Сначала сохраните каждую вкладку или уйдите без сохранения.',
     'Start from the export:' => 'Начать с экспорта:',
     'Import this file back:' => 'Повторно импортировать этот файл:',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Для особых случаев, которые не выразить критериями: выберите категории, загрузите их товары и отметьте те, что называет правило. Названный товар попадает под правило только если он соответствует и остальным критериям.',
 ];

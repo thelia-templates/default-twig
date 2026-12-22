@@ -1489,4 +1489,5 @@ return [
     'Export name' => 'Eksport',
     'Import: %name%' => 'Import: %name%',
     'Import name' => 'Import',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Dla przypadków szczególnych, których nie da się wyrazić kryterium: wybierz kategorie, wczytaj ich produkty i zaznacz te, które reguła wymienia. Wymieniony produkt jest objęty tylko wtedy, gdy spełnia także pozostałe kryteria.',
 ];

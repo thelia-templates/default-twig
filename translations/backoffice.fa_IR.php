@@ -1490,4 +1490,5 @@ return [
     'Export name' => 'خروجی گرفتن',
     'Import: %name%' => 'درون ریزی: %name%',
     'Import name' => 'درون ریزی',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'برای موارد خاصی که هیچ معیاری نمی‌تواند بیان کند: دسته‌ها را انتخاب کنید، محصولاتشان را بارگذاری کنید و مواردی را که قاعده نام می‌برد علامت بزنید. محصول نام‌برده فقط زمانی پوشش داده می‌شود که با معیارهای دیگر نیز مطابقت داشته باشد.',
 ];

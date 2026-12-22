@@ -1490,4 +1490,5 @@ return [
     'Export name' => 'Exportálás',
     'Import: %name%' => 'Importálás: %name%',
     'Import name' => 'Importálás',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Olyan különleges esetekre, amelyeket egyik feltétel sem tud kifejezni: válasszon kategóriákat, töltse be a termékeiket, és jelölje be azokat, amelyeket a szabály megnevez. A megnevezett termék csak akkor tartozik a szabály alá, ha a többi feltételnek is megfelel.',
 ];

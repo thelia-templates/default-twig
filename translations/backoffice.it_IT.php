@@ -1747,4 +1747,5 @@ return [
     'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Questa pagina ha modifiche in più schede. Salva prima ogni scheda oppure esci senza salvare.',
     'Start from the export:' => 'Partire dall\'esportazione:',
     'Import this file back:' => 'Reimportare questo file:',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Per i casi particolari che nessun criterio esprime: scegli le categorie, carica i loro prodotti e seleziona quelli che la regola nomina. Un prodotto nominato è incluso solo se soddisfa anche gli altri criteri.',
 ];

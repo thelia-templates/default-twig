@@ -1652,4 +1652,5 @@ return [
     'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Tato stránka má změny na více kartách. Nejprve uložte každou kartu, nebo odejděte bez uložení.',
     'Start from the export:' => 'Začít z exportu:',
     'Import this file back:' => 'Znovu importovat tento soubor:',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Pro zvláštní případy, které žádné kritérium nevyjádří: vyberte kategorie, načtěte jejich produkty a zaškrtněte ty, které pravidlo jmenuje. Jmenovaný produkt je zahrnut, jen pokud splňuje i ostatní kritéria.',
 ];

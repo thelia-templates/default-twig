@@ -1489,4 +1489,5 @@ return [
     'Export name' => '导出',
     'Import: %name%' => '导入: %name%',
     'Import name' => '导入',
+    'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => '用于条件无法表达的特殊情况：选择类别，加载其中的产品，并勾选规则要指定的产品。指定的产品只有同时符合其他条件时才会被包含。',
 ];
