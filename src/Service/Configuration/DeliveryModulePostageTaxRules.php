@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Service\Configuration;
 use BackOfficeDefaultTwigBundle\Repository\ModuleRepository;
 use BackOfficeDefaultTwigBundle\Service\Module\ModuleCapabilityChecker;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Thelia\Model\ConfigQuery;
 use Thelia\Model\ModuleConfigQuery;
 use Thelia\Model\TaxRuleQuery;
 use Thelia\Module\AbstractDeliveryModule;
@@ -37,6 +38,12 @@ final readonly class DeliveryModulePostageTaxRules
      * below. Their row is flagged so the back office does not promise otherwise.
      */
     private const OWN_SETTING_SUFFIX = '_tax_rule_id';
+
+    /**
+     * Modules keeping their rule in the shop configuration instead, by module code.
+     * Unset or zero, they let the rule of this screen apply.
+     */
+    private const OWN_SHOP_SETTINGS = ['CustomDelivery' => 'custom_delivery_taxe_rule'];
 
     public function __construct(
         private ModuleRepository $modules,
@@ -70,7 +77,7 @@ final readonly class DeliveryModulePostageTaxRules
                 'code' => $code,
                 'title' => (string) ($module->getTitle() ?: $code),
                 'tax_rule_id' => (int) ($entries[AbstractDeliveryModule::POSTAGE_TAX_RULE_CONFIG_KEY] ?? 0),
-                'has_own_setting' => $this->hasOwnSetting($entries),
+                'has_own_setting' => $this->hasOwnSetting($code, $entries),
                 'configuration_url' => $this->capabilities->isConfigurable($module)
                     ? $this->urls->generate('admin.module.configure', ['module_code' => $code])
                     : null,
@@ -114,8 +121,13 @@ final readonly class DeliveryModulePostageTaxRules
     /**
      * @param array<string, string|null> $entries
      */
-    private function hasOwnSetting(array $entries): bool
+    private function hasOwnSetting(string $moduleCode, array $entries): bool
     {
+        $shopSetting = self::OWN_SHOP_SETTINGS[$moduleCode] ?? null;
+        if (null !== $shopSetting && (int) ConfigQuery::read($shopSetting) > 0) {
+            return true;
+        }
+
         foreach (array_keys($entries) as $name) {
             if ($name !== AbstractDeliveryModule::POSTAGE_TAX_RULE_CONFIG_KEY && str_ends_with($name, self::OWN_SETTING_SUFFIX)) {
                 return true;
