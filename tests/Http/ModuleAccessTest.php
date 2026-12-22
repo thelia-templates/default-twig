@@ -118,6 +118,20 @@ final class ModuleAccessTest extends WebIntegrationTestCase
         self::assertCount(0, $crawler->filter('[data-testid="module-row-CustomDelivery"] [data-testid="datatable-action-delete"]'));
     }
 
+    public function testTheListOffersTheSwitchTheSelectionAndTheEditionOfTheModulesOfTheProfileOnly(): void
+    {
+        $this->signIn($this->moduleAdmin('Cheque'));
+
+        $crawler = $this->client->request('GET', '/admin/modules');
+
+        foreach (['module-toggle-%s', 'module-select-%s'] as $control) {
+            self::assertCount(1, $crawler->filter(\sprintf('[data-testid="'.$control.'"]', 'Cheque')));
+            self::assertCount(0, $crawler->filter(\sprintf('[data-testid="'.$control.'"]', 'CustomDelivery')));
+        }
+        self::assertCount(1, $crawler->filter('[data-testid="module-row-Cheque"] [data-testid="datatable-action-edit"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="module-row-CustomDelivery"] [data-testid="datatable-action-edit"]'));
+    }
+
     /**
      * @param array<string, string> $fields
      *
