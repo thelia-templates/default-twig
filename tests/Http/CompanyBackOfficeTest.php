@@ -535,6 +535,24 @@ final class CompanyBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(0, $crawler->filter('[data-testid="customer-company-section"]'), 'The sheet of a customer does not name the company either.');
     }
 
+    public function testAnAdministratorWhoMayNotSeeTheOrdersSeesNoneOfTheOrdersOfTheCompany(): void
+    {
+        $company = $this->company('Closed Books Co');
+        $order = $this->order($company, $this->buyer($company, 'company_admin'));
+        $viewer = $this->factory->restrictedAdmin([AdminResources::COMPANY => [AccessManager::VIEW]]);
+        $viewer->eraseCredentials();
+        $this->injector->setAdmin($viewer);
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$company->getId().'?tab=orders');
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid="company-order-'.$order->getId().'"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="company-orders"], [data-testid="company-tab-orders"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="company-infos"]'), 'The details of the company open instead.');
+
+        $crawler = $this->client->request('GET', self::LIST_URL);
+        self::assertStringNotContainsString('Orders', $crawler->filter('table thead')->text(), 'The list counts no order either.');
+    }
+
     public function testAnAdministratorRestrictedToSaleUnitsDoesNotSeeTheOrdersOfTheCompany(): void
     {
         $company = $this->company('Units Co');
