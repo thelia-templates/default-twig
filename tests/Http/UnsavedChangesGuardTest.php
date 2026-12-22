@@ -121,6 +121,9 @@ final class UnsavedChangesGuardTest extends WebIntegrationTestCase
         $currency = CurrencyQuery::create()->findOneByByDefault(1);
         $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), $currency ?? $this->factory->currency());
 
+        // The attributes and features form is only there for a product with a template.
+        $product->setTemplateId($this->factory->template()->getId())->save($this->getPropelConnection());
+
         return (int) $product->getId();
     }
 }

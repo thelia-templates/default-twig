@@ -114,6 +114,8 @@ final class SaveConfirmationTest extends WebIntegrationTestCase
     public function testSavingTheAttributesAndFeaturesTabSaysSo(): void
     {
         $product = $this->product();
+        // The tab carries its form only for a product with a template.
+        $product->setTemplateId($this->factory->template()->getId())->save($this->getPropelConnection());
 
         $crawler = $this->client->request('GET', '/admin/products/attributes/tab?product_id='.$product->getId());
         $action = '/admin/product/'.$product->getId().'/update-attributes-and-features';
