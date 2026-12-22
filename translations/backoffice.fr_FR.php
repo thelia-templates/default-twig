@@ -5372,4 +5372,6 @@ return [
     'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Cette page contient des modifications dans plusieurs onglets. Enregistrez chaque onglet, ou quittez sans les enregistrer.',
     'Start from the export:' => 'Partir de l\'export :',
     'Import this file back:' => 'Réimporter ce fichier :',
+    'Without an account' => 'Sans compte',
+    'Sign-ins and passwords' => 'Connexions et mots de passe',
 ];

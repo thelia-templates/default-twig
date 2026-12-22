@@ -1490,4 +1490,6 @@ return [
     'Import: %name%' => 'استيراد: %name%',
     'Import name' => 'استيراد',
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'للحالات الخاصة التي لا يمكن لأي معيار التعبير عنها: اختر الفئات وحمّل منتجاتها وحدد المنتجات التي تسميها القاعدة. لا يشمل المنتج المسمى إلا إذا استوفى المعايير الأخرى أيضًا.',
+    'Without an account' => 'بدون حساب',
+    'Sign-ins and passwords' => 'عمليات تسجيل الدخول وكلمات المرور',
 ];

@@ -1491,4 +1491,6 @@ return [
     'Import: %name%' => 'İçe aktarma: %name%',
     'Import name' => 'İçe aktarma',
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Hiçbir ölçütün ifade edemediği özel durumlar için: kategorileri seçin, ürünlerini yükleyin ve kuralın belirttiklerini işaretleyin. Belirtilen bir ürün yalnızca diğer ölçütleri de karşılıyorsa kapsanır.',
+    'Without an account' => 'Hesapsız',
+    'Sign-ins and passwords' => 'Oturum açma ve parolalar',
 ];

@@ -1748,4 +1748,6 @@ return [
     'Start from the export:' => 'Partir de la exportación:',
     'Import this file back:' => 'Volver a importar este archivo:',
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Para los casos particulares que ningún criterio expresa: elija categorías, cargue sus productos y marque los que la regla nombra. Un producto nombrado solo se incluye si también cumple los demás criterios.',
+    'Without an account' => 'Sin cuenta',
+    'Sign-ins and passwords' => 'Inicios de sesión y contraseñas',
 ];

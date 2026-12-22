@@ -1491,4 +1491,6 @@ return [
     'Import: %name%' => 'Importar: %name%',
     'Import name' => 'Importar',
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Para os casos especiais que nenhum critério expressa: escolha categorias, carregue os produtos delas e marque os que a regra nomeia. Um produto nomeado só é coberto se também atender aos outros critérios.',
+    'Without an account' => 'Sem conta',
+    'Sign-ins and passwords' => 'Logins e senhas',
 ];

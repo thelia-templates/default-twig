@@ -1490,4 +1490,6 @@ return [
     'Import: %name%' => 'Import: %name%',
     'Import name' => 'Import',
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Pre zvláštne prípady, ktoré žiadne kritérium nevyjadrí: vyberte kategórie, načítajte ich produkty a zaškrtnite tie, ktoré pravidlo menuje. Menovaný produkt je zahrnutý, len ak spĺňa aj ostatné kritériá.',
+    'Without an account' => 'Bez účtu',
+    'Sign-ins and passwords' => 'Prihlásenia a heslá',
 ];
