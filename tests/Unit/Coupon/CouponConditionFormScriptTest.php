@@ -25,7 +25,7 @@ final class CouponConditionFormScriptTest extends TestCase
 {
     public function testAMultipleSelectIsPostedWithEverySelectedOption(): void
     {
-        $method = $this->saveConditionMethod();
+        $method = $this->method('saveCondition');
 
         self::assertStringContainsString('selectedOptions', $method, 'The `value` of a multiple select is its first selected option only: the script reads `selectedOptions`.');
         self::assertMatchesRegularExpression('/input\.multiple/', $method);
@@ -34,7 +34,7 @@ final class CouponConditionFormScriptTest extends TestCase
 
     public function testOnlyTheTickedRadioButtonOfAGroupIsPosted(): void
     {
-        $method = $this->saveConditionMethod();
+        $method = $this->method('saveCondition');
 
         self::assertMatchesRegularExpression(
             "/\\(input\\.type === 'checkbox' \\|\\| input\\.type === 'radio'\\) && !input\\.checked\\)/",
@@ -43,11 +43,25 @@ final class CouponConditionFormScriptTest extends TestCase
         );
     }
 
-    private function saveConditionMethod(): string
+    public function testSavingAndDeletingAreLockedWhileAConditionRequestRuns(): void
+    {
+        foreach (['saveCondition', 'deleteCondition'] as $name) {
+            $method = $this->method($name);
+
+            self::assertStringContainsString('|| this.conditionChangePending', $method, $name.' does nothing while a request runs: a second one would add the condition twice, or delete the one that moved into the position.');
+            self::assertStringContainsString('this.lockConditionChanges(true);', $method);
+            self::assertStringContainsString('.finally(() => this.lockConditionChanges(false));', $method, 'A refused or failed request releases the lock too.');
+        }
+
+        self::assertStringContainsString('return this.refreshSummaries();', $this->method('saveCondition'), 'The lock is held until the list is redrawn.');
+        self::assertStringContainsString('return fetch(this.summariesUrlValue', $this->method('refreshSummaries'));
+    }
+
+    private function method(string $name): string
     {
         $script = (string) file_get_contents(\dirname(__DIR__, 3).'/assets/controllers/bo-coupon-form_controller.js');
 
-        self::assertSame(1, preg_match('/^    saveCondition\(\) \{.*?^    \}$/ms', $script, $matches), 'The controller has a saveCondition() method.');
+        self::assertSame(1, preg_match('/^    '.$name.'\([^)\n]*\) \{.*?^    \}$/ms', $script, $matches), 'The controller has a '.$name.'() method.');
 
         return $matches[0];
     }
