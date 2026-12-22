@@ -1647,4 +1647,8 @@ return [
     'Import: %name%' => 'Importeren: %name%',
     'Import name' => 'Importeren',
     'Your changes have been saved.' => 'Uw wijzigingen zijn opgeslagen.',
+    'The changes you have not saved in these tabs will be lost:' => 'De niet-opgeslagen wijzigingen op deze tabbladen gaan verloren:',
+    'Discard these changes' => 'Deze wijzigingen verwerpen',
+    'This page has changes you have not saved yet. Leaving now discards them.' => 'Deze pagina bevat niet-opgeslagen wijzigingen. Als u nu vertrekt, gaan ze verloren.',
+    'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Deze pagina heeft wijzigingen op meerdere tabbladen. Sla eerst elk tabblad op, of vertrek zonder ze op te slaan.',
 ];

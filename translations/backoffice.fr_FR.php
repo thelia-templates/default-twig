@@ -5364,4 +5364,8 @@ return [
     'Days a request waits for your answer before it expires by itself, counted from its last change. 0 = never.' => 'Nombre de jours pendant lesquels une demande attend votre réponse avant d\'expirer d\'elle-même, compté depuis sa dernière modification. 0 = jamais.',
     'Return settings failed.' => 'L\'enregistrement des réglages des retours a échoué.',
     'Your changes have been saved.' => 'Vos modifications ont été enregistrées.',
+    'The changes you have not saved in these tabs will be lost:' => 'Les modifications non enregistrées de ces onglets seront perdues :',
+    'Discard these changes' => 'Abandonner ces modifications',
+    'This page has changes you have not saved yet. Leaving now discards them.' => 'Cette page contient des modifications non enregistrées. Si vous la quittez, elles seront perdues.',
+    'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Cette page contient des modifications dans plusieurs onglets. Enregistrez chaque onglet, ou quittez sans les enregistrer.',
 ];

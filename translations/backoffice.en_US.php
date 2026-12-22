@@ -1869,4 +1869,8 @@ return [
     'DELETE' => 'Delete',
     'Refunded status' => 'Refunded',
     'Your changes have been saved.' => 'Your changes have been saved.',
+    'The changes you have not saved in these tabs will be lost:' => 'The changes you have not saved in these tabs will be lost:',
+    'Discard these changes' => 'Discard these changes',
+    'This page has changes you have not saved yet. Leaving now discards them.' => 'This page has changes you have not saved yet. Leaving now discards them.',
+    'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'This page has changes in several tabs. Save each tab first, or leave without saving them.',
 ];
