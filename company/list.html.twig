@@ -69,7 +69,7 @@
                     column('name', 'Name'|trans, 'start', 'name'),
                     column('siret', 'SIRET'|trans, 'start', 'siret', hideBelow: 'md'),
                     column('buyers', 'Buyers'|trans, 'end'),
-                    column('orders', 'Orders'|trans, 'end'),
+                    ...(order_column ? [column('orders', 'Orders'|trans, 'end')] : []),
                     column_badge('active', 'Status'|trans, { active: 'success', suspended: 'warning' }, 'center', 'active_label'),
                     column_actions('_actions', 'Actions'|trans),
                 ],

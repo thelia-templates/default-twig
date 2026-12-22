@@ -31,6 +31,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Company\CompanyFacade;
 use Thelia\Domain\Company\Exception\CompanyHasOrdersException;
 use Thelia\Model\Company;
@@ -91,6 +92,7 @@ final class CompanyController
         );
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/company/list.html.twig', [
+            'order_column' => $this->access->canView(AdminResources::ORDER),
             'rows' => $this->presenter->rows($result['rows']),
             'total' => $result['total'],
             'current_page' => $result['page'],
@@ -143,11 +145,17 @@ final class CompanyController
 
         $tab = (string) $request->query->get('tab', 'infos');
         $tab = \in_array($tab, CompanySheetContext::TABS, true) ? $tab : 'infos';
+        // The right on the companies does not open their orders, as on the customer sheet.
+        $ordersVisible = $this->access->canView(AdminResources::ORDER);
+        if ('orders' === $tab && !$ordersVisible) {
+            $tab = 'infos';
+        }
         $locale = $request->getLocale();
 
         $context = [
             'company' => $company,
             'tab' => $tab,
+            'orders_visible' => $ordersVisible,
             'buyer_count' => $this->companies->countBuyers($company_id),
             'can_update' => $this->access->can(CompanyWriteGate::RESOURCE, AccessManager::UPDATE),
             'can_delete' => $this->access->can(CompanyWriteGate::RESOURCE, AccessManager::DELETE),
