@@ -46,6 +46,14 @@ final readonly class CustomerFilterBoundsController
         // Session::save(): the next read of the administrator would open it, and lock it, again.
         session_write_close();
 
+        // The figures come from the orders: without the right on them, the bounds of a shop with none.
+        if (!$this->access->canView(AdminResources::ORDER)) {
+            return new JsonResponse([
+                'total' => ['min' => 0.0, 'max' => 100.0, 'step' => 10],
+                'orders' => ['min' => 0, 'max' => 5, 'step' => 1],
+            ]);
+        }
+
         return new JsonResponse([
             'total' => $this->catalog->totalSpentBounds(),
             'orders' => $this->catalog->orderCountBounds(),

@@ -128,6 +128,13 @@ final class CustomerController
         $locale = $request->getLocale();
         $filters = CustomerFilters::fromRequest($request);
         $companyVisible = $this->companyLinks->isVisible();
+        $ordersVisible = $this->access->canView(AdminResources::ORDER);
+
+        // The number of orders, the total spent and the last order come from the orders: the
+        // right on the customers does not open them, as on the customer sheet.
+        if (!$ordersVisible) {
+            $filters = $filters->withoutOrderFigures();
+        }
 
         // The company is no part of what the right on the customers opens: without the right
         // on the companies, a filter on it would tell who belongs to one.
@@ -142,9 +149,9 @@ final class CustomerController
             $customerIds[] = (int) $customer->getId();
         }
 
-        $orderCounts = $this->customerRepository->findOrderCounts($customerIds);
-        $totalsSpent = $this->customerRepository->findTotalSpentByCustomer($customerIds);
-        $lastOrders = $this->customerRepository->findLastOrderDateByCustomer($customerIds);
+        $orderCounts = $ordersVisible ? $this->customerRepository->findOrderCounts($customerIds) : [];
+        $totalsSpent = $ordersVisible ? $this->customerRepository->findTotalSpentByCustomer($customerIds) : [];
+        $lastOrders = $ordersVisible ? $this->customerRepository->findLastOrderDateByCustomer($customerIds) : [];
         $phones = $this->customerRepository->findPrimaryPhones($customerIds);
         $primaryCountryIds = $this->customerRepository->findPrimaryCountryIds($customerIds);
         $groupLabels = array_column($this->filterCatalog->groups($locale), 'title', 'id');
@@ -177,6 +184,12 @@ final class CustomerController
         }
 
         $filtersPresented = $this->filterPresenter->present($filters, $locale);
+        if (!$ordersVisible) {
+            $filtersPresented['quick_chips'] = array_values(array_filter(
+                $filtersPresented['quick_chips'],
+                static fn (array $chip): bool => CustomerFilters::PERIOD_TOP_SPENDERS !== $chip['code'],
+            ));
+        }
 
         return new Response($this->twig->render(self::LIST_TEMPLATE, [
             'rows' => $rows,
@@ -186,6 +199,7 @@ final class CustomerController
             'current_page' => $page,
             'filters' => $filtersPresented,
             'company_column' => $companyVisible,
+            'order_columns' => $ordersVisible,
             'sales_rep_column' => $salesRepColumn,
             'query_params' => $filters->toQueryParams(),
             'create_form' => $this->buildCreateForm($locale)->createView(),

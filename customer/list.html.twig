@@ -152,6 +152,7 @@
                         </fieldset>
                     </div>
 
+{% if order_columns %}
                     <div class="col-md-6 col-lg-4">
                         <fieldset>
                             <legend class="form-label">{{ 'Total spent'|trans }}</legend>
@@ -245,6 +246,7 @@
                             </div>
                         </fieldset>
                     </div>
+{% endif %}
 
                     <div class="col-md-6 col-lg-4">
                         <fieldset>
@@ -462,9 +464,11 @@
                     column_html('group_html', 'Group'|trans, 'start', 'group', visibleFrom: 'lg'),
                     ...(company_column ? [column_html('company_html', 'Company'|trans, 'start', visibleFrom: 'xl')] : []),
                     ...(sales_rep_column ? [column_html('sales_rep_html', 'Sales rep'|trans, 'start', visibleFrom: 'xl')] : []),
-                    column_html('orders_html', 'Orders'|trans, 'center', visibleFrom: 'lg'),
-                    column_html('total_spent_html', 'Total spent'|trans, 'end', 'total_spent'),
-                    column_html('last_order_html', 'Last order'|trans, 'start', visibleFrom: 'xl'),
+                    ...(order_columns ? [
+                        column_html('orders_html', 'Orders'|trans, 'center', visibleFrom: 'lg'),
+                        column_html('total_spent_html', 'Total spent'|trans, 'end', 'total_spent'),
+                        column_html('last_order_html', 'Last order'|trans, 'start', visibleFrom: 'xl'),
+                    ] : []),
                     column_html('created_html', 'Registered on'|trans, 'start', 'created_at', visibleFrom: 'lg'),
                     column_html('tags_html', 'Tags'|trans, 'start', visibleFrom: 'xxl'),
                     column_html('guest_html', 'Account'|trans, 'center'),
