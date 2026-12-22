@@ -46,10 +46,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Event\Product\ProductCloneEvent;
 use Thelia\Core\Event\Product\ProductCreateEvent;
 use Thelia\Core\Event\Product\ProductDeleteEvent;
+use Thelia\Core\Event\Product\ProductSetTemplateEvent;
 use Thelia\Core\Event\Product\ProductToggleVisibilityEvent;
 use Thelia\Core\Event\Product\ProductUpdateEvent;
 use Thelia\Core\Event\TheliaEvents;
@@ -113,6 +115,7 @@ final class ProductController
         private readonly ProductPricingPresenter $pricingPresenter,
         private readonly ProductBundleContext $bundle,
         private readonly MarginScreens $margins,
+        private readonly EventDispatcherInterface $events,
     ) {
     }
 
@@ -310,6 +313,10 @@ final class ProductController
             return $denied;
         }
 
+        // The update leaves the template alone. A request without the field asks nothing of it,
+        // where an empty value is "No template".
+        $templateSubmitted = \array_key_exists('template_id', $request->request->all($form->getName()));
+
         return $this->action->submit(
             resource: self::RESOURCE,
             access: AccessManager::UPDATE,
@@ -321,6 +328,7 @@ final class ProductController
             successParameters: $closeAfterSave ? [] : ['product_id' => $productId],
             renderError: fn (): RedirectResponse => new RedirectResponse($this->urls->generate(self::EDIT_ROUTE, ['product_id' => $productId])),
             describeForLog: $this->describeUpdated(...),
+            afterDispatch: $templateSubmitted ? $this->applyTemplate(...) : null,
         );
     }
 
@@ -523,6 +531,25 @@ final class ProductController
             ->setBaseQuantity((int) ($data['quantity'] ?? 0));
 
         return $event;
+    }
+
+    /**
+     * Same event as the "Apply" button of the attributes tab: it also drops the combinations
+     * and feature values the new template has no room for.
+     */
+    private function applyTemplate(ProductUpdateEvent $event): void
+    {
+        $product = $event->getProduct();
+        $templateId = (int) $event->getTemplateId();
+
+        if (null === $product || $templateId === (int) $product->getTemplateId()) {
+            return;
+        }
+
+        $this->events->dispatch(
+            new ProductSetTemplateEvent($product, $templateId, (int) Currency::getDefaultCurrency()->getId()),
+            TheliaEvents::PRODUCT_SET_TEMPLATE,
+        );
     }
 
     private function updateEvent(FormInterface $validated): ProductUpdateEvent
