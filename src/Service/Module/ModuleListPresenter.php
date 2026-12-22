@@ -193,7 +193,7 @@ final readonly class ModuleListPresenter
             label: $this->translator->trans('Edit module info'),
             href: $this->urls->generate('admin.module.update', ['module_id' => $id]),
             grantedAttribute: AccessManager::UPDATE,
-            grantedSubject: AdminResources::MODULE,
+            grantedSubject: ['resource' => AdminResources::MODULE, 'module' => $code],
         );
 
         $actions[] = new RowAction(
