@@ -260,8 +260,8 @@
                                 'title_html': '<a href="' ~ content.url|e ~ '">' ~ content.title|e ~ '</a>',
                                 '_actions': [
                                     row_action('delete', 'Delete'|trans, null, '#category-related-content-delete', null, null, {
-                                        'data-content-id': content.id,
-                                        'data-content-label': content.title,
+                                        'content-id': content.id,
+                                        'content-label': content.title,
                                     }),
                                 ],
                             }]) %}
