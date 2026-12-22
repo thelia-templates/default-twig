@@ -109,7 +109,13 @@ final class CouponController
             'is_enabled' => $query->orderByIsEnabled($criteria),
             'expiration_date' => $query->orderByExpirationDate($criteria),
             'priority' => $query->orderByPriority($criteria)->orderByCode(Criteria::ASC),
-            'title' => $query->useCouponI18nQuery(null, Criteria::LEFT_JOIN)->filterByLocale($locale)->orderByTitle($criteria)->endUse(),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
+            'title' => $query
+                ->leftJoinCouponI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Title', $criteria)
+                ->orderById(Criteria::ASC),
             default => $query->orderByCode($criteria),
         };
 
