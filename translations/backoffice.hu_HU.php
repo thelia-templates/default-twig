@@ -1493,4 +1493,5 @@ return [
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Olyan különleges esetekre, amelyeket egyik feltétel sem tud kifejezni: válasszon kategóriákat, töltse be a termékeiket, és jelölje be azokat, amelyeket a szabály megnevez. A megnevezett termék csak akkor tartozik a szabály alá, ha a többi feltételnek is megfelel.',
     'Without an account' => 'Fiók nélkül',
     'Sign-ins and passwords' => 'Bejelentkezések és jelszavak',
+    'The 50 latest customers and those already selected are listed. Type at least 3 characters to search all customers.' => 'A legutóbbi 50 és a már kiválasztott vásárlók láthatók. Írjon be legalább 3 karaktert az összes vásárló közötti kereséshez.',
 ];

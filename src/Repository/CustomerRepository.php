@@ -695,6 +695,42 @@ final readonly class CustomerRepository
         return $rows;
     }
 
+    /**
+     * The customers holding every word of the term in their name or reference, and in their
+     * e-mail address when it may be searched.
+     *
+     * @return ObjectCollection<int, Customer>
+     */
+    public function findForPicker(string $term, bool $searchEmail, int $limit): ObjectCollection
+    {
+        $columns = [CustomerTableMap::COL_FIRSTNAME, CustomerTableMap::COL_LASTNAME, CustomerTableMap::COL_REF];
+        if ($searchEmail) {
+            $columns[] = CustomerTableMap::COL_EMAIL;
+        }
+
+        $query = CustomerQuery::create();
+        $this->portfolio->restrict($query, CustomerTableMap::COL_ID);
+
+        foreach (preg_split('/\s+/', $term, -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $position => $word) {
+            $conditions = [];
+            foreach ($columns as $index => $column) {
+                $conditions[] = $name = \sprintf('picker_%d_%d', $position, $index);
+                $query->condition($name, $column.' LIKE ?', '%'.addcslashes($word, '%_\\').'%');
+            }
+            $query->where($conditions, Criteria::LOGICAL_OR);
+        }
+
+        /** @var ObjectCollection<int, Customer> $rows */
+        $rows = $query
+            ->orderByLastname()
+            ->orderByFirstname()
+            ->orderById()
+            ->limit($limit)
+            ->find();
+
+        return $rows;
+    }
+
     /** @return array{previous: ?int, next: ?int} */
     public function findPreviousNext(Customer $current): array
     {

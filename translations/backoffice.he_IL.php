@@ -1492,4 +1492,5 @@ return [
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'למקרים מיוחדים שאף קריטריון אינו יכול לבטא: בחרו קטגוריות, טענו את המוצרים שלהן וסמנו את אלה שהכלל נוקב בשמם. מוצר שננקב בשמו נכלל רק אם הוא עומד גם בקריטריונים האחרים.',
     'Without an account' => 'ללא חשבון',
     'Sign-ins and passwords' => 'כניסות וסיסמאות',
+    'The 50 latest customers and those already selected are listed. Type at least 3 characters to search all customers.' => 'מוצגים 50 הלקוחות האחרונים והלקוחות שכבר נבחרו. הקלידו לפחות 3 תווים כדי לחפש בכל הלקוחות.',
 ];

@@ -1656,4 +1656,5 @@ return [
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Voor bijzondere gevallen die geen criterium kan uitdrukken: kies categorieën, laad hun producten en vink de producten aan die de regel noemt. Een genoemd product valt alleen onder de regel als het ook aan de andere criteria voldoet.',
     'Without an account' => 'Zonder account',
     'Sign-ins and passwords' => 'Aanmeldingen en wachtwoorden',
+    'The 50 latest customers and those already selected are listed. Type at least 3 characters to search all customers.' => 'De 50 nieuwste en de al geselecteerde klanten worden getoond. Typ minstens 3 tekens om in alle klanten te zoeken.',
 ];

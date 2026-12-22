@@ -1493,4 +1493,5 @@ return [
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Para os casos particulares que nenhum critério exprime: escolha categorias, carregue os respetivos produtos e assinale os que a regra nomeia. Um produto nomeado só é abrangido se também cumprir os outros critérios.',
     'Without an account' => 'Sem conta',
     'Sign-ins and passwords' => 'Inícios de sessão e palavras-passe',
+    'The 50 latest customers and those already selected are listed. Type at least 3 characters to search all customers.' => 'São listados os 50 clientes mais recentes e os já selecionados. Escreva pelo menos 3 caracteres para pesquisar em todos os clientes.',
 ];

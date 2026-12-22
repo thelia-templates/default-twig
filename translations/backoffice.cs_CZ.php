@@ -1655,4 +1655,5 @@ return [
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Pro zvláštní případy, které žádné kritérium nevyjádří: vyberte kategorie, načtěte jejich produkty a zaškrtněte ty, které pravidlo jmenuje. Jmenovaný produkt je zahrnut, jen pokud splňuje i ostatní kritéria.',
     'Without an account' => 'Bez účtu',
     'Sign-ins and passwords' => 'Přihlášení a hesla',
+    'The 50 latest customers and those already selected are listed. Type at least 3 characters to search all customers.' => 'Zobrazuje se 50 nejnovějších zákazníků a již vybraní zákazníci. Pro hledání mezi všemi zákazníky zadejte alespoň 3 znaky.',
 ];

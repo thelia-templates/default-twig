@@ -5374,4 +5374,5 @@ return [
     'Import this file back:' => 'Réimporter ce fichier :',
     'Without an account' => 'Sans compte',
     'Sign-ins and passwords' => 'Connexions et mots de passe',
+    'The 50 latest customers and those already selected are listed. Type at least 3 characters to search all customers.' => 'Les 50 derniers clients et les clients déjà sélectionnés sont listés. Saisissez au moins 3 caractères pour chercher parmi tous les clients.',
 ];

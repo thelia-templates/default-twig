@@ -1492,4 +1492,5 @@ return [
     'For the special cases a criterion cannot express: pick categories, load their products and tick the ones the rule names. A named product is covered only if it also matches the other criteria.' => 'Για ειδικές περιπτώσεις που κανένα κριτήριο δεν μπορεί να εκφράσει: επιλέξτε κατηγορίες, φορτώστε τα προϊόντα τους και σημειώστε όσα κατονομάζει ο κανόνας. Ένα κατονομαζόμενο προϊόν καλύπτεται μόνο αν πληροί και τα άλλα κριτήρια.',
     'Without an account' => 'Χωρίς λογαριασμό',
     'Sign-ins and passwords' => 'Συνδέσεις και κωδικοί πρόσβασης',
+    'The 50 latest customers and those already selected are listed. Type at least 3 characters to search all customers.' => 'Εμφανίζονται οι 50 πιο πρόσφατοι πελάτες και όσοι έχουν ήδη επιλεγεί. Πληκτρολογήστε τουλάχιστον 3 χαρακτήρες για αναζήτηση σε όλους τους πελάτες.',
 ];

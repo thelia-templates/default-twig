@@ -17,6 +17,7 @@
                 testid: 'coupon-customers',
                 required: true,
                 with_email: customers_choices_show_email,
+                search_url: app.request ? path('admin.customers.picker') : '',
             } only %}
         </div>
     </div>

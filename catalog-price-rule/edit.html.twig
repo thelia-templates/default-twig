@@ -205,6 +205,7 @@
                                         testid: 'catalog-price-rule-customers',
                                         id: 'rule-customers-select',
                                         with_email: can_target_customers,
+                                        search_url: path('admin.customers.picker'),
                                     } only %}
                                     <div class="form-text">{{ 'A reserved rule is resolved when the customer reads a price; its prices are not stored ahead of time.'|trans }}</div>
                                 </div>
