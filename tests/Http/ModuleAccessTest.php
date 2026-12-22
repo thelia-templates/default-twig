@@ -122,12 +122,13 @@ final class ModuleAccessTest extends WebIntegrationTestCase
     {
         $this->signIn($this->moduleAdmin('Cheque'));
 
-        foreach (['Cheque' => 2, 'CustomDelivery' => 0] as $code => $buttons) {
+        foreach (['Cheque' => [2, 1], 'CustomDelivery' => [0, 0]] as $code => [$buttons, $uploads]) {
             $module = ModuleQuery::create()->findOneByCode($code, $this->getPropelConnection());
             $crawler = $this->client->request('GET', '/admin/module/update/'.$module?->getId());
 
             self::assertSame(200, $this->client->getResponse()->getStatusCode());
             self::assertCount($buttons, $crawler->filter('[data-testid="module-edit-form"] button[type="submit"]'), $code);
+            self::assertCount($uploads, $crawler->filter('[data-testid="bo-file-upload-form-image"]'), $code);
             self::assertCount(1, $crawler->filter('[data-testid="module-edit-form"] a[href$="/admin/modules"]'), $code);
         }
     }
