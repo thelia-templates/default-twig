@@ -246,7 +246,7 @@ final readonly class ModuleListPresenter
                 label: $this->translator->trans('Delete this module'),
                 modalTarget: '#module-delete-modal',
                 grantedAttribute: AccessManager::DELETE,
-                grantedSubject: AdminResources::MODULE,
+                grantedSubject: ['resource' => AdminResources::MODULE, 'module' => $code],
                 dataAttributes: ['module-id' => $id, 'module-label' => (string) $module->getTitle()],
                 inMenu: true,
             );
