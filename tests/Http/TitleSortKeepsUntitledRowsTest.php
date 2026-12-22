@@ -72,6 +72,7 @@ final class TitleSortKeepsUntitledRowsTest extends WebIntegrationTestCase
             $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
             $this->injector->clear();
         }
+        ConfigQuery::resetCache();
 
         parent::tearDown();
     }
@@ -155,6 +156,8 @@ final class TitleSortKeepsUntitledRowsTest extends WebIntegrationTestCase
                 $model = (new Message())->setName('untitled_sort');
                 break;
             case 'order-return-reasons':
+                // The screen only exists while the shop accepts returns.
+                ConfigQuery::write('order_return_enabled', '1');
                 $model = (new OrderReturnReason())->setCode('untitled-sort');
                 break;
             case 'product-association-types':
