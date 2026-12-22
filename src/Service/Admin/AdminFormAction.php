@@ -116,6 +116,7 @@ readonly class AdminFormAction
      * @param callable(\Throwable): Response|null                  $renderError               Optional. When omitted, errors redirect to $successRoute.
      * @param array<string, scalar>                                $successParameters
      * @param callable(object): array<string, scalar>|null         $successParametersResolver Optional. Resolve the redirect parameters from the dispatched event (e.g. the id of an entity the action just created). Overrides $successParameters when provided.
+     * @param list<string>                                         $modules                   Optional. The codes of the modules the action bears on: the profile needs the access on each of them too.
      */
     public function tokenAction(
         string $resource,
@@ -129,8 +130,9 @@ readonly class AdminFormAction
         ?callable $describeForLog = null,
         ?callable $renderError = null,
         ?callable $successParametersResolver = null,
+        array $modules = [],
     ): Response {
-        if ($denied = $this->access->check($resource, [], $access)) {
+        if ($denied = $this->access->check($resource, $modules, $access)) {
             return $denied;
         }
 
