@@ -5363,4 +5363,5 @@ return [
     'Days before an unanswered request expires' => 'Jours avant l\'expiration d\'une demande sans réponse',
     'Days a request waits for your answer before it expires by itself, counted from its last change. 0 = never.' => 'Nombre de jours pendant lesquels une demande attend votre réponse avant d\'expirer d\'elle-même, compté depuis sa dernière modification. 0 = jamais.',
     'Return settings failed.' => 'L\'enregistrement des réglages des retours a échoué.',
+    'Your changes have been saved.' => 'Vos modifications ont été enregistrées.',
 ];

@@ -1868,4 +1868,5 @@ return [
     'UPDATE' => 'Update',
     'DELETE' => 'Delete',
     'Refunded status' => 'Refunded',
+    'Your changes have been saved.' => 'Your changes have been saved.',
 ];

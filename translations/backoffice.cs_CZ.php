@@ -1645,4 +1645,5 @@ return [
     'Export name' => 'Export',
     'Import: %name%' => 'Import: %name%',
     'Import name' => 'Import',
+    'Your changes have been saved.' => 'Vaše změny byly uloženy.',
 ];

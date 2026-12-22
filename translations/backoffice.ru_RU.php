@@ -1646,4 +1646,5 @@ return [
     'Export name' => 'Экспорт',
     'Import: %name%' => 'Импорт: %name%',
     'Import name' => 'Импорт',
+    'Your changes have been saved.' => 'Изменения сохранены.',
 ];
