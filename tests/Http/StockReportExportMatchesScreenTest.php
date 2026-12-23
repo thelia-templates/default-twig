@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
+use BackOfficeDefaultTwigBundle\DTO\Report\StockReport;
 use BackOfficeDefaultTwigBundle\Service\Report\StockReportProvider;
 use Thelia\Core\Serializer\SerializerManager;
 use Thelia\Domain\DataTransfer\Export\Type\DormantStockExport;
@@ -87,21 +88,34 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
 
     public function testTheValuationFileGivesTheFiguresOfTheScreenAtBothMethods(): void
     {
-        $file = $this->csv('StockValuationExport', null);
-        $costScreen = $this->screen(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_COST);
-        $sellingScreen = $this->screen(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_SELLING);
+        // Lists, not maps: two combinations may share a reference.
+        $file = $this->csvRows('StockValuationExport', null);
+        [$costRows, $costReport] = $this->screenRows(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_COST);
+        [$sellingRows, $sellingReport] = $this->screenRows(StockReportProvider::TAB_VALUATION, StockReportProvider::METHOD_SELLING);
+        $amount = static fn (mixed $value): ?float => null === $value || '' === $value ? null : (float) $value;
+        $byRef = array_column($file, null, 0);
 
-        self::assertCount(6, $this->mine($file), 'The empty stock is not valued.');
-        self::assertEqualsWithDelta(14.0, (float) $costScreen[self::PREFIX.'SUPPLIED']['value'], 0.01, 'Without purchase price, the main supplier gives the cost, on the screen as in the file.');
-        foreach ($this->mine($file) as $ref => $row) {
-            if ('' !== $row[3]) {
-                self::assertEqualsWithDelta((float) $costScreen[$ref]['value'], (float) $row[5], 0.01, $ref.' at the cost');
-            }
-            self::assertEqualsWithDelta((float) $sellingScreen[$ref]['value'], (float) $row[6], 0.01, $ref.' at the selling price');
-            self::assertSame((int) $costScreen[$ref]['quantity'], (int) $row[2], $ref.' quantity');
-        }
+        self::assertCount(6, $this->mine($byRef), 'The empty stock is not valued.');
+        self::assertSame(14.0, $amount($byRef[self::PREFIX.'SUPPLIED'][5]), 'Without purchase price, the main supplier gives the cost.');
+        self::assertNull($amount($byRef[self::PREFIX.'PRICED'][5]), 'Without any cost, no value at cost.');
 
-        self::assertEqualsCanonicalizing(array_keys($this->mine($file)), array_keys($this->mine($costScreen)), 'Same combinations on both sides.');
+        // Same rows in the same order, an empty value on one side being empty on the other.
+        self::assertSame(
+            array_map(static fn (array $row): array => [$row[0], (int) $row[2], $amount($row[5]), $amount($row[6])], $file),
+            array_map(static fn (array $row): array => [(string) $row['ref'], (int) $row['quantity'], $amount($row['value']), $amount($row['selling_value'])], $costRows),
+        );
+        // At the selling price the screen has its own order.
+        self::assertEqualsCanonicalizing(
+            array_map(static fn (array $row): array => [$row[0], $amount($row[6])], $file),
+            array_map(static fn (array $row): array => [(string) $row['ref'], $amount($row['value'])], $sellingRows),
+        );
+
+        $costSum = array_sum(array_map('floatval', array_column($file, 5)));
+        $sellingSum = array_sum(array_map('floatval', array_column($file, 6)));
+        self::assertEqualsWithDelta($costSum, $costReport->totalValue, 0.001, 'Total at cost.');
+        self::assertEqualsWithDelta($sellingSum, $costReport->totalSellingValue, 0.001, 'Total at the selling price, beside the cost.');
+        self::assertEqualsWithDelta($sellingSum, $sellingReport->totalValue, 0.001, 'Total at the selling price method.');
+        self::assertSame(\count(array_keys(array_column($file, 5), '', true)), $costReport->withoutCostCount, 'Combinations without cost.');
     }
 
     public function testTheDormantFileGivesTheFiguresOfTheScreen(): void
@@ -148,17 +162,23 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
      */
     private function screen(string $tab, ?string $method, int $dormantDays = StockReportProvider::DORMANT_DAYS_DEFAULT): array
     {
+        return array_column($this->screenRows($tab, $method, $dormantDays)[0], null, 'ref');
+    }
+
+    /**
+     * @return array{list<array<string, mixed>>, StockReport} every row of the screen, all pages, and the report of the last one
+     */
+    private function screenRows(string $tab, ?string $method, int $dormantDays = StockReportProvider::DORMANT_DAYS_DEFAULT): array
+    {
         $provider = static::getContainer()->get(StockReportProvider::class);
         $rows = [];
         $page = 1;
         do {
             $report = $provider->compute($tab, $this->range(), $page, 'en_US', null, $method, $dormantDays);
-            foreach ($report->rows as $row) {
-                $rows[(string) $row['ref']] = $row;
-            }
+            $rows = [...$rows, ...$report->rows];
         } while ($page++ < $report->pagination['last']);
 
-        return $rows;
+        return [$rows, $report];
     }
 
     /**
@@ -175,6 +195,14 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
      * @return array<string, list<string>> the rows of the CSV file by combination reference
      */
     private function csv(string $class, ?DateRange $range, ?array $filters = null): array
+    {
+        return array_column($this->csvRows($class, $range, $filters), null, 0);
+    }
+
+    /**
+     * @return list<list<string>> the rows of the CSV file, in its order
+     */
+    private function csvRows(string $class, ?DateRange $range, ?array $filters = null): array
     {
         $export = (new Export())->setRef('stock-cross-test')->setHandleClass('Thelia\\Domain\\DataTransfer\\Export\\Type\\'.$class);
         $event = $this->getService(ExportHandler::class)->export(
@@ -197,7 +225,7 @@ final class StockReportExportMatchesScreenTest extends WebIntegrationTestCase
         fgetcsv($handle, null, ',', '"', '');
         $rows = [];
         while (false !== ($row = fgetcsv($handle, null, ',', '"', ''))) {
-            $rows[$row[0]] = $row;
+            $rows[] = $row;
         }
         fclose($handle);
 

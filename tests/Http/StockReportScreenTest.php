@@ -43,14 +43,18 @@ final class StockReportScreenTest extends WebIntegrationTestCase
             self::markTestSkipped('The core has no purchase price: both methods give the same figure.');
         }
 
+        $costBefore = $this->valuationTotal();
+        $sellingBefore = $this->valuationTotal(self::VALUATION_URL.'?method=selling');
+
         $this->pse($this->product('METHODCOSTED', 1000.0, 4))->setPurchasePrice('600')->save($this->getPropelConnection());
         $this->pse($this->product('METHODB', 10.0, 1))->setPurchasePrice('3')->save($this->getPropelConnection());
 
         $cost = $this->valuationTotal();
         $selling = $this->valuationTotal(self::VALUATION_URL.'?method=selling');
 
-        // 4 * (1000 - 600) and 1 * (10 - 3) are what the cost method takes off the selling price.
-        self::assertEqualsWithDelta(4 * 400 + 7, $selling - $cost, 0.01);
+        // Deltas: the rest of the stock may hold rows without a cost, which only the selling total counts.
+        self::assertEqualsWithDelta(4 * 600 + 3, $cost - $costBefore, 0.01);
+        self::assertEqualsWithDelta(4 * 1000 + 10, $selling - $sellingBefore, 0.01);
         self::assertStringContainsString('whatever its cost', $this->client->getCrawler()->filter('[data-testid="report-stock-warning"]')->text());
         self::assertSame('selling', $this->methodOfTheActiveOption());
         self::assertStringNotContainsString('Cost', $this->client->getCrawler()->filter('[data-testid="report-stock-table"]')->text());
