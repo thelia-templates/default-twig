@@ -393,6 +393,31 @@ final class ScheduledReportScreenTest extends WebIntegrationTestCase
         self::assertSame(0, $taskQuery::create()->filterByCommandName('report:send-due')->count());
     }
 
+    public function testAReportOfAnExportTheAdministratorMayNotRunOnlyOffersItsDeletion(): void
+    {
+        $mailing = $this->mailing('Sales by mail', ['one@example.com']);
+        $mailing->setExportRef('thelia.export.sales_by_product')->save($this->getPropelConnection());
+        $rights = [AccessManager::VIEW, AccessManager::UPDATE, AccessManager::DELETE];
+        $row = '[data-report-id="'.$mailing->getId().'"][data-bs-target="#scheduled-report-%s-modal"]';
+        $edit = 'a[href$="/admin/scheduled-reports/'.$mailing->getId().'"]';
+        $toggle = 'a[data-testid^="datatable-enabled-toggle"]';
+
+        foreach ([[[AdminResources::EXPORT => $rights], 0], [[AdminResources::EXPORT => $rights, AdminResources::ORDER => [AccessManager::VIEW]], 1]] as [$grants, $offered]) {
+            $administrator = $this->factory?->restrictedAdmin($grants);
+            self::assertNotNull($administrator);
+            $administrator->eraseCredentials();
+            $this->injector?->setAdmin($administrator);
+
+            $crawler = $this->client->request('GET', '/admin/scheduled-reports');
+
+            self::assertResponseIsSuccessful();
+            self::assertCount($offered, $crawler->filter($edit));
+            self::assertCount($offered, $crawler->filter(\sprintf($row, 'send')));
+            self::assertCount($offered, $crawler->filter($toggle));
+            self::assertCount(1, $crawler->filter(\sprintf($row, 'delete')));
+        }
+    }
+
     public function testAViewOnlyAdministratorSeesTheListButChangesNothing(): void
     {
         $mailing = $this->mailing('Look only', ['one@example.com']);

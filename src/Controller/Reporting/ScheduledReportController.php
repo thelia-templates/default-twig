@@ -443,6 +443,8 @@ final class ScheduledReportController
         $lastSent = $mailing->getLastSentAt();
         $pending = \count($mailing->getPendingRecipientList());
         $period = ReportPeriod::tryFrom((string) $mailing->getPeriod());
+        // The same rule as exportDenied(): an action it would refuse is not offered.
+        $mayRun = null === $export || $this->exportAccess->mayRun($export);
 
         return [
             'id' => $id,
@@ -452,12 +454,14 @@ final class ScheduledReportController
             'frequency' => $this->labels->schedule($mailing),
             'recipients' => \count($mailing->getRecipientList()),
             'enabled' => (bool) $mailing->getEnabled(),
-            'toggle_url' => $this->urls->generate('admin.scheduled-report.toggle', ['id' => $id]),
+            'toggle_url' => $mayRun ? $this->urls->generate('admin.scheduled-report.toggle', ['id' => $id]) : null,
             'last_sent' => null === $lastSent ? $this->translator->trans('Never') : $lastSent->format('Y-m-d H:i'),
             'pending' => $pending,
             '_actions' => [
-                new RowAction(kind: 'edit', label: $this->translator->trans('Edit'), href: $this->urls->generate(self::EDIT_ROUTE, ['id' => $id]), grantedAttribute: AccessManager::VIEW, grantedSubject: self::RESOURCE),
-                new RowAction(kind: 'send', label: $this->translator->trans('Send now'), modalTarget: '#scheduled-report-send-modal', grantedAttribute: AccessManager::UPDATE, grantedSubject: self::RESOURCE, dataAttributes: ['report-id' => $id, 'report-label' => (string) $mailing->getTitle()]),
+                ...($mayRun ? [
+                    new RowAction(kind: 'edit', label: $this->translator->trans('Edit'), href: $this->urls->generate(self::EDIT_ROUTE, ['id' => $id]), grantedAttribute: AccessManager::VIEW, grantedSubject: self::RESOURCE),
+                    new RowAction(kind: 'send', label: $this->translator->trans('Send now'), modalTarget: '#scheduled-report-send-modal', grantedAttribute: AccessManager::UPDATE, grantedSubject: self::RESOURCE, dataAttributes: ['report-id' => $id, 'report-label' => (string) $mailing->getTitle()]),
+                ] : []),
                 new RowAction(kind: 'delete', label: $this->translator->trans('Delete'), modalTarget: '#scheduled-report-delete-modal', grantedAttribute: AccessManager::DELETE, grantedSubject: self::RESOURCE, dataAttributes: ['report-id' => $id, 'report-label' => (string) $mailing->getTitle()]),
             ],
         ];
