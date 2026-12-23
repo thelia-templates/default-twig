@@ -607,7 +607,8 @@ final class StockValuationReportTest extends WebIntegrationTestCase
     /** @return list<string> */
     private function refsOfThePage(): array
     {
-        return $this->client->getCrawler()->filter('[data-testid="report-stock-row"] code')->each(static fn ($code): string => $code->text('', true));
+        // The first cell only: each row repeats its reference under the title for narrow screens.
+        return $this->client->getCrawler()->filter('[data-testid="report-stock-row"] td:first-child code')->each(static fn ($code): string => $code->text('', true));
     }
 
     private function signInWithoutTheRightOnThePurchasePrices(): void
