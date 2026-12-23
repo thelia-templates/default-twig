@@ -221,7 +221,7 @@ final class OverstockBackOfficeTest extends WebIntegrationTestCase
 
     public function testTheFormOfAScheduledReportHidesThePeriodOfAnExportWithoutRange(): void
     {
-        $this->as([AdminResources::EXPORT => self::ALL]);
+        $this->as([AdminResources::EXPORT => self::ALL, AdminResources::ORDER => self::ALL]);
         $crawler = $this->client->request('GET', '/admin/scheduled-reports/new');
 
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
