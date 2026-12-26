@@ -189,13 +189,18 @@
                     {% if current_tab == 'valuation' and report.rows is not empty %}
                         <tfoot>
                             <tr class="fw-semibold">
-                                <th scope="row" colspan="4" class="text-end">{{ 'Total stock value'|trans }} <span class="text-muted small fw-normal">({{ 'all pages'|trans }})</span></th>
+                                <td class="d-none d-md-table-cell"></td>
+                                <th scope="row" colspan="2" class="text-end">{{ 'Total stock value'|trans }} <span class="text-muted small fw-normal">({{ 'all pages'|trans }})</span></th>
+                                <td class="d-none d-md-table-cell"></td>
                                 <td class="text-end" data-testid="report-stock-total-footer">{{ report.totalValue is null ? '-' : report.totalValue|format_currency(currency) }}</td>
                                 {% if at_cost %}<td></td>{% endif %}
                             </tr>
                             {% if at_cost %}
                                 <tr class="fw-semibold">
-                                    <th scope="row" colspan="5" class="text-end">{{ 'Total at the selling price excl. tax'|trans }} <span class="text-muted small fw-normal">({{ 'all pages'|trans }})</span></th>
+                                    <td class="d-none d-md-table-cell"></td>
+                                    <th scope="row" colspan="2" class="text-end">{{ 'Total at the selling price excl. tax'|trans }} <span class="text-muted small fw-normal">({{ 'all pages'|trans }})</span></th>
+                                    <td class="d-none d-md-table-cell"></td>
+                                    <td></td>
                                     <td class="text-end" data-testid="report-stock-selling-total-footer">{{ report.totalSellingValue is null ? '-' : report.totalSellingValue|format_currency(currency) }}</td>
                                 </tr>
                             {% endif %}
