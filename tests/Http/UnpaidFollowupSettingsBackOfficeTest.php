@@ -95,6 +95,7 @@ final class UnpaidFollowupSettingsBackOfficeTest extends WebIntegrationTestCase
             $this->stored(UnpaidFollowupSettings::SCHEDULE_CONFIG_KEY),
         );
         self::assertSame($module, $this->stored(UnpaidFollowupSettings::EXCLUDED_PAYMENT_MODULES_CONFIG_KEY));
+        self::assertSame([$module], $this->client->request('GET', self::URL)->filter('input[name="'.self::FORM.'[excluded_modules][]"][checked]')->extract(['value']));
         self::assertSame(1, $this->client->request('GET', '/admin/configuration')->filter('[data-testid="configuration-link-admin.unpaid-followup-settings.default"]')->count());
     }
 

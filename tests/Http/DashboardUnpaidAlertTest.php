@@ -81,6 +81,17 @@ final class DashboardUnpaidAlertTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('unpaid orders over', $crawler->text());
     }
 
+    public function testWithoutAFollowUpTheAlertCountsAnOrderPastTwoDays(): void
+    {
+        $this->orderPlacedThirtyHoursAgo()->setCreatedAt(new \DateTime('-50 hours'))->save($this->getPropelConnection());
+        ConfigQuery::write(UnpaidFollowupSettings::SCHEDULE_CONFIG_KEY, '', false);
+
+        $crawler = $this->client->request('GET', '/admin');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertStringContainsString('1 unpaid orders over 48h', $crawler->text());
+    }
+
     /**
      * @return iterable<string, array{int, int, ?string}>
      */
