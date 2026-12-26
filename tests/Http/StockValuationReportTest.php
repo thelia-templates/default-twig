@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Tests\Support\DrivesStockReportScreen;
+use Symfony\Component\DomCrawler\Crawler;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Model\Currency;
 use Thelia\Model\ProductPriceQuery;
@@ -143,6 +144,19 @@ final class StockValuationReportTest extends WebIntegrationTestCase
         $footer = $crawler->filter('[data-testid="report-stock-table"] tfoot [data-testid="report-stock-total-footer"]');
         self::assertCount(1, $footer);
         self::assertSame($crawler->filter('[data-testid="report-stock-total"]')->text(), $footer->text());
+    }
+
+    /** A total stays under its column on a phone: its line hides the columns the header hides. */
+    public function testTheLinesOfTotalsHideTheColumnsOfTheHeader(): void
+    {
+        $this->product('TOTAL-PHONE', 10.0, 3);
+
+        $this->client->request('GET', self::VALUATION_URL);
+        $table = $this->client->getCrawler()->filter('[data-testid="report-stock-table"]');
+        $hidden = $table->filter('thead .d-none.d-md-table-cell')->count();
+
+        self::assertGreaterThan(0, $hidden);
+        self::assertSame([$hidden, $hidden], $table->filter('tfoot tr')->each(static fn (Crawler $line): int => $line->filter('.d-none.d-md-table-cell')->count()));
     }
 
     public function testWithoutPurchasePriceTheMainSupplierGivesTheCost(): void
