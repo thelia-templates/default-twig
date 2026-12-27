@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * The "To order" form. A supplier card holds the lines the core proposed to order from it; the
  * supplier of a line can be changed in place. The line then takes the price, the minimum, the
- * pack, the reference and the lead time of the supplier chosen (carried by the line, no request; the default lead time of the
+ * pack, the reference, the lead time and the safety days of the supplier chosen (carried by the line, no request; the default lead time of the
  * shop, shown as an estimate linking to the supplier, when the supplier has none), and its amount leaves the total
  * and the free shipping left of the first supplier for those of the chosen one. The server
  * computes the orders again on submit: these figures are only a preview.
@@ -21,8 +21,10 @@ import { Controller } from '@hotwired/stimulus';
  *               <td data-replenishment-terms data-minimum-template="min. %quantity%" data-pack-template="by %quantity%"></td>
  *               <td data-replenishment-unit-price></td>
  *               <span data-replenishment-supplier-ref data-label="Supplier ref."></span>
- *               <td data-replenishment-lead-time data-count-template="%count% day(s)" data-unknown-text="unknown lead time"
- *                   data-estimated-template="%count% day(s) (estimated)" data-estimated-title="Enter the lead time on the supplier sheet"></td>
+ *               <span data-replenishment-lead-time data-count-template="%count% day(s)" data-unknown-text="unknown lead time"
+ *                   data-estimated-template="%count% day(s) (estimated)" data-short-count-template="%count% d"
+ *                   data-short-estimated-template="%count% d (estimated)" data-estimated-title="Enter the lead time on the supplier sheet"></span>
+ *               <span data-replenishment-safety-days data-template="+ %count% d safety"></span>
  *           </tr>
  *       </div>
  *   </form>
@@ -150,7 +152,13 @@ export default class extends Controller {
         const price = line.querySelector('[data-replenishment-unit-price]');
         const supplierRef = line.querySelector('[data-replenishment-supplier-ref]');
         const leadTime = line.querySelector('[data-replenishment-lead-time]');
+        const safety = line.querySelector('[data-replenishment-safety-days]');
+        const safetyDays = terms.safety_days || 0;
         const currency = this.currencyOf(line);
+
+        if (safety) {
+            safety.textContent = safetyDays > 0 ? (safety.dataset.template || '+ %count% d safety').replace('%count%', safetyDays) : '';
+        }
 
         if (hint) {
             const parts = [];
@@ -179,7 +187,8 @@ export default class extends Controller {
             } else if (terms.leadEstimated) {
                 const estimate = document.createElement(terms.supplierUrl ? 'a' : 'span');
                 estimate.className = 'text-body-secondary';
-                estimate.textContent = (leadTime.dataset.estimatedTemplate || '%count% day(s) (estimated)').replace('%count%', terms.leadDays);
+                const template = safetyDays > 0 ? leadTime.dataset.shortEstimatedTemplate : leadTime.dataset.estimatedTemplate;
+                estimate.textContent = (template || '%count% day(s) (estimated)').replace('%count%', terms.leadDays);
                 estimate.dataset.testid = 'replenishment-line-lead-time-estimated';
 
                 if (terms.supplierUrl) {
@@ -189,7 +198,8 @@ export default class extends Controller {
 
                 leadTime.replaceChildren(estimate);
             } else {
-                leadTime.textContent = (leadTime.dataset.countTemplate || '%count% day(s)').replace('%count%', terms.leadDays);
+                const template = safetyDays > 0 ? leadTime.dataset.shortCountTemplate : leadTime.dataset.countTemplate;
+                leadTime.textContent = (template || '%count% day(s)').replace('%count%', terms.leadDays);
             }
         }
 

@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Service\Purchasing;
 use Symfony\Component\HttpFoundation\Request;
 use Thelia\Domain\Purchasing\Enum\SupplierSendingMode;
 use Thelia\Domain\Purchasing\Exception\InvalidSupplierDataException;
+use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
 use Thelia\Domain\Purchasing\Supplier\SupplierContactData;
 use Thelia\Domain\Purchasing\Supplier\SupplierData;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkData;
@@ -35,23 +36,32 @@ final class SupplierInput
     {
         $input = $request->request;
 
+        // A form without the field, or an older core, keeps the stored safety days.
+        $extra = [];
+
+        if ($input->has('safety_days') && \defined(SupplierData::class.'::SAFETY_DAYS_UNCHANGED')) {
+            $extra['safetyDays'] = self::safetyDays($input->get('safety_days'));
+        }
+
+        // By position: PHP refuses to unpack after named arguments.
         return new SupplierData(
-            name: (string) $input->get('name', ''),
-            active: $active,
-            orderEmail: self::text($input->get('order_email')),
-            address1: self::text($input->get('address1')),
-            address2: self::text($input->get('address2')),
-            zipcode: self::text($input->get('zipcode')),
-            city: self::text($input->get('city')),
-            countryId: self::positiveInt($input->get('country_id')),
-            phone: self::text($input->get('phone')),
-            currencyId: self::positiveInt($input->get('currency_id')),
-            leadTimeDays: self::wholeNumber($input->get('lead_time_days'), 'leadTimeDays'),
-            minimumOrderAmount: $mayWriteAmounts && $input->has('minimum_order_amount') ? self::text($input->get('minimum_order_amount')) : $storedMinimum,
-            freeShippingAmount: $mayWriteAmounts && $input->has('free_shipping_amount') ? self::text($input->get('free_shipping_amount')) : $storedFreeShipping,
-            paymentTerms: self::text($input->get('payment_terms')),
-            note: self::text($input->get('note')),
-            sendingMode: SupplierSendingMode::fromStored((string) $input->get('sending_mode', SupplierSendingMode::Manual->value)),
+            (string) $input->get('name', ''),
+            $active,
+            self::text($input->get('order_email')),
+            self::text($input->get('address1')),
+            self::text($input->get('address2')),
+            self::text($input->get('zipcode')),
+            self::text($input->get('city')),
+            self::positiveInt($input->get('country_id')),
+            self::text($input->get('phone')),
+            self::positiveInt($input->get('currency_id')),
+            self::wholeNumber($input->get('lead_time_days'), 'leadTimeDays'),
+            $mayWriteAmounts && $input->has('minimum_order_amount') ? self::text($input->get('minimum_order_amount')) : $storedMinimum,
+            $mayWriteAmounts && $input->has('free_shipping_amount') ? self::text($input->get('free_shipping_amount')) : $storedFreeShipping,
+            self::text($input->get('payment_terms')),
+            self::text($input->get('note')),
+            SupplierSendingMode::fromStored((string) $input->get('sending_mode', SupplierSendingMode::Manual->value)),
+            ...$extra,
         );
     }
 
@@ -114,6 +124,21 @@ final class SupplierInput
         $value = (int) (\is_scalar($value) ? $value : 0);
 
         return $value > 0 ? $value : null;
+    }
+
+    private static function safetyDays(mixed $value): ?int
+    {
+        $text = self::text($value);
+
+        if (null === $text) {
+            return null;
+        }
+
+        if (!ctype_digit($text) || (int) $text > ReplenishmentSettings::MAXIMUM_DAYS) {
+            throw new InvalidSupplierDataException('Safety days are a whole number of days, from 0 to 3650.', 'safetyDays');
+        }
+
+        return (int) $text;
     }
 
     private static function wholeNumber(mixed $value, string $field): ?int

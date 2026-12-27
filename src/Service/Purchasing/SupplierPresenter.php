@@ -22,6 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Domain\Purchasing\Enum\SupplierSendingMode;
 use Thelia\Domain\Purchasing\Supplier\SupplierCalendar;
+use Thelia\Domain\Purchasing\Supplier\SupplierData;
 use Thelia\Model\CountryQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\CurrencyQuery;
@@ -87,6 +88,8 @@ final readonly class SupplierPresenter
 
         return [
             'supplier' => $supplier,
+            // A core without safety days has neither the column nor the field.
+            'safety_days_managed' => \defined(SupplierData::class.'::SAFETY_DAYS_UNCHANGED'),
             'contacts' => $this->suppliers->contacts($id),
             'closures' => $this->suppliers->closures($id),
             'next_closure' => $this->calendar->nextClosure($id, new \DateTimeImmutable()),
