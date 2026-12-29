@@ -20,6 +20,7 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminFlash;
 use BackOfficeDefaultTwigBundle\Service\Admin\DataTransferFormOptions;
 use BackOfficeDefaultTwigBundle\Service\Admin\ImportLaunchAction;
 use BackOfficeDefaultTwigBundle\Service\Admin\ImportTemplateBuilder;
+use BackOfficeDefaultTwigBundle\Service\SaleUnit\RestrictedAdminGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +50,7 @@ final readonly class ImportController
         private DataTransferFormOptions $formOptions,
         private ImportLaunchAction $launchAction,
         private AdminFlash $flash,
+        private RestrictedAdminGuard $restrictedAdmin,
     ) {
     }
 
@@ -74,8 +76,8 @@ final readonly class ImportController
             'allowed_extensions' => implode(', ', $this->importHandler->getAcceptedExtensions()),
             'allowed_mime_types' => implode(', ', $this->importHandler->getAcceptedMimeTypes()),
             'has_template' => $this->importTemplateBuilder->columnsFor($import) !== [],
-            // Running an import needs the right to change the imports.
-            'can_import' => $this->access->can(AdminResources::IMPORT, AccessManager::UPDATE),
+            // Running an import needs the right to change the imports, and it writes what holds for every sale unit.
+            'can_import' => $this->access->can(AdminResources::IMPORT, AccessManager::UPDATE) && !$this->restrictedAdmin->isRestricted(),
         ]));
     }
 
@@ -84,6 +86,10 @@ final readonly class ImportController
     {
         // An import changes the catalog: seeing the imports is not enough to run one.
         if ($denied = $this->access->check(AdminResources::IMPORT, [], AccessManager::UPDATE)) {
+            return $denied;
+        }
+
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(AdminResources::IMPORT, AccessManager::UPDATE)) {
             return $denied;
         }
 
