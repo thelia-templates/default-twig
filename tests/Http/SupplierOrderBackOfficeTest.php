@@ -215,6 +215,47 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('Nothing to receive', (string) $this->client->getCrawler()->text());
     }
 
+    public function testARefusedReceptionKeepsTheBoxOfTheAverageCostUnticked(): void
+    {
+        $supplier = $this->supplier('Box');
+        [$article] = $this->article($supplier, 'BOX-A', price: '9', stock: 10);
+        $order = $this->sentOrder($supplier, [$article]);
+        $line = (string) SupplierOrderLineQuery::create()->filterBySupplierOrderId($order->getId())->findOne()?->getId();
+
+        $form = $this->client->request('GET', self::LIST_URL.'/'.$order->getId())->filter('[data-testid="supplier-order-receive"]')->form();
+        self::assertSame('1', $form['update_purchase_price']->getValue(), 'The box starts ticked.');
+        $form['update_purchase_price']->untick();
+        $form['received['.$line.']'] = '1.5';
+        $again = $this->client->submit($form)->filter('[data-testid="supplier-order-receive"]')->form();
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('1.5', $again['received['.$line.']']->getValue());
+        self::assertFalse($again['update_purchase_price']->hasValue(), 'What was unticked stays unticked.');
+    }
+
+    public function testAnArticleAddedAfterARefusalIsReadOnTheSheetNotAtTheAddressOfTheRefusedForm(): void
+    {
+        $supplier = $this->supplier('Refused');
+        [$article] = $this->article($supplier, 'REFUSED-A', price: '1');
+        $order = $this->draft($supplier, []);
+        $url = self::LIST_URL.'/'.$order->getId();
+        $token = $this->sessionToken();
+
+        $page = $this->client->request('POST', $url.'/settings', ['_token' => $token, 'expected_on' => 'not a day']);
+        self::assertResponseStatusCodeSame(422);
+        $sheet = (string) $page->filter('[data-controller="bo-supplier-order"]')->attr('data-bo-supplier-order-sheet-url-value');
+        self::assertSame($url, $sheet);
+
+        $this->client->request('POST', $url.'/lines', ['_token' => $token, 'product_sale_elements_id' => $article->getId(), 'quantity' => '2']);
+        $region = $this->client->request('GET', $sheet)->filter('[data-bo-supplier-order-target="region"]');
+        self::assertStringContainsString('REFUSED-A', $region->text());
+
+        $script = (string) file_get_contents(__DIR__.'/../../assets/controllers/bo-supplier-order_controller.js');
+        self::assertStringContainsString('fetch(this.sheetUrlValue', $script);
+        self::assertStringNotContainsString('window.location.href', $script);
+        self::assertStringNotContainsString('window.location.reload', $script);
+    }
+
     public function testAPartiallyReceivedOrderIsClosedAndTheRestIsGivenUp(): void
     {
         $supplier = $this->supplier('Closing');
@@ -449,6 +490,22 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(0, json_decode((string) $this->client->getResponse()->getContent(), true)['results'], 'The middle of a reference does not match.');
     }
 
+    public function testABundleIsNeitherFoundNorAddedToAnOrder(): void
+    {
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency());
+        $bundle = $this->factory->productSaleElement($product, ['ref' => 'BUNDLESEARCH-1']);
+        $product->setIsBundle(1)->save($this->getPropelConnection());
+        $order = $this->draft($this->supplier('Bundle'), []);
+        $url = self::LIST_URL.'/'.$order->getId();
+
+        $this->client->request('GET', $url.'/search?q=BUNDLESEARCH-');
+        self::assertSame([], json_decode((string) $this->client->getResponse()->getContent(), true)['results']);
+
+        $this->client->request('POST', $url.'/lines', ['_token' => $this->sessionToken(), 'product_sale_elements_id' => $bundle->getId(), 'quantity' => '5'], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(422, $this->client->getResponse()->getStatusCode());
+        self::assertSame('A bundle is not ordered from a supplier: order its components.', json_decode((string) $this->client->getResponse()->getContent(), true)['error']);
+    }
+
     public function testASendWithoutAnAddressIsRefusedAndTheDraftIsIntact(): void
     {
         $supplier = $this->supplier('No address');
@@ -459,6 +516,19 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
 
         self::assertSame('draft', $this->reload($order)->getState());
         self::assertNull($this->reload($order)->getSentAt());
+    }
+
+    public function testAReceivedOrderShowsTheUnitPriceWithTheDecimalsItWasAgreedAt(): void
+    {
+        $supplier = $this->supplier('Decimals');
+        [$precise] = $this->article($supplier, 'DECIMALS-PRECISE', price: '80.125');
+        [$plain] = $this->article($supplier, 'DECIMALS-PLAIN', price: '2.5');
+        $order = $this->sentOrder($supplier, [$precise, $plain], 2.0);
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/receive-all', ['_token' => $this->sessionToken(), 'update_purchase_price' => '0']);
+
+        $prices = $this->client->request('GET', self::LIST_URL.'/'.$order->getId())->filter('[data-so-fixed-price]')->each(static fn ($price): string => (string) preg_replace('/[^\d.,]/u', '', $price->text()));
+
+        self::assertSame(['80.125', '2.50'], str_replace(',', '.', $prices));
     }
 
     public function testThePurchaseOrderIsServedInPdf(): void

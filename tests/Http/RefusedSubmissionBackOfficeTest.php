@@ -15,12 +15,21 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Domain\Webhook\WebhookStatus;
+use Thelia\Model\CatalogPriceRule;
+use Thelia\Model\CatalogPriceRuleCriterion;
+use Thelia\Model\CatalogPriceRuleQuery;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\CurrencyQuery;
+use Thelia\Model\Map\CatalogPriceRuleTableMap;
+use Thelia\Model\Map\SaleTableMap;
 use Thelia\Model\PriceList;
 use Thelia\Model\ProductQuery;
+use Thelia\Model\SaleQuery;
+use Thelia\Model\WebhookSubscription;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
@@ -136,6 +145,26 @@ final class RefusedSubmissionBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('not an address', $page->filter('input[name="thelia_webhook_create[url]"]')->attr('value'));
     }
 
+    public function testARefusedWebhookWithoutAnyEventComesBackWithoutAnyEvent(): void
+    {
+        $webhook = (new WebhookSubscription())->setTitle('Receiver')->setUrl('https://hooks.example.com/in')->setSecret(bin2hex(random_bytes(32)))
+            ->setEvents('["order.created","order.status_changed"]')->setPayloadMode(WebhookStatus::PAYLOAD_FULL)->setStatus(WebhookStatus::SUBSCRIPTION_ACTIVE);
+        $webhook->save($this->getPropelConnection());
+        $edit = 'form[action*="/webhooks/save"]';
+        $form = $this->client->request('GET', '/admin/configuration/webhooks/update/'.$webhook->getId())->filter($edit)->form();
+        $name = $form->getName();
+        $values = $form->getPhpValues();
+        self::assertSame(['order.created', 'order.status_changed'], array_values($values[$name]['events']));
+
+        unset($values[$name]['events']);
+        $values[$name]['title'] = 'Renamed';
+        $shown = $this->client->request('POST', $form->getUri(), $values)->filter($edit)->form()->getPhpValues();
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Renamed', $shown[$name]['title']);
+        self::assertArrayNotHasKey('events', $shown[$name]);
+    }
+
     public function testAProductReferenceAlreadyTakenIsNamedInsteadOfAnInternalError(): void
     {
         $factory = new FixtureFactory($this->getPropelConnection());
@@ -154,12 +183,97 @@ final class RefusedSubmissionBackOfficeTest extends WebIntegrationTestCase
         $this->client->submit($form, ['thelia_catalog_price_rule_creation[title]' => 'Dated rule']);
         $edit = (string) $this->client->getResponse()->headers->get('Location');
 
-        foreach (['31/12/2031', '2031-02-31'] as $typed) {
+        // 05/01 is a day PHP reads month first: refused as well, never read as the first of May.
+        foreach (['31/12/2031', '05/01/2031', '05/01/2031 08:00', '2031-02-31', 'tomorrow'] as $typed) {
             $page = $this->submit($edit, '[data-testid="catalog-price-rule-edit-form"]', ['thelia_catalog_price_rule[start_date]' => $typed]);
 
             self::assertStringContainsString('cannot be read', $page->filter('[data-testid="bo-flash-danger"]')->text(), $typed);
             self::assertSame($typed, $page->filter('input[name="thelia_catalog_price_rule[start_date]"]')->attr('value'));
         }
+    }
+
+    public function testADateOfASaleWrittenDayFirstIsRefusedAndNothingIsSaved(): void
+    {
+        $sale = (new FixtureFactory($this->getPropelConnection()))->sale(['startDate' => new \DateTime('2031-03-01 00:00:00')]);
+        $form = $this->client->request('GET', '/admin/sale/update/'.$sale->getId())->filter('[data-testid="sale-edit-form"]')->form();
+        $this->client->submit($form, ['thelia_sale[start_date]' => '05/01/2031']);
+
+        SaleTableMap::clearInstancePool();
+        self::assertSame('2031-03-01', SaleQuery::create()->findPk($sale->getId())?->getStartDate('Y-m-d'));
+        self::assertStringContainsString('cannot be read', $this->client->followRedirect()->filter('[data-testid="bo-flash-danger"]')->text());
+    }
+
+    public function testADateWrittenAsTheFieldAsksIsSavedOnThatDay(): void
+    {
+        $rule = (new FixtureFactory($this->getPropelConnection()))->catalogPriceRule(['title' => 'Dated rule']);
+
+        foreach (['2031-01-05' => '2031-01-05 00:00:00', '2031-01-05 08:00' => '2031-01-05 08:00:00', '2031-01-05T08:00:30' => '2031-01-05 08:00:30'] as $typed => $stored) {
+            $form = $this->client->request('GET', '/admin/catalog-price-rule/update/'.$rule->getId())->filter('[data-testid="catalog-price-rule-edit-form"]')->form();
+            $this->client->submit($form, ['thelia_catalog_price_rule[start_date]' => $typed, 'thelia_catalog_price_rule[percentage_value]' => '10']);
+            self::assertResponseRedirects();
+            CatalogPriceRuleTableMap::clearInstancePool();
+            self::assertSame($stored, CatalogPriceRuleQuery::create()->findPk($rule->getId())?->getStartDate('Y-m-d H:i:s'), $typed);
+        }
+    }
+
+    /**
+     * A scope lost on the way would let the corrected rule price the whole catalogue.
+     */
+    public function testARefusedPriceRuleKeepsItsScopeAndSavesItOnceCorrected(): void
+    {
+        $factory = new FixtureFactory($this->getPropelConnection());
+        $category = $factory->category();
+        $product = $factory->product($category, $factory->taxRule(), Currency::getDefaultCurrency());
+        $rule = $factory->catalogPriceRule(['title' => 'Draft']);
+        $previous = $factory->category();
+        $rule->addCatalogPriceRuleCriterion((new CatalogPriceRuleCriterion())->setType(CatalogPriceRule::CRITERION_CATEGORY)->setTargetId($previous->getId()))->save();
+
+        $typed = ['criteria' => ['category' => [(string) $category->getId()]], 'products' => [(string) $product->getId()]];
+        $again = $this->refuseRule($rule, ['effect_type' => (string) CatalogPriceRule::EFFECT_TYPE_PERCENTAGE, 'percentage_value' => '20', 'active' => '1', 'start_date' => '31/12/2031'], $typed);
+        $shown = $again->getPhpValues();
+
+        self::assertSame($typed, array_intersect_key($shown, $typed));
+
+        $shown['thelia_catalog_price_rule']['start_date'] = '';
+        $this->client->request('POST', $again->getUri(), $shown);
+        self::assertResponseRedirects();
+        CatalogPriceRuleTableMap::clearInstancePool();
+        self::assertEquals(
+            [CatalogPriceRule::CRITERION_CATEGORY => [$category->getId()], CatalogPriceRule::CRITERION_PRODUCT => [$product->getId()]],
+            CatalogPriceRuleQuery::create()->findPk($rule->getId())?->getCriteriaByType(),
+        );
+    }
+
+    public function testARefusedPriceRuleKeepsTheAmountsAndTheAudienceTyped(): void
+    {
+        $factory = new FixtureFactory($this->getPropelConnection());
+        $customer = $factory->customer($factory->customerTitle());
+        $currency = (string) Currency::getDefaultCurrency()->getId();
+
+        $shown = $this->refuseRule($factory->catalogPriceRule(['title' => 'Draft']), [
+            'effect_type' => (string) CatalogPriceRule::EFFECT_TYPE_AMOUNT,
+            'audience_mode' => (string) CatalogPriceRule::AUDIENCE_MODE_CUSTOMERS,
+            'start_date' => '31/12/2031',
+        ], ['effect_value' => [$currency => '7.5'], 'rule_customers' => [(string) $customer->getId()]])->getPhpValues();
+
+        self::assertSame('7.5', $shown['effect_value'][$currency]);
+        self::assertSame([(string) $customer->getId()], $shown['rule_customers']);
+    }
+
+    /**
+     * @param array<string, string> $fields
+     * @param array<string, mixed>  $lists  what the pickers post next to the form
+     */
+    private function refuseRule(CatalogPriceRule $rule, array $fields, array $lists): Form
+    {
+        $selector = '[data-testid="catalog-price-rule-edit-form"]';
+        $form = $this->client->request('GET', '/admin/catalog-price-rule/update/'.$rule->getId())->filter($selector)->form();
+        $values = $form->getPhpValues();
+        $values['thelia_catalog_price_rule'] = $fields + $values['thelia_catalog_price_rule'];
+        $page = $this->client->request('POST', $form->getUri(), $lists + $values);
+        self::assertResponseStatusCodeSame(422);
+
+        return $page->filter($selector)->form();
     }
 
     /**

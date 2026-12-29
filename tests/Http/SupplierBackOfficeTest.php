@@ -19,12 +19,14 @@ use Propel\Runtime\Map\TableMap;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Domain\Catalog\Stock\OutOfStockPolicy;
 use Thelia\Domain\Purchasing\Supplier\SupplierData;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkData;
 use Thelia\Domain\Purchasing\Supplier\SupplierLinkService;
 use Thelia\Domain\Purchasing\Supplier\SupplierService;
 use Thelia\Model\Admin;
 use Thelia\Model\ConfigQuery;
+use Thelia\Model\CountryQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\ImportQuery;
 use Thelia\Model\Map\ProductSaleElementsSupplierTableMap;
@@ -151,6 +153,20 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertSame('Textiles Martin', $crawler->filter('[data-testid="supplier-name"]')->attr('value'));
     }
 
+    public function testASupplierKeepsACountryTheShopHidesFromItsBuyers(): void
+    {
+        $token = $this->sessionToken();
+        $supplier = $this->supplier('Far away');
+        $country = CountryQuery::create()->findOneByVisible(1, $this->getPropelConnection());
+        self::assertNotNull($country);
+        $supplier->setCountryId($country->getId())->save($this->getPropelConnection());
+        $country->setVisible(0)->save($this->getPropelConnection());
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$supplier->getId());
+
+        self::assertCount(1, $crawler->filter('select[name="country_id"] option[value="'.$country->getId().'"][selected]'), 'Saving the sheet again keeps the country.');
+    }
+
     public function testAnAmountTooLargeIsRefusedWithAMessageNotAServerError(): void
     {
         $supplier = $this->supplier('Huge');
@@ -238,6 +254,21 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(422, $this->client->getResponse()->getStatusCode());
         self::assertSame('TYPED-REF', $page->filter('input[name="supplier_ref['.$id.']"]')->attr('value'));
         self::assertSame('many', $page->filter('input[name="pack_quantity['.$id.']"]')->attr('value'));
+    }
+
+    public function testRemovingTheLastSupplierOfACombinationOrderedAtEachSaleWarnsThatNothingWillBeOrdered(): void
+    {
+        $product = $this->factory->product($this->factory->category(), $this->factory->taxRule(), Currency::getDefaultCurrency());
+        $saleElements = $product->getDefaultSaleElements();
+        $saleElements->setOutOfStockPolicy(OutOfStockPolicy::OrderFromSupplier->value)->save();
+        $token = $this->sessionToken();
+        $this->client->request('POST', self::LIST_URL.'/quick-create', ['_token' => $token, 'name' => 'Only One', 'product_id' => $product->getId(), 'product_sale_elements_id' => $saleElements->getId()]);
+        $link = ProductSaleElementsSupplierQuery::create()->filterByProductSaleElementsId($saleElements->getId())->findOne();
+
+        $this->client->request('POST', '/admin/products/'.$product->getId().'/suppliers/'.$link?->getId().'/delete', ['_token' => $token]);
+
+        $page = $this->client->followRedirect();
+        self::assertStringContainsString('Nothing will be ordered from a supplier for '.$saleElements->getRef(), $page->filter('body')->text());
     }
 
     public function testALinkOfAnotherProductIsRefused(): void

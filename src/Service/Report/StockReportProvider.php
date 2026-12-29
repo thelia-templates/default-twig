@@ -30,8 +30,8 @@ use Thelia\Model\ProductSaleElements;
  * The "Reports > Stock" screen: what the stock is worth, how fast it sells and what does not sell.
  * Read straight from the tables, a combination per row, virtual products left out.
  *
- * The sales are the orders the shop has been paid for (paid, processing, sent), by the reference of
- * the combination the order line kept.
+ * The sales are the orders the shop has been paid for (paid, processing, sent), by the combination the
+ * order line names, or by its reference when it names none or one that is gone.
  */
 final readonly class StockReportProvider
 {
@@ -121,8 +121,12 @@ final readonly class StockReportProvider
             $totalSelling = self::METHOD_COST === $method ? $selling : null;
             $rows = $this->valuationRows($currencyId, $locale, $offset, $method, $withoutCostOnly);
         } elseif (self::TAB_ROTATION === $tab) {
-            $count = $this->scalar('SELECT COUNT(*) FROM ('.$this->rotationSql().') AS sub', $this->salesParameters($range, $locale));
-            $rows = $this->page($this->rotationSql().' ORDER BY rotation '.($descending ? 'DESC' : 'ASC').', sold DESC, ref, t.id', $this->salesParameters($range, $locale), $offset);
+            $parameters = $this->salesParameters($range, $locale);
+            $rows = $this->page($this->rotationSql().' ORDER BY rotation '.($descending ? 'DESC' : 'ASC').', sold DESC, ref, t.id', $parameters, $offset);
+            // The rotation of the whole stock is computed once: the number of rows comes with the page, and is only counted apart for a page past the last one.
+            $count = [] === $rows && $page > 1
+                ? $this->scalar('SELECT COUNT(*) FROM ('.$this->rotationSql().') AS sub', $parameters)
+                : (int) ($rows[0]['listed'] ?? 0);
         } else {
             $now = new \DateTimeImmutable();
             $dormantRange = new DateRange($now->modify('-'.$dormantDays.' days'), $now, DateRange::PRESET_CUSTOM);
@@ -262,14 +266,15 @@ final readonly class StockReportProvider
 
     /**
      * The quantity sold in the period by the combination named $combination, zero when it sold nothing.
-     * A line is the sale of the combination whose id it kept; the lines that kept none (NULL or 0: the
-     * wrappings, the orders of the oldest versions) are matched by reference, so that two combinations
-     * sharing a reference do not share the sales of the lines that do name them.
+     * A line is the sale of the combination whose id it kept; the lines that name none (the wrappings,
+     * the orders of the oldest versions) or one that is gone (the combinations generated again) are matched
+     * by reference, so that two combinations sharing a reference do not share the sales of the lines that do
+     * name them.
      */
     private function soldSql(string $combination): string
     {
         return 'COALESCE((SELECT SUM(op.quantity) FROM order_product op '.$this->salesJoin().' WHERE op.product_sale_elements_id = '.$combination.'.id), 0)
-            + COALESCE((SELECT SUM(op.quantity) FROM order_product op '.$this->salesJoin().' WHERE COALESCE(op.product_sale_elements_id, 0) = 0 AND op.product_sale_elements_ref = '.$combination.'.ref), 0)';
+            + COALESCE((SELECT SUM(op.quantity) FROM order_product op '.$this->salesJoin().' WHERE op.product_sale_elements_ref = '.$combination.'.ref AND NOT EXISTS (SELECT 1 FROM product_sale_elements named WHERE named.id = op.product_sale_elements_id)), 0)';
     }
 
     /**
@@ -278,7 +283,7 @@ final readonly class StockReportProvider
     private function withoutSaleSql(string $combination): string
     {
         return 'NOT EXISTS (SELECT 1 FROM order_product op '.$this->salesJoin().' WHERE op.product_sale_elements_id = '.$combination.'.id)
-            AND NOT EXISTS (SELECT 1 FROM order_product op '.$this->salesJoin().' WHERE COALESCE(op.product_sale_elements_id, 0) = 0 AND op.product_sale_elements_ref = '.$combination.'.ref)';
+            AND NOT EXISTS (SELECT 1 FROM order_product op '.$this->salesJoin().' WHERE op.product_sale_elements_ref = '.$combination.'.ref AND NOT EXISTS (SELECT 1 FROM product_sale_elements named WHERE named.id = op.product_sale_elements_id))';
     }
 
     private function statusPlaceholders(): string
@@ -309,7 +314,7 @@ final readonly class StockReportProvider
         // The sales are read per combination, by the index of the order line: a join to
         // a grouped subquery has no key and took 108 s over 100,000 combinations and as many lines.
         return 'SELECT t.ref, t.product_id, pi.title, t.quantity, t.sold,
-                t.sold / NULLIF(t.quantity + t.sold / 2, 0) AS rotation
+                t.sold / NULLIF(t.quantity + t.sold / 2, 0) AS rotation, COUNT(*) OVER () AS listed
             FROM (
                 SELECT pse.id, pse.ref, pse.product_id, pse.quantity, '.$this->soldSql('pse').' AS sold
                 FROM product_sale_elements pse
