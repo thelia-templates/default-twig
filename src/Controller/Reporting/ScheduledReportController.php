@@ -23,6 +23,7 @@ use BackOfficeDefaultTwigBundle\Service\Reporting\ReportSchedulingPanel;
 use BackOfficeDefaultTwigBundle\Service\Reporting\ScheduledReportChoices;
 use BackOfficeDefaultTwigBundle\Service\Reporting\ScheduledReportLabels;
 use BackOfficeDefaultTwigBundle\Service\Reporting\ScheduledReportsContext;
+use BackOfficeDefaultTwigBundle\Service\SaleUnit\RestrictedAdminGuard;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\RowAction;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -48,8 +49,9 @@ use Twig\Environment;
 /**
  * Tools > Export > Scheduled reports: the exports the shop e-mails by itself, to whom and when,
  * and the way the schedule gets run. The sending is the core's: the screen only holds the
- * mailings and the two settings. On a core that predates the scheduled reports every route
- * answers 404.
+ * mailings and the two settings. A report counts the whole shop: an administrator restricted
+ * to some sale units is refused on every route. On a core that predates the scheduled reports
+ * every route answers 404.
  */
 #[Route('/admin/scheduled-reports', name: 'admin.scheduled-report.')]
 final class ScheduledReportController
@@ -78,6 +80,7 @@ final class ScheduledReportController
         private readonly ReportSchedulingPanel $scheduling,
         private readonly ScheduledReportChoices $choices,
         private readonly ScheduledReportLabels $labels,
+        private readonly RestrictedAdminGuard $restrictedAdmin,
         // Null on a core that predates the scheduled reports: the class is not there to autowire.
         private readonly ?ImmediateReportSender $sender = null,
     ) {
@@ -89,6 +92,10 @@ final class ScheduledReportController
         $this->guard();
 
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::VIEW)) {
+            return $denied;
+        }
+
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::VIEW)) {
             return $denied;
         }
 
@@ -116,6 +123,10 @@ final class ScheduledReportController
             return $denied;
         }
 
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::CREATE)) {
+            return $denied;
+        }
+
         return $this->render($request, null, $this->form($request, [
             'frequency' => ReportFrequency::Daily->value,
             'period' => ReportPeriod::Yesterday->value,
@@ -137,6 +148,10 @@ final class ScheduledReportController
             return $denied;
         }
 
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::CREATE)) {
+            return $denied;
+        }
+
         return $this->submit($request, null);
     }
 
@@ -146,6 +161,10 @@ final class ScheduledReportController
         $this->guard();
 
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::VIEW)) {
+            return $denied;
+        }
+
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::VIEW)) {
             return $denied;
         }
 
@@ -167,6 +186,10 @@ final class ScheduledReportController
             return $denied;
         }
 
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::UPDATE)) {
+            return $denied;
+        }
+
         $mailing = ReportMailingQuery::create()->findPk($id);
 
         if (null === $mailing) {
@@ -182,6 +205,10 @@ final class ScheduledReportController
         $this->guard();
 
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
+            return $denied;
+        }
+
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::UPDATE)) {
             return $denied;
         }
 
@@ -207,6 +234,10 @@ final class ScheduledReportController
             return $denied;
         }
 
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::DELETE)) {
+            return $denied;
+        }
+
         $back = new RedirectResponse($this->urls->generate(self::LIST_ROUTE));
         $id = (int) $request->request->get('report_id', 0);
         $mailing = ReportMailingQuery::create()->findPk($id);
@@ -229,6 +260,10 @@ final class ScheduledReportController
         $this->guard();
 
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
+            return $denied;
+        }
+
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::UPDATE)) {
             return $denied;
         }
 
@@ -277,6 +312,10 @@ final class ScheduledReportController
             return $denied;
         }
 
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::UPDATE)) {
+            return $denied;
+        }
+
         $back = new RedirectResponse($this->urls->generate(self::LIST_ROUTE));
 
         if (!$this->tokenIsValid($request)) {
@@ -306,6 +345,10 @@ final class ScheduledReportController
         $this->guard();
 
         if ($denied = $this->access->check(self::RESOURCE, [], AccessManager::UPDATE)) {
+            return $denied;
+        }
+
+        if ($denied = $this->restrictedAdmin->denyIfRestricted(self::RESOURCE, AccessManager::UPDATE)) {
             return $denied;
         }
 

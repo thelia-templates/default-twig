@@ -248,7 +248,7 @@
                             {% set item_active = nav.is_section(current_path, ['/admin/export']) %}
                             <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('export.list') }}">{{ 'Export'|trans }}</a></li>
                         {% endif %}
-                        {% if is_granted('VIEW', 'admin.export') and scheduled_reports_available() %}
+                        {% if is_granted('VIEW', 'admin.export') and scheduled_reports_available() and not sale_unit_restricted() %}
                             {% set item_active = nav.is_section(current_path, ['/admin/scheduled-reports']) %}
                             <li><a class="nav-link {{ item_active ? 'active' : '' }}" href="{{ path('admin.scheduled-report.default') }}" data-testid="bo-nav-scheduled-reports">{{ 'Scheduled reports'|trans }}</a></li>
                         {% endif %}
