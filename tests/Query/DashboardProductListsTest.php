@@ -14,10 +14,12 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Query;
 
+use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\Repository\ProductRepository;
+use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use BackOfficeDefaultTwigBundle\Tests\Support\QueryCounter;
 use Propel\Runtime\ActiveQuery\Criteria;
-use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
+use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\OrderProduct;
 use Thelia\Model\ProductSaleElements;
 use Thelia\Model\ProductSaleElementsQuery;
@@ -40,7 +42,7 @@ final class DashboardProductListsTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        $this->products = new ProductRepository();
+        $this->products = new ProductRepository(new OrderAccess(new AdminSaleUnitScope()));
     }
 
     public function testTheLowStockPanelReadsItsProductsAndTheirTitlesWithTheCombinations(): void

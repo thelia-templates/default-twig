@@ -32,6 +32,7 @@ use Thelia\Core\Translation\Translator;
 use Thelia\Domain\Cart\Service\CartPurgeHorizon;
 use Thelia\Domain\Cart\Service\CartPurger;
 use Thelia\Domain\Report\ConversionFunnel\ConversionFunnelCalculator;
+use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\CartQuery;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\OrderStatus;
@@ -229,6 +230,7 @@ final class ConversionReportProviderTest extends IntegrationTestCase
             $this->securityContext,
             $this->getService(TranslatorInterface::class),
             $urls,
+            $this->getService(AdminSaleUnitScope::class),
         );
     }
 
