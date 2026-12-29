@@ -29,6 +29,7 @@ use Thelia\Domain\Cart\Service\CartPurgeHorizon;
 use Thelia\Domain\Report\ConversionFunnel\ConversionFunnel;
 use Thelia\Domain\Report\ConversionFunnel\ConversionFunnelCalculator;
 use Thelia\Domain\Report\ConversionFunnel\FunnelStep;
+use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 
 /**
  * The "Reports > Conversion" screen: the checkout funnel of the period, and the
@@ -75,13 +76,14 @@ final readonly class ConversionReportProvider
         private SecurityContext $securityContext,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urls,
+        private AdminSaleUnitScope $saleUnitScope,
     ) {
     }
 
     public function compute(DateRange $range, string $locale, string $currentTab = self::TAB_FUNNEL): ConversionReport
     {
         $coverage = FunnelCoverage::resolve($range, CartPurgeHorizon::fromConfig(), new \DateTimeImmutable());
-        $funnel = $this->calculator->total($coverage->from, $coverage->to);
+        $funnel = $this->funnelCalculator()->total($coverage->from, $coverage->to);
         $searchLog = $this->canView(AdminResources::PRODUCT) ? $this->searchLogReportBuilder->build() : null;
 
         $steps = [];
@@ -123,6 +125,17 @@ final readonly class ConversionReportProvider
     public static function ordersOutnumberCheckoutChoices(ConversionFunnel $funnel): bool
     {
         return $funnel->step(FunnelStep::ORDERS_CREATED)->count > $funnel->step(FunnelStep::CARTS_WITH_PAYMENT)->count;
+    }
+
+    /**
+     * The funnel of the carts and orders the administrator reaches. A core older than the
+     * sale unit scope of the calculator ignores the second argument and counts the whole shop.
+     */
+    private function funnelCalculator(): ConversionFunnelCalculator
+    {
+        $saleUnitIds = $this->saleUnitScope->allowedSaleUnitIds();
+
+        return null === $saleUnitIds ? $this->calculator : new ConversionFunnelCalculator(null, $saleUnitIds);
     }
 
     private function stepHint(string $key, string $locale): ?string

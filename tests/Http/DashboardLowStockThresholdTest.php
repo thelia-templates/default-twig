@@ -15,7 +15,9 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Repository\ProductRepository;
+use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\ProductSaleElements;
@@ -71,7 +73,7 @@ final class DashboardLowStockThresholdTest extends WebIntegrationTestCase
         $above = $this->combination('Above', 21);
         $below = $this->combination('Below', 12);
 
-        $listed = $this->listedIds(new ProductRepository());
+        $listed = $this->listedIds(new ProductRepository(new OrderAccess(new AdminSaleUnitScope())));
 
         self::assertContains((int) $atTheLimit->getId(), $listed);
         self::assertContains((int) $below->getId(), $listed);
@@ -89,7 +91,7 @@ final class DashboardLowStockThresholdTest extends WebIntegrationTestCase
         $zeroOverride->save($this->getPropelConnection());
         $inherits = $this->combination('Inherits', 10);
 
-        $listed = $this->listedIds(new ProductRepository());
+        $listed = $this->listedIds(new ProductRepository(new OrderAccess(new AdminSaleUnitScope())));
 
         self::assertNotContains((int) $quietOverride->getId(), $listed, 'Stock 10 over its own threshold of 2: not low, though under the 20 of the shop.');
         self::assertContains((int) $loudOverride->getId(), $listed, 'Stock 50 under its own threshold of 60: low, though over the 20 of the shop.');
@@ -126,7 +128,7 @@ final class DashboardLowStockThresholdTest extends WebIntegrationTestCase
         $empty = $this->combination('Empty', 0);
         $last = $this->combination('Last one', 1);
 
-        $listed = $this->listedIds(new ProductRepository(), 0.0);
+        $listed = $this->listedIds(new ProductRepository(new OrderAccess(new AdminSaleUnitScope())), 0.0);
 
         self::assertContains((int) $empty->getId(), $listed);
         self::assertNotContains((int) $last->getId(), $listed);

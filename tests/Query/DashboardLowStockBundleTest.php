@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Query;
 
 use BackOfficeDefaultTwigBundle\Repository\ProductRepository;
+use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use BackOfficeDefaultTwigBundle\Tests\Support\QueryCounter;
 use Thelia\Domain\Catalog\Bundle\BundleCompositionService;
+use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\Currency;
 use Thelia\Test\IntegrationTestCase;
 
@@ -38,7 +40,7 @@ final class DashboardLowStockBundleTest extends IntegrationTestCase
 
         $listed = [];
         $queries = QueryCounter::count(static function () use (&$listed): void {
-            foreach ((new ProductRepository())->findLowStock(1000, 1000, 'en_US') as $saleElements) {
+            foreach ((new ProductRepository(new OrderAccess(new AdminSaleUnitScope())))->findLowStock(1000, 1000, 'en_US') as $saleElements) {
                 $listed[] = (int) $saleElements->getProductId();
             }
         });
