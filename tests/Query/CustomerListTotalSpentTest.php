@@ -16,9 +16,12 @@ namespace BackOfficeDefaultTwigBundle\Tests\Query;
 
 use BackOfficeDefaultTwigBundle\Repository\CustomerRepository;
 use BackOfficeDefaultTwigBundle\Repository\OrderRepository;
+use BackOfficeDefaultTwigBundle\Service\Customer\CustomerFilterCatalog;
 use BackOfficeDefaultTwigBundle\Service\Customer\CustomerFilters;
 use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
+use BackOfficeDefaultTwigBundle\Service\Order\OrderFilterCatalog;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\Service\ResetInterface;
 use Thelia\Domain\SaleUnit\Access\AdminSaleUnitScope;
 use Thelia\Model\Customer;
 use Thelia\Model\OrderStatus;
@@ -48,6 +51,47 @@ final class CustomerListTotalSpentTest extends IntegrationTestCase
         $this->customers = new CustomerRepository(new OrderRepository(new OrderAccess(new AdminSaleUnitScope())), new OrderAccess(new AdminSaleUnitScope()));
         $this->factory = $this->createFixtureFactory();
         $this->marker = 'Spent'.bin2hex(random_bytes(4));
+    }
+
+    public function testTheSliderBoundsOfAnAdministratorRestrictedToASaleUnitLeaveTheOtherOrdersOut(): void
+    {
+        $customer = $this->factory->customer($this->factory->customerTitle());
+        for ($i = 0; $i < 30; ++$i) {
+            $this->factory->order($customer, ['statusCode' => OrderStatus::CODE_PAID, 'postage' => '9000000']);
+        }
+
+        $restricted = new OrderAccess(new class extends AdminSaleUnitScope {
+            public function allowedSaleUnitIds(?\Thelia\Model\Admin $admin = null): array
+            {
+                return [0];
+            }
+        });
+        $bounds = new CustomerRepository(new OrderRepository($restricted), $restricted);
+
+        self::assertLessThan($this->customers->getTotalSpentBounds()['max'], $bounds->getTotalSpentBounds()['max']);
+        self::assertLessThan($this->customers->getOrderCountBounds()['max'], $bounds->getOrderCountBounds()['max']);
+    }
+
+    public function testTheMemoisedBoundsAreForgottenWithTheRequest(): void
+    {
+        $memoised = [
+            CustomerFilterCatalog::class => ['totalSpentBounds', 'orderCountBounds'],
+            OrderFilterCatalog::class => ['amountBounds', 'itemsBounds'],
+        ];
+
+        foreach ($memoised as $class => $properties) {
+            $catalog = (new \ReflectionClass($class))->newInstanceWithoutConstructor();
+            self::assertInstanceOf(ResetInterface::class, $catalog);
+            foreach ($properties as $property) {
+                (new \ReflectionProperty($class, $property))->setValue($catalog, ['min' => 0, 'max' => 1, 'step' => 1]);
+            }
+
+            $catalog->reset();
+
+            foreach ($properties as $property) {
+                self::assertNull((new \ReflectionProperty($class, $property))->getValue($catalog));
+            }
+        }
     }
 
     public function testTheColumnOnlyAddsUpTheOrdersTheShopEarned(): void
