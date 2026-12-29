@@ -50,25 +50,25 @@ final class BackOfficeTranslationTest extends TestCase
 
     /** The texts each catalogue lacks, as measured when it was last changed. */
     private const KNOWN_GAPS = [
-        'ar_SA' => 3195,
-        'cs_CZ' => 3040,
-        'de_DE' => 2916,
-        'el_GR' => 3195,
-        'es_ES' => 2968,
-        'fa_IR' => 3195,
-        'he_IL' => 3195,
-        'hu_HU' => 3195,
-        'id_ID' => 3195,
-        'it_IT' => 2968,
-        'nl_NL' => 3039,
-        'pl_PL' => 3195,
-        'pt_BR' => 3194,
-        'pt_PT' => 3194,
-        'ru_RU' => 3040,
-        'sk_SK' => 3195,
-        'tr_TR' => 3195,
-        'uk_UA' => 3195,
-        'zh_CN' => 3195,
+        'ar_SA' => 3247,
+        'cs_CZ' => 3092,
+        'de_DE' => 2968,
+        'el_GR' => 3247,
+        'es_ES' => 3020,
+        'fa_IR' => 3247,
+        'he_IL' => 3247,
+        'hu_HU' => 3247,
+        'id_ID' => 3247,
+        'it_IT' => 3020,
+        'nl_NL' => 3091,
+        'pl_PL' => 3247,
+        'pt_BR' => 3246,
+        'pt_PT' => 3246,
+        'ru_RU' => 3092,
+        'sk_SK' => 3247,
+        'tr_TR' => 3247,
+        'uk_UA' => 3247,
+        'zh_CN' => 3247,
     ];
 
     #[DataProvider('catalogues')]
@@ -249,6 +249,10 @@ final class BackOfficeTranslationTest extends TestCase
             'Set as default address',
             'Set this address as the default address for this customer?',
             'Delete address',
+            'Delete company',
+            'Do you really want to delete this company? Its buyers are released and the addresses it shared become personal ones. A company with orders cannot be deleted: suspend it instead.',
+            'Delete trade terms',
+            'Do you really want to delete these trade terms? A set assigned to groups, customers or companies is deleted only once confirmed on its own sheet.',
             // The access codes of the rights columns of a profile.
             'VIEW',
             'CREATE',
@@ -274,6 +278,16 @@ final class BackOfficeTranslationTest extends TestCase
     }
 
     /**
+     * With an ordinary space, a line may break right before the sign and start with it.
+     */
+    public function testNoFrenchTextLetsALineStartWithItsPunctuation(): void
+    {
+        $catalogue = require self::root().'/translations/backoffice.fr_FR.php';
+
+        self::assertSame([], preg_grep('/[^\s=>{|(] [:;?!»](?:[\s<"\'.,)&]|$)|« |\d %(?!\w)/u', $catalogue));
+    }
+
+    /**
      * @return iterable<string, array{string, string}>
      */
     public static function reviewedFrenchTexts(): iterable
@@ -286,13 +300,13 @@ final class BackOfficeTranslationTest extends TestCase
         yield 'attributes are called variations' => ['Attributes', 'Déclinaisons'];
         yield 'the source text is English' => ['Add an attribute value', 'Ajouter une valeur de déclinaison'];
         yield 'an accent' => ['Edit order address', 'Modifier l\'adresse de commande'];
-        yield 'a failed job is a task' => ['Delete this failed job? It can no longer be replayed.', 'Supprimer cette tâche en échec ? Elle ne pourra plus être rejouée.'];
+        yield 'a failed job is a task' => ['Delete this failed job? It can no longer be replayed.', "Supprimer cette tâche en échec\u{00A0}? Elle ne pourra plus être rejouée."];
         yield 'the end of the period of a log filter' => ['Started until', 'Commencé au plus tard le'];
         yield 'a sale is a promotion' => ['Customer groups this sale is reserved for', 'Groupes de clients auxquels cette promotion est réservée'];
         yield 'a free cart line' => ['Offered line', 'Offert'];
         yield 'the kind of relation stays' => ['Offered', 'Proposé'];
-        yield 'an export title' => ['Export: %name%', 'Export : %name%'];
-        yield 'an import title' => ['Import: %name%', 'Import : %name%'];
+        yield 'an export title' => ['Export: %name%', "Export\u{00A0}: %name%"];
+        yield 'an import title' => ['Import: %name%', "Import\u{00A0}: %name%"];
         yield 'the verb of a button stays' => ['Export', 'Exporter'];
         yield 'the name column of the exports' => ['Export name', 'Nom de l\'export'];
         yield 'the states are regions too' => ['States', 'États/régions'];
@@ -301,6 +315,13 @@ final class BackOfficeTranslationTest extends TestCase
         yield 'the combinations of a supplier are combinations, as on the product sheet' => ['Supplier combinations', 'Combinaisons'];
         yield 'combinations on the product sheet' => ['Combinations', 'Combinaisons'];
         yield 'on promotion on the product sheet' => ['On promotion', 'En promotion'];
+        yield 'the due payments screen is titled like its menu entry' => ['Due payments', 'Échéances de paiement'];
+        yield 'the menu entry of the due payments' => ['Payment due dates', 'Échéances de paiement'];
+        yield 'the order approvals screen is titled like its menu entry' => ['Order approvals', 'Commandes à valider'];
+        yield 'the menu entry of the order approvals' => ['Orders to approve', 'Commandes à valider'];
+        yield 'the loyalty report is titled like its menu entry' => ['Customer loyalty', 'Fidélité clients'];
+        yield 'the menu entry of the loyalty report' => ['Loyalty', 'Fidélité clients'];
+        yield 'a supplier order is feminine' => ['Fully received', 'Entièrement reçue'];
     }
 
     /**

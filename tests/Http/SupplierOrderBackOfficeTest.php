@@ -212,7 +212,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         $this->client->request('POST', $url.'/receive', ['_token' => $this->sessionToken(), 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => ''], 'received_seen' => [(string) $line?->getId() => '0']]);
         self::assertSame('sent', $this->reload($order)->getState());
         self::assertSame(0, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->count());
-        self::assertStringContainsString('Nothing to receive', (string) $this->client->followRedirect()->text());
+        self::assertStringContainsString('Nothing to receive', (string) $this->client->getCrawler()->text());
     }
 
     public function testAPartiallyReceivedOrderIsClosedAndTheRestIsGivenUp(): void
@@ -474,6 +474,35 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertStringStartsWith('%PDF', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testThePurchaseOrderIsRefusedWithoutTheRightOnPurchasePrices(): void
+    {
+        $supplier = $this->supplier('Blind pdf');
+        [$article] = $this->article($supplier, 'BLIND-PDF', price: '1');
+        $order = $this->draft($supplier, [$article]);
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER_ORDER => self::ALL]));
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'/'.$order->getId());
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid="supplier-order-pdf"]'), 'No link to a document full of purchase prices.');
+
+        $this->client->request('GET', self::LIST_URL.'/'.$order->getId().'/pdf');
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testTheDayOfAReceptionIsWrittenTheWayOfTheLanguage(): void
+    {
+        $supplier = $this->supplier('Dated');
+        [$article] = $this->article($supplier, 'DATED-A', price: '1', stock: 0);
+        $order = $this->sentOrder($supplier, [$article]);
+        $this->client->request('POST', self::LIST_URL.'/'.$order->getId().'/receive-all', ['_token' => $this->sessionToken()]);
+
+        $cell = $this->client->request('GET', self::LIST_URL.'/'.$order->getId().'?lang=fr_FR')
+            ->filter('[data-testid="supplier-order-receptions"] tbody tr td')->first()->text();
+
+        self::assertNotSame('', $cell);
+        self::assertDoesNotMatchRegularExpression('/\d{4}-\d{2}-\d{2}/', $cell);
+    }
+
     public function testWithoutTheSupplierOrderRightNothingIsShownOrWritten(): void
     {
         $supplier = $this->supplier('Rights');
@@ -538,7 +567,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         // With the right on the prices: the total is there and sorts the list.
         $crawler = $this->client->request('GET', self::LIST_URL.'?order=total&direction=desc');
         self::assertStringContainsString('31.08', $crawler->filter('table tbody')->text());
-        self::assertSame($big->getRef(), trim($crawler->filter('table tbody tr')->eq(0)->filter('td')->eq(0)->text()), 'sorted by total, the dearest first');
+        self::assertSame($big->getRef(), trim($crawler->filter('table tbody tr[data-row-id]')->eq(0)->filter('td:not(.bo-datatable__details-col)')->eq(0)->text()), 'sorted by total, the dearest first');
 
         $this->injector->setAdmin($this->restrictedAdmin($buyer));
 
@@ -546,7 +575,7 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertStringNotContainsString('Total excl. tax', $crawler->filter('table thead')->text(), 'no total column');
         self::assertStringNotContainsString('31.08', (string) $this->client->getResponse()->getContent());
-        self::assertSame($small->getRef(), trim($crawler->filter('table tbody tr')->eq(0)->filter('td')->eq(0)->text()), 'the sort by total is not available: the list keeps its default order, the latest first');
+        self::assertSame($small->getRef(), trim($crawler->filter('table tbody tr[data-row-id]')->eq(0)->filter('td:not(.bo-datatable__details-col)')->eq(0)->text()), 'the sort by total is not available: the list keeps its default order, the latest first');
 
         $url = self::LIST_URL.'/'.$big->getId();
         $crawler = $this->client->request('GET', $url);
@@ -663,22 +692,29 @@ final class SupplierOrderBackOfficeTest extends WebIntegrationTestCase
         $expected = $this->reload($order)->getExpectedOn('Y-m-d');
 
         $this->client->request('POST', $url.'/settings', ['_token' => $token, 'expected_on' => '2026-02-31', 'updates_restock_date' => '0']);
-        $page = $this->client->followRedirect();
+        $page = $this->client->getCrawler();
         self::assertStringContainsString('not a valid date', $page->filter('[data-testid="bo-flash-danger"]')->text());
         self::assertCount(0, $page->filter('[data-testid="bo-flash-success"]'), 'no success is announced');
         self::assertSame($expected, $this->reload($order)->getExpectedOn('Y-m-d'));
         self::assertSame(1, (int) $this->reload($order)->getUpdatesRestockDate(), 'nothing of the form is written');
 
         $this->client->request('POST', $url.'/confirm', ['_token' => $token, 'acknowledgement_ref' => 'AR-9', 'lines' => [(string) $line?->getId() => ['quantity' => 'abc', 'date' => '']]]);
-        self::assertStringContainsString('not a valid number', $this->client->followRedirect()->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertStringContainsString('not a valid number', $this->client->getCrawler()->filter('[data-testid="bo-flash-danger"]')->text());
         self::assertSame('', (string) $this->reload($order)->getAcknowledgementRef(), 'the confirmation is not noted');
 
         $this->client->request('POST', $url.'/receive', ['_token' => $token, 'update_purchase_price' => '0', 'received' => [(string) $line?->getId() => '1x'], 'received_seen' => [(string) $line?->getId() => '0']]);
-        self::assertStringContainsString('not a valid number', $this->client->followRedirect()->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertStringContainsString('not a valid number', $this->client->getCrawler()->filter('[data-testid="bo-flash-danger"]')->text());
         self::assertSame(0, SupplierOrderReceptionQuery::create()->filterBySupplierOrderId($order->getId())->count());
 
         $this->client->request('POST', $url.'/settings', ['_token' => $token, 'expected_on' => '2027-03-04', 'updates_restock_date' => '0']);
+        $this->client->followRedirect();
         self::assertSame('2027-03-04', $this->reload($order)->getExpectedOn('Y-m-d'), 'a valid date is still written');
+
+        $this->client->request('POST', $url.'/settings', ['_token' => $token, 'expected_on' => '', 'updates_restock_date' => '0']);
+        $page = $this->client->getCrawler();
+        self::assertCount(0, $page->filter('[data-testid="bo-flash-success"]'), 'an emptied date is not announced as saved');
+        self::assertStringContainsString('cannot be removed', $page->filter('[data-testid="bo-flash-danger"]')->text());
+        self::assertSame('2027-03-04', $this->reload($order)->getExpectedOn('Y-m-d'));
     }
 
     public function testTheSupplierFilterOfTheListIsOnlyOfferedToWhoMayReadTheSuppliers(): void

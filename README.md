@@ -284,9 +284,10 @@ place, for these fields only. A copy of the whole tab that still names the field
 by place (`quantity[]`, `price[]`) saves nothing, and the page says so: read by combination, its stock and weight
 would be written empty.
 
-Two routes are gone: `admin.product.combination.defaut-price.update`, since a product without combination is saved
-by the route of the grid, and `admin.product.combination.quantity-rules.add-to-all`, since bulk edit fills the
-quantities of the ticked combinations. `QuantityRuleSubmission::fromFields()` went with the first one.
+Two routes are deprecated and kept for the modules that call them: `admin.product.combination.defaut-price.update`,
+since a product without combination is saved by the route of the grid, and
+`admin.product.combination.quantity-rules.add-to-all`, since bulk edit fills the quantities of the ticked combinations.
+`QuantityRuleSubmission::fromFields()` is gone.
 
 A product without combination is shown as a grid of one line, its default combination, saved by the same route as
 the grid; its reference follows the one of the product and cannot be typed. The hooks of the grid
@@ -360,6 +361,24 @@ public static function configureServices(ServicesConfigurator $servicesConfigura
         ->exclude($excluded)
         ->autowire(true)
         ->autoconfigure(true);
+}
+```
+
+#### Changing the number of the orders in their list
+
+The order list shows each order under its reference, or under its id when the configuration variable
+`order_list_shows_order_id` is `1`. A module that numbers its orders its own way decorates
+`BackOfficeDefaultTwigBundle\Service\Order\OrderListNumber`: whatever it returns is the text of the link to the order,
+and the full reference stays over the link whenever the two differ. Only the text of the link changes.
+
+```php
+#[AsDecorator(decorates: OrderListNumber::class)]
+final readonly class ShortOrderListNumber implements OrderListNumber
+{
+    public function of(Order $order): string
+    {
+        return ltrim(substr((string) $order->getRef(), 3), '0');
+    }
 }
 ```
 

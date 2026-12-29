@@ -157,8 +157,8 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
 
         $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/save', ['_token' => $this->sessionToken(), 'name' => 'Huge', 'minimum_order_amount' => '99999999999']);
 
-        self::assertTrue($this->client->getResponse()->isRedirect(self::LIST_URL.'/'.$supplier->getId()));
-        $crawler = $this->client->followRedirect();
+        self::assertResponseStatusCodeSame(422);
+        $crawler = $this->client->getCrawler();
         self::assertStringContainsString('10,000,000,000', $crawler->filter('body')->text(), 'The rule is told to the administrator.');
         SupplierTableMap::clearInstancePool();
         self::assertNull(SupplierQuery::create()->findPk($supplier->getId())?->getMinimumOrderAmount());
@@ -224,6 +224,20 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         self::assertCount(1, $crawler->filter('[data-testid="product-tab-suppliers"]'));
         self::assertCount(8, $crawler->filter('[data-testid^="product-suppliers-combination-"]'));
+    }
+
+    public function testARefusedSupplierLinkKeepsWhatWasTyped(): void
+    {
+        [$product, $saleElements] = $this->product(1);
+        $link = $this->links->attach((int) $this->supplier('Kept')->getId(), (int) $saleElements[0]->getId(), new SupplierLinkData());
+        $token = $this->sessionToken();
+        $id = (string) $link->getId();
+
+        $page = $this->client->request('POST', '/admin/products/'.$product->getId().'/suppliers', ['_token' => $token, 'link_id' => $id, 'supplier_ref' => [$id => 'TYPED-REF'], 'pack_quantity' => [$id => 'many']]);
+
+        self::assertSame(422, $this->client->getResponse()->getStatusCode());
+        self::assertSame('TYPED-REF', $page->filter('input[name="supplier_ref['.$id.']"]')->attr('value'));
+        self::assertSame('many', $page->filter('input[name="pack_quantity['.$id.']"]')->attr('value'));
     }
 
     public function testALinkOfAnotherProductIsRefused(): void
@@ -458,12 +472,12 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         $save = self::LIST_URL.'/'.$supplier->getId().'/save';
 
         $this->client->request('POST', $save, ['_token' => $token, 'name' => 'Textiles', 'phone' => str_repeat('1', 21)]);
-        $message = $this->client->followRedirect()->filter('body')->text();
+        $message = $this->client->getCrawler()->filter('body')->text();
         self::assertStringContainsString('La valeur dépasse 20 caractères.', $message);
         self::assertStringNotContainsString('The value is longer', $message);
 
         $this->client->request('POST', $save, ['_token' => $token, 'name' => 'Textiles', 'lead_time_days' => '-3']);
-        self::assertStringContainsString('Le délai doit être un nombre de jours positif ou nul', $this->client->followRedirect()->filter('body')->text());
+        self::assertStringContainsString('Le délai doit être un nombre de jours positif ou nul', $this->client->getCrawler()->filter('body')->text());
     }
 
     public function testTheTradeTermsOfTheSheetNeedTheRightOnThePurchasePricesAndAreKeptWithoutIt(): void

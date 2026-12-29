@@ -19,6 +19,7 @@ use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use BackOfficeDefaultTwigBundle\Service\Order\OrderFilters;
 use BackOfficeDefaultTwigBundle\Service\Order\OrderRoundingRule;
+use BackOfficeDefaultTwigBundle\Service\Order\UnpaidOrderAge;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Runtime\Propel;
@@ -827,15 +828,17 @@ final class OrderRepository implements ResetInterface
      *
      * @return array{labels: list<string>, revenue: list<float>, orders: list<int>}
      */
-    public function getDailyBuckets(DateRange $range): array
+    public function getDailyBuckets(DateRange $range, string $locale = 'en_US'): array
     {
         $figures = $this->dailyFigures($range);
 
         $labels = [];
         $revenue = [];
         $orders = [];
+        // Day and month, in the order of the language of the administrator.
+        $dayOfMonth = new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, null, null, (string) \IntlDatePatternGenerator::create($locale)?->getBestPattern('ddMM'));
         foreach ($figures as $day => $figure) {
-            $labels[] = (new \DateTimeImmutable($day))->format('d/m');
+            $labels[] = (string) $dayOfMonth->format(new \DateTimeImmutable($day));
             $revenue[] = $figure['revenue'];
             $orders[] = $figure['orders'];
         }
@@ -1017,7 +1020,26 @@ final class OrderRepository implements ResetInterface
         return $this->findStatusesWithCounts($locale);
     }
 
-    public function countUnpaidOlderThan(int $hours): int
+    /**
+     * The orders the dashboard alert points at, each payment module having its own age.
+     */
+    public function countUnpaidPast(UnpaidOrderAge $age): int
+    {
+        $count = $this->countUnpaidOlderThan($age->hours);
+
+        if ([] === $age->excludedModuleIds || $age->hours === $age->excludedModuleHours) {
+            return $count;
+        }
+
+        return $count
+            - $this->countUnpaidOlderThan($age->hours, $age->excludedModuleIds)
+            + $this->countUnpaidOlderThan($age->excludedModuleHours, $age->excludedModuleIds);
+    }
+
+    /**
+     * @param list<int> $paymentModuleIds only the orders placed with these modules, every order when empty
+     */
+    public function countUnpaidOlderThan(int $hours, array $paymentModuleIds = []): int
     {
         $statusIds = $this->unpaidStatusIds();
 
@@ -1029,6 +1051,10 @@ final class OrderRepository implements ResetInterface
 
         $query = OrderQuery::create();
         $this->access->restrict($query);
+
+        if ([] !== $paymentModuleIds) {
+            $query->filterByPaymentModuleId($paymentModuleIds, Criteria::IN);
+        }
 
         return (int) $query
             ->filterByStatusId($statusIds, Criteria::IN)
@@ -1054,13 +1080,16 @@ final class OrderRepository implements ResetInterface
 
     /**
      * The statuses an order still waiting for its payment sits in. Exposed so that the
-     * dashboard alert and the order list it links to select the same orders.
+     * dashboard alert and the order list it links to select the same orders. An authorized
+     * payment awaiting its capture is left out: its customer has nothing left to pay.
      *
      * @return list<int>
      */
     public function unpaidStatusIds(): array
     {
-        return $this->statusIdsAnsweringFor([OrderStatus::CODE_NOT_PAID]);
+        $awaitingCapture = (int) OrderStatusQuery::create()->findOneByCode(OrderStatus::CODE_AWAITING_CAPTURE)?->getId();
+
+        return array_values(array_diff($this->statusIdsAnsweringFor([OrderStatus::CODE_NOT_PAID]), [$awaitingCapture]));
     }
 
     /**

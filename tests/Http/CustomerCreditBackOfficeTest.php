@@ -152,6 +152,23 @@ final class CustomerCreditBackOfficeTest extends WebIntegrationTestCase
         self::assertCount(1, $second->filter('tr[data-testid^="account-order-"]'), 'The second page holds the order left over.');
     }
 
+    public function testTurningThePageOfOneListOfTheAccountKeepsThePageOfTheOther(): void
+    {
+        $customer = $this->customer();
+        $this->termsFor($customer, 'net-both', ['CreditLimit' => '5000']);
+        foreach (range(1, 26) as $i) {
+            $order = $this->order($customer, (string) $i);
+        }
+        foreach (range(1, 21) as $i) {
+            $this->settle($order, '0.01');
+        }
+
+        $page = $this->client->request('GET', $this->accountUrl($customer).'?orders_page=2&settlements_page=2');
+
+        self::assertStringContainsString('settlements_page=2', (string) $page->filter('[data-testid="account-orders-pagination"] a')->first()->attr('href'));
+        self::assertStringContainsString('orders_page=2', (string) $page->filter('[data-testid="account-settlements-pagination"] a')->first()->attr('href'));
+    }
+
     public function testTheShopBlocksAndUnblocksACustomerAndTheTraceNamesTheAdministrator(): void
     {
         $customer = $this->customer();
