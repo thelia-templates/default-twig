@@ -600,14 +600,16 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         $token = $this->sessionToken();
 
         foreach (['-1', '2.5', 'abc', '3651'] as $refused) {
-            $this->client->request('POST', $sheet.'/save', ['_token' => $token, 'name' => 'Safety renamed', 'safety_days' => $refused]);
+            $page = $this->client->request('POST', $sheet.'/save', ['_token' => $token, 'name' => 'Safety renamed', 'safety_days' => $refused]);
+            self::assertResponseStatusCodeSame(422);
             self::assertSame(10, $this->storedSafetyDays($supplier), \sprintf('"%s" refused', $refused));
             self::assertSame('Safety refused', SupplierQuery::create()->findPk($supplier->getId())?->getName(), \sprintf('"%s": nothing written', $refused));
             self::assertStringContainsString(
                 'Safety days are a whole number of days, from 0 to 3650.',
-                $this->client->request('GET', $sheet)->filter('.alert-danger')->text(''),
+                $page->filter('.alert-danger')->text(''),
                 \sprintf('"%s" refused with a message', $refused),
             );
+            self::assertSame($refused, $page->filter('input[name="safety_days"]')->attr('value'), 'What was typed is shown again.');
         }
     }
 
