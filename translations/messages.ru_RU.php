@@ -1656,4 +1656,5 @@ return [
     'the customer account' => 'счёт клиента',
     'the shipping account' => 'счёт доставки',
     'the accounts of the tax rates' => 'счета налоговых ставок',
+    'This message shows data you are not allowed to read.' => 'Это сообщение показывает данные, которые вы не вправе просматривать.',
 ];

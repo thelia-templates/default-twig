@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => '商店不再提供电子报订阅。现有订阅者将保留。',
     'Newsletter sign-up switch' => '电子报订阅开关',
     'The state asked for the newsletter is not valid.' => '电子报所请求的状态无效。',
+    'This message shows data you are not allowed to read.' => '此邮件包含您无权查看的数据。',
 ];

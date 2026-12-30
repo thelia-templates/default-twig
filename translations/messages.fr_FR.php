@@ -3978,4 +3978,5 @@ return [
     'Delete this plan' => 'Supprimer ce plan',
     'Other currencies' => 'Autres devises',
     'More' => 'Plus',
+    'This message shows data you are not allowed to read.' => 'Ce message affiche des données que vous n\'avez pas le droit de lire.',
 ];

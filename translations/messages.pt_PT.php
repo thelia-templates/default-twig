@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'A loja já não oferece a subscrição da newsletter. Os subscritores existentes são mantidos.',
     'Newsletter sign-up switch' => 'Interruptor da subscrição da newsletter',
     'The state asked for the newsletter is not valid.' => 'O estado pedido para a newsletter não é válido.',
+    'This message shows data you are not allowed to read.' => 'Esta mensagem mostra dados que não tem permissão para ler.',
 ];

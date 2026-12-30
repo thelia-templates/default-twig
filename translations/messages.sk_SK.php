@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Obchod už neponúka prihlásenie na odber newslettera. Existujúci odberatelia zostávajú zachovaní.',
     'Newsletter sign-up switch' => 'Prepínač prihlásenia na odber newslettera',
     'The state asked for the newsletter is not valid.' => 'Požadovaný stav newslettera nie je platný.',
+    'This message shows data you are not allowed to read.' => 'Táto správa zobrazuje údaje, ktoré nemáte oprávnenie čítať.',
 ];

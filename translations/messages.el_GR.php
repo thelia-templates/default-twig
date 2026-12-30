@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Το κατάστημα δεν προσφέρει πλέον εγγραφή στο ενημερωτικό δελτίο. Οι υπάρχοντες συνδρομητές διατηρούνται.',
     'Newsletter sign-up switch' => 'Διακόπτης εγγραφής στο ενημερωτικό δελτίο',
     'The state asked for the newsletter is not valid.' => 'Η κατάσταση που ζητήθηκε για το ενημερωτικό δελτίο δεν είναι έγκυρη.',
+    'This message shows data you are not allowed to read.' => 'Αυτό το μήνυμα εμφανίζει δεδομένα που δεν έχετε δικαίωμα να διαβάσετε.',
 ];

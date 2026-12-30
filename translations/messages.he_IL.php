@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'החנות כבר אינה מציעה הרשמה לניוזלטר. המנויים הקיימים נשמרים.',
     'Newsletter sign-up switch' => 'מתג ההרשמה לניוזלטר',
     'The state asked for the newsletter is not valid.' => 'המצב שהתבקש עבור הניוזלטר אינו תקין.',
+    'This message shows data you are not allowed to read.' => 'הודעה זו מציגה נתונים שאינך מורשה לקרוא.',
 ];

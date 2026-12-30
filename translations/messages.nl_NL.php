@@ -1655,4 +1655,5 @@ return [
     'the customer account' => 'de klantrekening',
     'the shipping account' => 'de verzendrekening',
     'the accounts of the tax rates' => 'de rekeningen van de belastingtarieven',
+    'This message shows data you are not allowed to read.' => 'Dit bericht toont gegevens die u niet mag lezen.',
 ];

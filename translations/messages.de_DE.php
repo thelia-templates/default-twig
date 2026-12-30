@@ -1669,4 +1669,5 @@ return [
     'the customer account' => 'das Kundenkonto',
     'the shipping account' => 'das Versandkonto',
     'the accounts of the tax rates' => 'die Konten der Steuersätze',
+    'This message shows data you are not allowed to read.' => 'Diese Nachricht zeigt Daten, die Sie nicht lesen dürfen.',
 ];

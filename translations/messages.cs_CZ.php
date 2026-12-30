@@ -1655,4 +1655,5 @@ return [
     'the customer account' => 'účet zákazníka',
     'the shipping account' => 'účet dopravy',
     'the accounts of the tax rates' => 'účty daňových sazeb',
+    'This message shows data you are not allowed to read.' => 'Tato zpráva zobrazuje údaje, které nejste oprávněni číst.',
 ];

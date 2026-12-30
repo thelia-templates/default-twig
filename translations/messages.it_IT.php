@@ -1749,4 +1749,5 @@ return [
     'the customer account' => 'il conto cliente',
     'the shipping account' => 'il conto spedizioni',
     'the accounts of the tax rates' => 'i conti delle aliquote',
+    'This message shows data you are not allowed to read.' => 'Questo messaggio mostra dati che non è autorizzato a leggere.',
 ];

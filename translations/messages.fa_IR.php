@@ -1501,4 +1501,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'فروشگاه دیگر ثبت‌نام در خبرنامه را ارائه نمی‌دهد. مشترکان فعلی حفظ می‌شوند.',
     'Newsletter sign-up switch' => 'کلید ثبت‌نام در خبرنامه',
     'The state asked for the newsletter is not valid.' => 'وضعیت درخواستی برای خبرنامه معتبر نیست.',
+    'This message shows data you are not allowed to read.' => 'این پیام داده‌هایی را نشان می‌دهد که اجازه خواندن آن‌ها را ندارید.',
 ];
