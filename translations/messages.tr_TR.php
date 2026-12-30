@@ -1485,4 +1485,5 @@ return [
     'Zip code' => 'Posta Kodu',
     'ZIP code format' => 'Posta kodu biçimi',
     'Zone name' => 'Bölge adı',
+    'This message shows data you are not allowed to read.' => 'Bu mesaj, okuma izniniz olmayan verileri gösteriyor.',
 ];

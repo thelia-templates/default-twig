@@ -3224,4 +3224,5 @@ return [
     'Waiting for AI to be allowed in the shop (see above).' => 'En attente que l\'IA soit autorisée dans la boutique (voir ci-dessus).',
     'The connection "%connection%" failed its last test: fix the key in step 1.' => 'La connexion « %connection% » a échoué à son dernier test : corrigez la clé à l\'étape 1.',
     'Go to step 1' => 'Aller à l\'étape 1',
+    'This message shows data you are not allowed to read.' => 'Ce message affiche des données que vous n\'avez pas le droit de lire.',
 ];

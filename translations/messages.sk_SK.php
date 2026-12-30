@@ -1484,4 +1484,5 @@ return [
     'Zip code' => 'PSČ',
     'ZIP code format' => 'Formát PSČ',
     'Zone name' => 'Názov zóny',
+    'This message shows data you are not allowed to read.' => 'Táto správa zobrazuje údaje, ktoré nemáte oprávnenie čítať.',
 ];

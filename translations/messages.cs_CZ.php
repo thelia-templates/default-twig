@@ -1613,4 +1613,5 @@ return [
     'The dates of the export are not valid.' => 'Data exportu nejsou platná.',
     'This trigger is unknown.' => 'Tento spouštěč je neznámý.',
     'Too many test mails in a short time: wait a few minutes before the next one.' => 'Příliš mnoho testovacích e-mailů za krátkou dobu: před dalším počkejte několik minut.',
+    'This message shows data you are not allowed to read.' => 'Tato zpráva zobrazuje údaje, které nejste oprávněni číst.',
 ];

@@ -1614,4 +1614,5 @@ return [
     'The dates of the export are not valid.' => 'Даты экспорта недействительны.',
     'This trigger is unknown.' => 'Этот триггер неизвестен.',
     'Too many test mails in a short time: wait a few minutes before the next one.' => 'Слишком много тестовых писем за короткое время: подождите несколько минут перед следующим.',
+    'This message shows data you are not allowed to read.' => 'Это сообщение показывает данные, которые вы не вправе просматривать.',
 ];

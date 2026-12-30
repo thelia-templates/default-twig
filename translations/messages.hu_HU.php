@@ -1485,4 +1485,5 @@ return [
     'Zip code' => 'Irányítószám',
     'ZIP code format' => 'Irányítószám formátuma',
     'Zone name' => 'Zóna neve',
+    'This message shows data you are not allowed to read.' => 'Ez az üzenet olyan adatokat jelenít meg, amelyek olvasására nem jogosult.',
 ];

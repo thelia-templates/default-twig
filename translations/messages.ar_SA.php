@@ -1484,4 +1484,5 @@ return [
     'Zip code' => 'الرمز البريدي',
     'ZIP code format' => 'صيغة الرمز البريدي',
     'Zone name' => 'اسم المنطقة',
+    'This message shows data you are not allowed to read.' => 'تعرض هذه الرسالة بيانات لا يحق لك قراءتها.',
 ];

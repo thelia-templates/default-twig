@@ -1484,4 +1484,5 @@ return [
     'Zip code' => '邮政编码',
     'ZIP code format' => '邮政编码格式',
     'Zone name' => '区域名称',
+    'This message shows data you are not allowed to read.' => '此邮件包含您无权查看的数据。',
 ];
