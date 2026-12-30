@@ -1484,4 +1484,5 @@ return [
     'Zip code' => 'Поштовий індекс',
     'ZIP code format' => 'Формат поштового індексу',
     'Zone name' => 'Назва зони',
+    'This message shows data you are not allowed to read.' => 'Це повідомлення показує дані, які ви не маєте права переглядати.',
 ];

@@ -1484,4 +1484,5 @@ return [
     'Zip code' => 'CEP',
     'ZIP code format' => 'Formato do CEP',
     'Zone name' => 'Nome da zona',
+    'This message shows data you are not allowed to read.' => 'Esta mensagem mostra dados que você não tem permissão para ler.',
 ];

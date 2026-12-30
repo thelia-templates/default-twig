@@ -1484,4 +1484,5 @@ return [
     'Zip code' => 'Ταχυδρομικός κώδικας',
     'ZIP code format' => 'Μορφή ταχυδρομικού κώδικα',
     'Zone name' => 'Όνομα ζώνης',
+    'This message shows data you are not allowed to read.' => 'Αυτό το μήνυμα εμφανίζει δεδομένα που δεν έχετε δικαίωμα να διαβάσετε.',
 ];

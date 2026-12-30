@@ -1485,4 +1485,5 @@ return [
     'Zip code' => 'کد پستی',
     'ZIP code format' => 'قالب کد پستی',
     'Zone name' => 'نام منطقه',
+    'This message shows data you are not allowed to read.' => 'این پیام داده‌هایی را نشان می‌دهد که اجازه خواندن آن‌ها را ندارید.',
 ];

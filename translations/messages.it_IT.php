@@ -1707,4 +1707,5 @@ return [
     'The dates of the export are not valid.' => 'Le date dell\'esportazione non sono valide.',
     'This trigger is unknown.' => 'Questo attivatore è sconosciuto.',
     'Too many test mails in a short time: wait a few minutes before the next one.' => 'Troppe email di prova in poco tempo: attendi qualche minuto prima della prossima.',
+    'This message shows data you are not allowed to read.' => 'Questo messaggio mostra dati che non è autorizzato a leggere.',
 ];

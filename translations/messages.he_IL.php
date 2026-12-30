@@ -1484,4 +1484,5 @@ return [
     'Zip code' => 'מיקוד',
     'ZIP code format' => 'תבנית מיקוד',
     'Zone name' => 'שם אזור',
+    'This message shows data you are not allowed to read.' => 'הודעה זו מציגה נתונים שאינך מורשה לקרוא.',
 ];

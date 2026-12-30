@@ -1627,4 +1627,5 @@ return [
     'This customer has not asked for any return yet.' => 'Dieser Kunde hat noch keine Retoure angefragt.',
     'Only the %count% most recent returns are shown.' => 'Nur die %count% neuesten Retouren werden angezeigt.',
     'See the %count% returns of this customer' => 'Die %count% Retouren dieses Kunden anzeigen',
+    'This message shows data you are not allowed to read.' => 'Diese Nachricht zeigt Daten, die Sie nicht lesen dürfen.',
 ];

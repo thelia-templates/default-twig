@@ -1484,4 +1484,5 @@ return [
     'Zip code' => 'Kode pos',
     'ZIP code format' => 'Format kode pos',
     'Zone name' => 'Nama zona',
+    'This message shows data you are not allowed to read.' => 'Pesan ini menampilkan data yang tidak boleh Anda baca.',
 ];

@@ -1068,4 +1068,5 @@ return [
     'Waiting for AI to be allowed in the shop (see above).' => 'Waiting for AI to be allowed in the shop (see above).',
     'The connection "%connection%" failed its last test: fix the key in step 1.' => 'The connection "%connection%" failed its last test: fix the key in step 1.',
     'Go to step 1' => 'Go to step 1',
+    'This message shows data you are not allowed to read.' => 'This message shows data you are not allowed to read.',
 ];
