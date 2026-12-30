@@ -19,6 +19,8 @@ use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Security\SecurityContext;
+use Thelia\Domain\Payment\Enum\PaymentTransactionState;
+use Thelia\Domain\Payment\Enum\PaymentTransactionType;
 use Thelia\Domain\Payment\Service\CurrencyMinorUnit;
 use Thelia\Domain\Payment\Service\PaymentAmount;
 use Thelia\Domain\Payment\Service\PaymentCaptureService;
@@ -56,6 +58,7 @@ final readonly class OrderPaymentContextBuilder
             return [
                 'payment_journal_enabled' => false,
                 'payment_journal' => [],
+                'payment_paid_by_hand' => false,
                 'payment_totals' => null,
                 'payment_hold_notice' => false,
                 'payment_supports_capture' => false,
@@ -87,9 +90,12 @@ final readonly class OrderPaymentContextBuilder
         // yen, three for the Kuwaiti dinar.
         $decimals = CurrencyMinorUnit::decimalsOf($currencyCode);
 
+        $journal = $this->presenter->presentAll($this->transactions->findJournalOfOrder($orderId), $locale);
+
         return [
             'payment_journal_enabled' => true,
-            'payment_journal' => $this->presenter->presentAll($this->transactions->findJournalOfOrder($orderId), $locale),
+            'payment_journal' => $journal,
+            'payment_paid_by_hand' => $this->isPaidByHandOnly($journal),
             'payment_totals' => [
                 'has_authorization' => $totals->hasAuthorization(),
                 'authorized' => PaymentAmount::toFloat($totals->authorized),
@@ -115,5 +121,21 @@ final readonly class OrderPaymentContextBuilder
             'payment_decimals' => $decimals,
             'payment_step' => $decimals === 0 ? '1' : '0.'.str_repeat('0', $decimals - 1).'1',
         ];
+    }
+
+    /**
+     * Whether every amount the journal counts as taken was recorded by an administrator.
+     *
+     * @param list<array<string, mixed>> $journal
+     */
+    private function isPaidByHandOnly(array $journal): bool
+    {
+        $captures = array_filter(
+            $journal,
+            static fn (array $line): bool => PaymentTransactionType::CAPTURE->value === $line['type']
+                && PaymentTransactionState::SUCCEEDED->value === $line['state'],
+        );
+
+        return [] !== $captures && [] === array_filter($captures, static fn (array $line): bool => !$line['by_hand']);
     }
 }

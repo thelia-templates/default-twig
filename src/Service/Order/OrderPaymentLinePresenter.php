@@ -19,6 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Domain\Order\Enum\OrderHistoryActorType;
 use Thelia\Domain\Payment\Enum\PaymentTransactionState;
 use Thelia\Domain\Payment\Enum\PaymentTransactionType;
+use Thelia\Domain\Payment\EventListener\SettleOrderPaymentTransactionListener;
 use Thelia\Domain\Payment\Service\PaymentTransactionRecorder;
 use Thelia\Model\ModuleQuery;
 use Thelia\Model\OrderPaymentTransaction;
@@ -58,6 +59,11 @@ final readonly class OrderPaymentLinePresenter
     /** A void the provider made itself when the authorization lapsed: not an error. */
     public const EXPIRED_LABEL = 'Authorization expired';
 
+    public const RECORDED_BY_HAND_LABEL = 'Recorded by hand';
+
+    /** The note the core writes on an outcome recorded by hand when none was given. */
+    private const CORE_SETTLED_NOTE = 'Outcome recorded by hand from the provider\'s back office.';
+
     private const FALLBACK_BADGE = 'text-bg-secondary';
 
     private const DOMAIN = 'messages';
@@ -67,6 +73,7 @@ final readonly class OrderPaymentLinePresenter
         // translator, not on the one the core aliases.
         #[Autowire(service: 'translator')]
         private TranslatorInterface $translator,
+        private ManualPaymentLines $manualLines,
     ) {
     }
 
@@ -77,10 +84,12 @@ final readonly class OrderPaymentLinePresenter
      */
     public function presentAll(iterable $lines, string $locale): array
     {
+        $lines = array_values([...$lines]);
+        $authors = $this->manualLines->authorsOf($lines);
         $rows = [];
 
         foreach ($lines as $line) {
-            $rows[] = $this->present($line, $locale);
+            $rows[] = $this->present($line, $locale, $authors[(int) $line->getId()] ?? null);
         }
 
         return $rows;
@@ -89,7 +98,7 @@ final readonly class OrderPaymentLinePresenter
     /**
      * @return array<string, mixed>
      */
-    private function present(OrderPaymentTransaction $line, string $locale): array
+    private function present(OrderPaymentTransaction $line, string $locale, ?string $manualAuthor): array
     {
         $type = (string) $line->getType();
         $state = (string) $line->getState();
@@ -104,7 +113,11 @@ final readonly class OrderPaymentLinePresenter
             && PaymentTransactionState::SUCCEEDED->value === $state
             && \defined(PaymentTransactionRecorder::class.'::REASON_REFUNDED_STATUS')
             && PaymentTransactionRecorder::REASON_REFUNDED_STATUS === $line->getErrorCode();
-        $noError = $expired || $deducedFromStatus;
+        $byHand = null !== $manualAuthor;
+        $settledByHand = SettleOrderPaymentTransactionListener::ERROR_CODE_SETTLED_BY_HAND === $line->getErrorCode();
+        $noError = $expired || $deducedFromStatus || $settledByHand;
+        // A success nobody but an administrator vouches for does not read as the provider's.
+        $vouchedByHand = $byHand && PaymentTransactionState::SUCCEEDED->value === $state;
 
         return [
             'id' => (int) $line->getId(),
@@ -115,8 +128,14 @@ final readonly class OrderPaymentLinePresenter
                 default => $type,
             },
             'state' => $state,
-            'state_label' => isset(self::STATE_LABELS[$state]) ? $this->trans(self::STATE_LABELS[$state], $locale) : $state,
-            'state_badge' => self::STATE_BADGES[$state] ?? self::FALLBACK_BADGE,
+            'state_label' => match (true) {
+                $vouchedByHand => $this->trans(self::RECORDED_BY_HAND_LABEL, $locale),
+                isset(self::STATE_LABELS[$state]) => $this->trans(self::STATE_LABELS[$state], $locale),
+                default => $state,
+            },
+            'state_badge' => $vouchedByHand ? 'text-bg-warning' : self::STATE_BADGES[$state] ?? self::FALLBACK_BADGE,
+            'by_hand' => $byHand,
+            'by_hand_notice' => $byHand ? $this->noticeOf($manualAuthor, $locale) : null,
             'amount' => $line->getAmountAsFloat(),
             'psp_reference' => $line->getPspReference(),
             'parent_id' => $line->getParentId(),
@@ -125,8 +144,24 @@ final readonly class OrderPaymentLinePresenter
             // The lapse is said by the label, the deduced refund by its type: neither is a failure to show in red.
             'error_code' => $noError ? null : $line->getErrorCode(),
             'error_message' => $noError ? null : $line->getErrorMessage(),
+            'note' => $settledByHand ? $this->noteOfSettlement($line) : null,
             'created_at' => $line->getCreatedAt(),
         ];
+    }
+
+    private function noticeOf(string $author, string $locale): string
+    {
+        return '' === $author
+            ? $this->trans('Recorded by an administrator, not confirmed by the payment provider.', $locale)
+            : $this->translator->trans('Recorded by %name%, not confirmed by the payment provider.', ['%name%' => $author], self::DOMAIN, $locale);
+    }
+
+    /** What the merchant typed with the outcome, without what the line already says. */
+    private function noteOfSettlement(OrderPaymentTransaction $line): ?string
+    {
+        $note = trim((string) preg_replace('/\s*\(recorded by .+\)\s*$/', '', (string) $line->getErrorMessage()));
+
+        return '' === $note || self::CORE_SETTLED_NOTE === $note ? null : $note;
     }
 
     private function actorOf(OrderPaymentTransaction $line, string $locale): string

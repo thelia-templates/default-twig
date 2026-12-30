@@ -1421,4 +1421,9 @@ return [
     'Flush the copies of the module and theme assets? The compiled assets are kept.' => 'Flush the copies of the module and theme assets? The compiled assets are kept.',
     'More' => 'More',
     'This message shows data you are not allowed to read.' => 'This message shows data you are not allowed to read.',
+    'Recorded by hand' => 'Recorded by hand',
+    'Recorded by %name%, not confirmed by the payment provider.' => 'Recorded by %name%, not confirmed by the payment provider.',
+    'Recorded by an administrator, not confirmed by the payment provider.' => 'Recorded by an administrator, not confirmed by the payment provider.',
+    'Reference not confirmed by the provider' => 'Reference not confirmed by the provider',
+    'Paid, recorded by hand' => 'Paid, recorded by hand',
 ];
