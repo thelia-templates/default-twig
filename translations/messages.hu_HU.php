@@ -1501,4 +1501,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'A bolt már nem kínál hírlevél-feliratkozást. A meglévő feliratkozók megmaradnak.',
     'Newsletter sign-up switch' => 'Hírlevél-feliratkozás kapcsolója',
     'The state asked for the newsletter is not valid.' => 'A hírlevélhez kért állapot érvénytelen.',
+    'This message shows data you are not allowed to read.' => 'Ez az üzenet olyan adatokat jelenít meg, amelyek olvasására nem jogosult.',
 ];

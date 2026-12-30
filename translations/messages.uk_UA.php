@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Магазин більше не пропонує підписку на розсилку. Наявні підписники зберігаються.',
     'Newsletter sign-up switch' => 'Перемикач підписки на розсилку',
     'The state asked for the newsletter is not valid.' => 'Запитаний стан розсилки недійсний.',
+    'This message shows data you are not allowed to read.' => 'Це повідомлення показує дані, які ви не маєте права переглядати.',
 ];

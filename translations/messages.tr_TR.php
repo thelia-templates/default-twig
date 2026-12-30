@@ -1501,4 +1501,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Mağaza artık bülten kaydı sunmuyor. Mevcut aboneler korunur.',
     'Newsletter sign-up switch' => 'Bülten kaydı anahtarı',
     'The state asked for the newsletter is not valid.' => 'Bülten için istenen durum geçerli değil.',
+    'This message shows data you are not allowed to read.' => 'Bu mesaj, okuma izniniz olmayan verileri gösteriyor.',
 ];

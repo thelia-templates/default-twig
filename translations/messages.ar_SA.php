@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'لم يعد المتجر يتيح التسجيل في النشرة البريدية. يتم الاحتفاظ بالمشتركين الحاليين.',
     'Newsletter sign-up switch' => 'مفتاح التسجيل في النشرة البريدية',
     'The state asked for the newsletter is not valid.' => 'الحالة المطلوبة للنشرة البريدية غير صالحة.',
+    'This message shows data you are not allowed to read.' => 'تعرض هذه الرسالة بيانات لا يحق لك قراءتها.',
 ];

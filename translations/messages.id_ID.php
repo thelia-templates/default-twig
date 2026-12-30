@@ -1500,4 +1500,5 @@ return [
     'The shop no longer offers newsletter sign-up. Existing subscribers are kept.' => 'Toko tidak lagi menawarkan pendaftaran newsletter. Pelanggan yang ada tetap dipertahankan.',
     'Newsletter sign-up switch' => 'Sakelar pendaftaran newsletter',
     'The state asked for the newsletter is not valid.' => 'Status yang diminta untuk newsletter tidak valid.',
+    'This message shows data you are not allowed to read.' => 'Pesan ini menampilkan data yang tidak boleh Anda baca.',
 ];
