@@ -51,6 +51,9 @@ export default class extends Controller {
     }
 
     onDragStart(event) {
+        // The nodes are nested: without this, the node of the parent category hears the same
+        // event after the dragged one and takes its place, and the parent is what gets moved.
+        event.stopPropagation();
         this.draggedId = event.currentTarget.dataset.categoryId;
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData('text/plain', this.draggedId);
