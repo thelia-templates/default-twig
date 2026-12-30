@@ -248,7 +248,8 @@
                     {% endset %}
                     {% set unit_html %}
                         {% if priced %}
-                            {% if item.was_in_promo %}
+                            {# A price changed by hand is kept as a promotional price: it is only shown as one when it is lower. #}
+                            {% if item.was_in_promo and item.price < item.list_price %}
                                 <div class="small" data-testid="order-item-promo">
                                     <span class="badge text-bg-warning">{{ 'Promo'|trans }}</span>
                                     <del class="text-muted" title="{{ 'Price before the promotion'|trans }}"><span dir="ltr">{{ (amounts_taxed ? item.list_taxed_price : item.list_price)|format_currency(currency.code) }}</span></del>
@@ -651,7 +652,9 @@
                 <div class="card mb-3" data-testid="order-payment">
                     <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
                         <span>{{ 'Payment'|trans }}</span>
-                        {% if payment.is_paid %}
+                        {% if payment.is_paid and payment_paid_by_hand %}
+                            <span class="badge text-bg-warning" data-testid="order-payment-paid-by-hand">{{ 'Paid, recorded by hand'|trans }}</span>
+                        {% elseif payment.is_paid %}
                             <span class="badge text-bg-success">{{ 'Paid'|trans }}</span>
                         {% endif %}
                     </div>
