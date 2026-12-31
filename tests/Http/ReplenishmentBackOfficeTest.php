@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
+use Propel\Runtime\Map\TableMap;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
@@ -88,6 +89,10 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
             ConfigQuery::write('replenishment_default_lead_time_days', '7');
         }
 
+        if (self::coreCountsSafetyDays()) {
+            ConfigQuery::write('replenishment_safety_days', '0');
+        }
+
         ConfigQuery::resetCache();
 
         parent::tearDown();
@@ -158,7 +163,11 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
         self::assertEquals([
             (string) $first->getId() => ['price' => 4.5, 'minimum' => null, 'pack' => null, 'supplierRef' => 'REF-A', 'leadDays' => 3, 'leadEstimated' => false, 'supplierUrl' => '/admin/suppliers/'.$first->getId()],
             (string) $second->getId() => ['price' => 10.0, 'minimum' => 8.0, 'pack' => 5.0, 'supplierRef' => 'REF-B', 'leadDays' => 12, 'leadEstimated' => false, 'supplierUrl' => '/admin/suppliers/'.$second->getId()],
-        ], json_decode((string) $line->attr('data-terms'), true, 512, \JSON_THROW_ON_ERROR));
+        ], array_map(
+            // The safety days have their own test: this one also runs on a core without them.
+            static fn (array $terms): array => array_diff_key($terms, ['safety_days' => true]),
+            json_decode((string) $line->attr('data-terms'), true, 512, \JSON_THROW_ON_ERROR),
+        ));
         $secondCard = $crawler->filter(\sprintf('[data-replenishment-group][data-supplier-id="%d"]', $second->getId()));
         self::assertCount(1, $secondCard, 'the card of the supplier chosen holds its own free shipping amount');
         self::assertEquals(50.0, (float) $secondCard->attr('data-free-shipping'));
@@ -468,6 +477,149 @@ final class ReplenishmentBackOfficeTest extends WebIntegrationTestCase
             self::assertSame($ordered.' '.$badge, $cell('replenishment-line-expected'), $locale);
             self::assertSame($badge, $cell('replenishment-line-in-draft'), $locale);
         }
+    }
+
+    public function testSafetyDaysSettingSavesAWholeNumberOfDays(): void
+    {
+        $this->requireSafetyDays();
+        $this->supplier('Replenishment safety setting');
+        $token = $this->token($this->client->request('GET', self::LIST_URL));
+
+        foreach (['3', '3650', '0'] as $days) {
+            $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '90', 'coverage_days' => '30', 'safety_days' => $days]);
+            self::assertTrue($this->client->getResponse()->isRedirect());
+            self::assertSame($days, ConfigQuery::read('replenishment_safety_days'));
+        }
+    }
+
+    public function testSafetyDaysSettingRefusesAnythingButAWholeNumberOfDaysAndKeepsTheValue(): void
+    {
+        $this->requireSafetyDays();
+        $this->supplier('Replenishment safety refused');
+        $token = $this->token($this->client->request('GET', self::LIST_URL));
+        ConfigQuery::write('replenishment_safety_days', '3');
+        ConfigQuery::write(ReplenishmentSettings::FORECAST_DAYS, '90');
+
+        foreach (['', '-1', '2.5', 'abc', '3651'] as $refused) {
+            $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '45', 'coverage_days' => '30', 'safety_days' => $refused]);
+            self::assertSame('3', ConfigQuery::read('replenishment_safety_days'), \sprintf('"%s" refused', $refused));
+            self::assertSame('90', ConfigQuery::read(ReplenishmentSettings::FORECAST_DAYS), \sprintf('"%s": nothing written, the durations neither', $refused));
+            self::assertStringContainsString(
+                'Safety days are a whole number of days, from 0 to 3650.',
+                $this->client->request('GET', self::LIST_URL)->filter('.alert-danger')->text(''),
+                \sprintf('"%s" refused with a message', $refused),
+            );
+        }
+    }
+
+    public function testTheSafetyDaysAreChangedOnlyWithTheRightToChangeTheScreen(): void
+    {
+        $this->requireSafetyDays();
+        $this->link($this->supplier('Replenishment safety read only'), $this->stocked(1.0));
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER_ORDER => [AccessManager::VIEW], AdminResources::SUPPLIER => self::ALL, AdminResources::PRODUCT => self::ALL]));
+        $token = $this->token($this->client->request('GET', self::LIST_URL));
+
+        $this->client->request('POST', self::LIST_URL.'/settings', ['_token' => $token, 'forecast_days' => '90', 'coverage_days' => '30', 'safety_days' => '3']);
+
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        self::assertSame('0', ConfigQuery::read('replenishment_safety_days'));
+    }
+
+    public function testAShopThatSetNoSafetyDaysSeesTheSameList(): void
+    {
+        $this->requireSafetyDays();
+        $supplier = $this->supplier('Replenishment no safety');
+        $short = $this->stocked(0.0);
+        // 1 sold a day, 5 days of lead time: 7 in stock only falls short with safety days.
+        $covered = $this->stocked(7.0);
+        $this->link($supplier, $short, ['leadTimeDays' => 5]);
+        $this->link($supplier, $covered, ['leadTimeDays' => 5]);
+        $this->soldOneADay($covered);
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'?lang=fr_FR');
+
+        self::assertSame('0', ConfigQuery::read('replenishment_safety_days'));
+        self::assertSame('5 jour(s)', $this->leadTimeCell($crawler, $short));
+        self::assertCount(0, $crawler->filter(\sprintf('[data-combination="%d"]', $covered->getId())));
+    }
+
+    public function testASupplierWithZeroSafetyDaysShowsTheLeadTimeAlone(): void
+    {
+        $this->requireSafetyDays();
+        ConfigQuery::write('replenishment_safety_days', '3');
+        $supplier = $this->supplier('Replenishment zero safety');
+        $this->setSafetyDays($supplier, 0);
+        $article = $this->stocked(0.0);
+        $this->link($supplier, $article, ['leadTimeDays' => 5]);
+
+        self::assertSame('5 jour(s)', $this->leadTimeCell($this->client->request('GET', self::LIST_URL.'?lang=fr_FR'), $article));
+    }
+
+    public function testSafetyDaysFollowTheLeadTimeOfALineInFrench(): void
+    {
+        $this->requireSafetyDays();
+        ConfigQuery::write('replenishment_safety_days', '3');
+        $supplier = $this->supplier('Replenishment safety line');
+        $known = $this->stocked(0.0);
+        $unknown = $this->stocked(0.0);
+        $this->link($supplier, $known, ['leadTimeDays' => 5]);
+        $this->link($supplier, $unknown);
+
+        $crawler = $this->client->request('GET', self::LIST_URL.'?lang=fr_FR');
+        self::assertSame('5 j + 3 j de sécurité', $this->leadTimeCell($crawler, $known));
+        self::assertSame('7 j (estimé) + 3 j de sécurité', $this->leadTimeCell($crawler, $unknown));
+
+        ConfigQuery::write('replenishment_default_lead_time_days', '0');
+        $crawler = $this->client->request('GET', self::LIST_URL.'?lang=fr_FR');
+        self::assertSame('délai inconnu + 3 j de sécurité', $this->leadTimeCell($crawler, $unknown));
+    }
+
+    public function testSafetyDaysOfEachSupplierAreInTheTermsOfALine(): void
+    {
+        $this->requireSafetyDays();
+        ConfigQuery::write('replenishment_safety_days', '3');
+        $first = $this->supplier('Replenishment safety of the shop');
+        $second = $this->supplier('Replenishment safety of its own');
+        $this->setSafetyDays($second, 10);
+        $article = $this->stocked(0.0);
+        $this->link($first, $article);
+        $this->link($second, $article, ['position' => 1]);
+
+        $line = $this->client->request('GET', self::LIST_URL)->filter(\sprintf('[data-group="%d"] [data-combination="%d"]', $first->getId(), $article->getId()));
+        $terms = json_decode((string) $line->attr('data-terms'), true, 512, \JSON_THROW_ON_ERROR);
+
+        self::assertArrayHasKey('safety_days', $terms[$first->getId()]);
+        self::assertSame([3, 10], [$terms[$first->getId()]['safety_days'], $terms[$second->getId()]['safety_days'] ?? null]);
+    }
+
+    private function requireSafetyDays(): void
+    {
+        if (!self::coreCountsSafetyDays()) {
+            self::markTestSkipped('The core does not count safety days yet.');
+        }
+    }
+
+    private static function coreCountsSafetyDays(): bool
+    {
+        return \defined(ReplenishmentSettings::class.'::SAFETY_DAYS');
+    }
+
+    private function setSafetyDays(Supplier $supplier, int $days): void
+    {
+        // By name: the published core has no such column.
+        $supplier->setByName('SafetyDays', $days, TableMap::TYPE_PHPNAME);
+        $supplier->save($this->getPropelConnection());
+    }
+
+    private function leadTimeCell(\Symfony\Component\DomCrawler\Crawler $crawler, ProductSaleElements $article): string
+    {
+        return $crawler->filter(\sprintf('[data-combination="%d"] [data-testid="replenishment-line-lead-time"]', $article->getId()))->text();
+    }
+
+    /** One sale a day over the 90 days of the simple forecast. */
+    private function soldOneADay(ProductSaleElements $article): void
+    {
+        $this->sold($article, 90.0, new \DateTimeImmutable('yesterday'));
     }
 
     /**

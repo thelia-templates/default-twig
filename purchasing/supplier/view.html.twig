@@ -17,7 +17,7 @@
     {% set token = assignToken() %}
     {% set disabled = can_update ? '' : ' disabled' %}
     {% set has_address = supplier.address1 or supplier.address2 or supplier.zipcode or supplier.city or supplier.countryId or supplier.phone or supplier.orderEmail %}
-    {% set has_terms = supplier.leadTimeDays is not null or (can_see_prices and (supplier.minimumOrderAmount is not null or supplier.freeShippingAmount is not null)) or supplier.paymentTerms or supplier.currencyId != default_currency_id or supplier.sendingMode != 'manual' %}
+    {% set has_terms = supplier.leadTimeDays is not null or (safety_days_managed and supplier.safetyDays is not null) or (can_see_prices and (supplier.minimumOrderAmount is not null or supplier.freeShippingAmount is not null)) or supplier.paymentTerms or supplier.currencyId != default_currency_id or supplier.sendingMode != 'manual' %}
     <div class="container-fluid" data-testid="supplier-page">
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-2">
             <h1 class="h3 mb-0">
@@ -133,6 +133,13 @@
                                     <input type="number" min="0" step="1" name="lead_time_days" id="supplier-lead-time" class="form-control" value="{{ input.lead_time_days ?? supplier.leadTimeDays }}" data-testid="supplier-lead-time"{{ disabled }}>
                                     <div class="form-text">{{ 'Calendar days from sending an order to its delivery, closures not counted.'|trans }}</div>
                                 </div>
+                                {% if safety_days_managed %}
+                                    <div class="col-md-4 col-xl-6">
+                                        <label class="form-label" for="supplier-safety-days">{{ 'Safety days'|trans }}</label>
+                                        <input type="number" min="0" max="3650" step="1" name="safety_days" id="supplier-safety-days" class="form-control" value="{{ input.safety_days ?? supplier.safetyDays }}" aria-describedby="supplier-safety-days-help" data-testid="supplier-safety-days"{{ disabled }}>
+                                        <div class="form-text" id="supplier-safety-days-help">{{ 'Days of sales kept in case a delivery is late. Empty: the setting of the shop.'|trans }}</div>
+                                    </div>
+                                {% endif %}
                                 <div class="col-md-4 col-xl-6">
                                     <label class="form-label" for="supplier-sending-mode">{{ 'Orders created at a sale'|trans }}</label>
                                     <select name="sending_mode" id="supplier-sending-mode" class="form-select"{{ disabled }}>

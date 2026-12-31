@@ -27,6 +27,7 @@ use Thelia\Domain\Purchasing\Replenishment\ReplenishmentPlanCache;
 use Thelia\Domain\Purchasing\Replenishment\ReplenishmentSettings;
 use Thelia\Domain\Purchasing\SupplierOrder\ExpectedQuantityReader;
 use Thelia\Model\CurrencyQuery;
+use Thelia\Model\SupplierQuery;
 
 /**
  * Builds the "To order" screen and the purchasing card of the dashboard from the replenishment
@@ -103,6 +104,12 @@ final readonly class ReplenishmentScreen
 
         $labels = $this->repository->labels($ids, $locale);
         $terms = $this->repository->linkTerms($ids);
+        $safetyDays = $this->safetyDays();
+
+        if (null !== $safetyDays) {
+            $terms = self::withSafetyDays($terms, $safetyDays);
+        }
+
         $defaultLeadTimeDays = $this->defaultLeadTimeDays();
 
         foreach ($shownGroups as $group) {
@@ -124,6 +131,7 @@ final readonly class ReplenishmentScreen
             'coverage_days' => $plan->coverageDays,
             'forecast_mode' => $plan->forecastMode->value,
             'default_lead_time_days' => $defaultLeadTimeDays,
+            'safety_days' => $safetyDays,
             'today' => $plan->today,
         ];
     }
@@ -174,19 +182,33 @@ final readonly class ReplenishmentScreen
     }
 
     /**
+     * The safety days of the shop; null with a core that does not count them, the field is then not offered.
+     */
+    public function safetyDays(): ?int
+    {
+        return \in_array('safetyDays', get_class_methods($this->settings), true) ? $this->settings->safetyDays() : null;
+    }
+
+    /**
      * @param int|null $defaultLeadTimeDays null: left as it is
+     * @param int|null $safetyDays          null: left as it is
      *
      * @throws \Thelia\Domain\Purchasing\Exception\InvalidReplenishmentSettingException a value out of its bounds; nothing is written then
      */
-    public function saveSettings(int $forecastDays, int $coverageDays, ?int $defaultLeadTimeDays): void
+    public function saveSettings(int $forecastDays, int $coverageDays, ?int $defaultLeadTimeDays, ?int $safetyDays = null): void
     {
-        if (null !== $defaultLeadTimeDays && null !== $this->defaultLeadTimeDays()) {
-            $this->settings->save($forecastDays, $coverageDays, $defaultLeadTimeDays);
+        // Unpacked by name: an older core does not have these parameters.
+        $extra = [];
 
-            return;
+        if (null !== $defaultLeadTimeDays && null !== $this->defaultLeadTimeDays()) {
+            $extra['defaultLeadTimeDays'] = $defaultLeadTimeDays;
         }
 
-        $this->settings->save($forecastDays, $coverageDays);
+        if (null !== $safetyDays && null !== $this->safetyDays()) {
+            $extra['safetyDays'] = $safetyDays;
+        }
+
+        $this->settings->save($forecastDays, $coverageDays, ...$extra);
     }
 
     /**
@@ -235,7 +257,7 @@ final readonly class ReplenishmentScreen
 
     /**
      * @param array<int, array{product_title: string, label: string, quantity_decimals: int, unit_code: string|null}> $labels
-     * @param array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null}>> $terms
+     * @param array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null, safety_days?: int}>> $terms
      * @param array<int, string>                                                                                      $currencies
      * @param int|null                                                                                                $estimatedLeadDays the default lead time of the shop when it counts days, else null
      *
@@ -265,7 +287,7 @@ final readonly class ReplenishmentScreen
 
     /**
      * @param array{product_title: string, label: string, quantity_decimals: int, unit_code: string|null}|null $label
-     * @param array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null}> $terms the terms of each supplier it may be ordered from
+     * @param array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null, safety_days?: int}> $terms the terms of each supplier it may be ordered from
      * @param int|null $estimatedLeadDays the default lead time of the shop when it counts days, else null
      *
      * @return array<string, mixed>
@@ -301,6 +323,8 @@ final readonly class ReplenishmentScreen
             'forecast_fallback' => $item->forecast->fallbackReason,
             'lead_days' => $item->leadTime->known || $estimated ? $item->leadTime->days : null,
             'lead_estimated' => $estimated,
+            // Not a property of the items of an older core.
+            'safety_days' => get_object_vars($item)['safetyDays'] ?? 0,
             'arrival_on' => $item->arrivalOn,
             'quantity' => $item->proposedQuantity,
             'minimum' => $item->minimumQuantity,
@@ -318,7 +342,7 @@ final readonly class ReplenishmentScreen
      * The terms of each supplier a line may be ordered from, by supplier id, as the screen script
      * reads them when the supplier of the line changes.
      *
-     * @param array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null}> $terms
+     * @param array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null, safety_days?: int}> $terms
      * @param int|null $estimatedLeadDays the default lead time of the shop when it counts days, else null
      *
      * @return array<int, array<string, mixed>>
@@ -337,9 +361,44 @@ final readonly class ReplenishmentScreen
                 'leadEstimated' => null === $term['lead_days'] && null !== $estimatedLeadDays,
                 'supplierUrl' => $this->router->generate('admin.supplier.view', ['id' => $supplierId]),
             ];
+
+            if (isset($term['safety_days'])) {
+                $shown[$supplierId]['safety_days'] = $term['safety_days'];
+            }
         }
 
         return $shown;
+    }
+
+    /**
+     * Adds to each term the safety days that count with its supplier: its own, else those of the shop.
+     * Read from the supplier models, not in the SQL of the terms: an older core has no such column.
+     *
+     * @param array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null}>> $terms
+     *
+     * @return array<int, array<int, array{price: float|null, minimum: float|null, pack: float|null, supplier_ref: string|null, lead_days: int|null, safety_days: int}>>
+     */
+    private static function withSafetyDays(array $terms, int $shopSafetyDays): array
+    {
+        $supplierIds = [];
+
+        foreach ($terms as $bySupplier) {
+            $supplierIds += $bySupplier;
+        }
+
+        $safetyDays = [];
+
+        foreach (SupplierQuery::create()->findPks(array_keys($supplierIds)) as $supplier) {
+            $safetyDays[(int) $supplier->getId()] = $supplier->toArray()['SafetyDays'] ?? $shopSafetyDays;
+        }
+
+        foreach ($terms as $combinationId => $bySupplier) {
+            foreach ($bySupplier as $supplierId => $term) {
+                $terms[$combinationId][$supplierId]['safety_days'] = (int) ($safetyDays[$supplierId] ?? $shopSafetyDays);
+            }
+        }
+
+        return $terms;
     }
 
     /**

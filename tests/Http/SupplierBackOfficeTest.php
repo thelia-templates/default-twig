@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\Service\Purchasing\PurchasingSupport;
+use Propel\Runtime\Map\TableMap;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
@@ -596,6 +597,124 @@ final class SupplierBackOfficeTest extends WebIntegrationTestCase
         self::assertStringContainsString('1,234567', $french);
         self::assertMatchesRegularExpression('/1[\x{202F}\x{00A0} ]234,5/u', $french);
         self::assertStringContainsString('4 mars 2031', $french);
+    }
+
+    public function testSafetyDaysFieldOfTheSheetSavesAWholeNumberOfDays(): void
+    {
+        $this->requireSafetyDays();
+        $supplier = $this->supplier('Safety entry');
+        $sheet = self::LIST_URL.'/'.$supplier->getId();
+
+        $field = $this->client->request('GET', $sheet)->filter('input[name="safety_days"]');
+        self::assertCount(1, $field, 'The sheet offers the safety days.');
+        self::assertSame('', (string) $field->attr('value'), 'Empty until one is typed.');
+        $token = $this->sessionToken();
+
+        foreach (['10' => 10, '3650' => 3650, '0' => 0] as $typed => $stored) {
+            $this->client->request('POST', $sheet.'/save', ['_token' => $token, 'name' => 'Safety entry', 'safety_days' => (string) $typed]);
+            self::assertSame($stored, $this->storedSafetyDays($supplier));
+            self::assertSame((string) $typed, $this->client->request('GET', $sheet)->filter('input[name="safety_days"]')->attr('value'));
+        }
+
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => [AccessManager::VIEW]]));
+        $field = $this->client->request('GET', $sheet)->filter('input[name="safety_days"]');
+        self::assertCount(1, $field);
+        self::assertNotNull($field->attr('disabled'), 'Read only without the right to update the suppliers.');
+    }
+
+    public function testSafetyDaysOfTheSheetRefuseAnythingButAWholeNumberOfDaysAndWriteNothing(): void
+    {
+        $this->requireSafetyDays();
+        $supplier = $this->supplier('Safety refused');
+        $this->setSafetyDays($supplier, 10);
+        $sheet = self::LIST_URL.'/'.$supplier->getId();
+        $token = $this->sessionToken();
+
+        foreach (['-1', '2.5', 'abc', '3651'] as $refused) {
+            $page = $this->client->request('POST', $sheet.'/save', ['_token' => $token, 'name' => 'Safety renamed', 'safety_days' => $refused]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame(10, $this->storedSafetyDays($supplier), \sprintf('"%s" refused', $refused));
+            self::assertSame('Safety refused', SupplierQuery::create()->findPk($supplier->getId())?->getName(), \sprintf('"%s": nothing written', $refused));
+            self::assertStringContainsString(
+                'Safety days are a whole number of days, from 0 to 3650.',
+                $page->filter('.alert-danger')->text(''),
+                \sprintf('"%s" refused with a message', $refused),
+            );
+            self::assertSame($refused, $page->filter('input[name="safety_days"]')->attr('value'), 'What was typed is shown again.');
+        }
+    }
+
+    public function testSafetyDaysEmptiedOnTheSheetLeaveTheSettingOfTheShop(): void
+    {
+        $this->requireSafetyDays();
+        $supplier = $this->supplier('Safety emptied');
+        $this->setSafetyDays($supplier, 10);
+
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/save', ['_token' => $this->sessionToken(), 'name' => 'Safety emptied', 'safety_days' => '']);
+
+        self::assertNull($this->storedSafetyDays($supplier), 'No value of its own: the one of the shop applies.');
+    }
+
+    public function testASheetSavedWithoutTheSafetyDaysKeepsThem(): void
+    {
+        $this->requireSafetyDays();
+        $token = $this->sessionToken();
+
+        foreach ([10, 0, null] as $days) {
+            $supplier = $this->supplier('Safety absent '.var_export($days, true));
+            $this->setSafetyDays($supplier, $days);
+
+            $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/save', ['_token' => $token, 'name' => 'Safety kept']);
+
+            self::assertSame($days, $this->storedSafetyDays($supplier));
+            self::assertSame('Safety kept', SupplierQuery::create()->findPk($supplier->getId())?->getName(), 'The sheet was saved.');
+        }
+    }
+
+    public function testTheSafetyDaysOfASupplierNeedTheRightToUpdateTheSuppliers(): void
+    {
+        $this->requireSafetyDays();
+        $supplier = $this->supplier('Safety read only');
+        $this->setSafetyDays($supplier, 10);
+        $this->injector->setAdmin($this->restrictedAdmin([AdminResources::SUPPLIER => [AccessManager::VIEW]]));
+
+        $this->client->request('POST', self::LIST_URL.'/'.$supplier->getId().'/save', ['_token' => $this->sessionToken(), 'name' => 'Safety read only', 'safety_days' => '3']);
+
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+        self::assertSame(10, $this->storedSafetyDays($supplier));
+    }
+
+    public function testTheSupplierListShowsNoSafetyDays(): void
+    {
+        $this->requireSafetyDays();
+        $this->setSafetyDays($this->supplier('Safety listed'), 10);
+
+        $columns = $this->client->request('GET', self::LIST_URL)->filter('table thead')->text();
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringNotContainsStringIgnoringCase('safety', $columns);
+    }
+
+    private function requireSafetyDays(): void
+    {
+        if (!\defined(SupplierData::class.'::SAFETY_DAYS_UNCHANGED')) {
+            self::markTestSkipped('The core does not count safety days yet.');
+        }
+    }
+
+    private function setSafetyDays(Supplier $supplier, ?int $days): void
+    {
+        // By name: the published core has no such column.
+        $supplier->setByName('SafetyDays', $days, TableMap::TYPE_PHPNAME);
+        $supplier->save($this->getPropelConnection());
+    }
+
+    private function storedSafetyDays(Supplier $supplier): ?int
+    {
+        SupplierTableMap::clearInstancePool();
+        $days = SupplierQuery::create()->findPk($supplier->getId())?->getByName('SafetyDays', TableMap::TYPE_PHPNAME);
+
+        return null === $days ? null : (int) $days;
     }
 
     private function supplier(string $name): Supplier

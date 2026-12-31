@@ -160,8 +160,21 @@ final class ReplenishmentController
             }
         }
 
+        // Same rule as the default lead time: an empty field is refused, a missing one leaves it as it is.
+        $safetyDays = null;
+
+        if ($request->request->has('safety_days') && null !== $this->screen->safetyDays()) {
+            $safetyDays = filter_var($request->request->get('safety_days'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => ReplenishmentSettings::MAXIMUM_DAYS]]);
+
+            if (false === $safetyDays) {
+                $this->errorRenderer->refuse($this->translator->trans('Replenishment settings'), $this->translator->trans('Safety days are a whole number of days, from 0 to 3650.'));
+
+                return $back;
+            }
+        }
+
         try {
-            $this->screen->saveSettings(false === $forecastDays ? 0 : $forecastDays, false === $coverageDays ? 0 : $coverageDays, $defaultLeadTimeDays);
+            $this->screen->saveSettings(false === $forecastDays ? 0 : $forecastDays, false === $coverageDays ? 0 : $coverageDays, $defaultLeadTimeDays, $safetyDays);
         } catch (InvalidReplenishmentSettingException) {
             $this->errorRenderer->refuse($this->translator->trans('Replenishment settings'), $this->translator->trans('Both durations are a whole number of days, from 1 to %maximum%.', ['%maximum%' => ReplenishmentSettings::MAXIMUM_DAYS]));
 
@@ -172,7 +185,7 @@ final class ReplenishmentController
             $this->screen->settings()->saveForecastMode($forecastMode);
         }
 
-        $this->adminLogger->log(ReplenishmentScreen::RESOURCE, AccessManager::UPDATE, \sprintf('Replenishment settings: %d days of sales, %d days of coverage%s%s', $forecastDays, $coverageDays, null === $forecastMode ? '' : ', '.$forecastMode->value.' forecast', null === $defaultLeadTimeDays ? '' : ', '.$defaultLeadTimeDays.' days of default lead time'));
+        $this->adminLogger->log(ReplenishmentScreen::RESOURCE, AccessManager::UPDATE, \sprintf('Replenishment settings: %d days of sales, %d days of coverage%s%s%s', $forecastDays, $coverageDays, null === $forecastMode ? '' : ', '.$forecastMode->value.' forecast', null === $defaultLeadTimeDays ? '' : ', '.$defaultLeadTimeDays.' days of default lead time', null === $safetyDays ? '' : ', '.$safetyDays.' safety days'));
         $this->flash->add($request, 'success', $this->translator->trans('Replenishment settings saved.'));
 
         return $back;
