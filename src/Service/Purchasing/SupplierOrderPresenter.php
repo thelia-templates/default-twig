@@ -28,6 +28,7 @@ use Thelia\Domain\Purchasing\Supplier\SupplierCalendar;
 use Thelia\Domain\Purchasing\SupplierOrder\ExpectedQuantityReader;
 use Thelia\Domain\Purchasing\SupplierOrder\ReceptionProgress;
 use Thelia\Model\ConfigQuery;
+use Thelia\Model\OrderQuery;
 use Thelia\Model\SupplierOrder;
 
 /**
@@ -48,6 +49,7 @@ final readonly class SupplierOrderPresenter
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
         private AdminAccessChecker $access,
+        private PurchasingSupport $purchasing,
         private ExpectedQuantityReader $expected,
         private ReplenishmentRepository $replenishment,
     ) {
@@ -220,12 +222,33 @@ final readonly class SupplierOrderPresenter
             'acknowledgement_ref' => (string) $order->getAcknowledgementRef(),
             'has_confirmation' => null !== $order->getAcknowledgedOn() || null !== $order->getAcknowledgementRef() || [] !== array_filter($lines, static fn (array $line): bool => null !== $line['confirmed_quantity'] || null !== $line['confirmed_on']),
             'alert' => (string) $order->getAlert(),
+            'source_order' => $this->sourceOrder($order),
             'store_email' => trim((string) ConfigQuery::getStoreEmail()),
             'show_prices' => $this->access->canView(self::PRICE_RESOURCE),
             'can_edit_prices' => $this->access->canUpdate(self::PRICE_RESOURCE),
             'can_update_purchase_price' => $this->costs->hasPurchasePriceColumn() && $this->access->canUpdate(self::PRICE_RESOURCE),
             'receive_ean_map' => $this->eanMap($lines),
         ];
+    }
+
+    /**
+     * The customer order of a draft on a core that still carries it on the supplier order; with
+     * the links to the lines it is each line that names its customer orders, so none here.
+     *
+     * @return array{id: int, ref: string}|null
+     */
+    private function sourceOrder(SupplierOrder $order): ?array
+    {
+        if ($this->purchasing->hasSaleLineLinks()) {
+            return null;
+        }
+
+        $id = (int) ($order->toArray()['OrderId'] ?? 0);
+        if ($id <= 0) {
+            return null;
+        }
+
+        return ['id' => $id, 'ref' => (string) (OrderQuery::create()->findPk($id)?->getRef() ?? $id)];
     }
 
     /**
@@ -251,8 +274,12 @@ final readonly class SupplierOrderPresenter
     private function lines(SupplierOrder $order, string $locale, string $currencyCode): array
     {
         $lines = [];
+        $rows = $this->orders->lines((int) $order->getId());
+        $askedBy = $this->purchasing->hasSaleLineLinks()
+            ? $this->orders->customerOrdersOfLines(array_map(static fn (array $row): int => (int) $row['line']->getId(), $rows))
+            : [];
 
-        foreach ($this->orders->lines((int) $order->getId()) as $row) {
+        foreach ($rows as $row) {
             $line = $row['line'];
             $quantity = (float) $line->getQuantity();
             $price = null === $line->getUnitPrice() ? null : (float) $line->getUnitPrice();
@@ -286,6 +313,11 @@ final readonly class SupplierOrderPresenter
                 'still_expected' => $stillExpected,
                 'surplus' => ReceptionProgress::surplus($line),
                 'late' => $stillExpected > ExpectedQuantityReader::NOTHING && null !== $dueOn && $dueOn < date('Y-m-d'),
+                'customer_orders' => array_map(fn (array $asked): array => [
+                    'ref' => $asked['ref'],
+                    'quantity_label' => self::number($asked['quantity']),
+                    'url' => $this->urls->generate('admin.order.update.view', ['order_id' => $asked['id']]),
+                ], $askedBy[(int) $line->getId()] ?? []),
             ];
         }
 
